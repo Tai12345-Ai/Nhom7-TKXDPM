@@ -1,0 +1,50 @@
+const { test, expect } = require('@playwright/test');
+test('catalog → cart → delivery → persistent unpaid invoice', async ({ page }) => {
+  const errors=[]; page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('.product-card')).toHaveCount(20);
+  await page.screenshot({path:'test-results/catalog-desktop.png',fullPage:true});
+  for (const title of ['Clean Code','The Economist']) {
+    await page.getByLabel('Tên hoặc loại sản phẩm').fill(title);
+    await page.getByRole('button',{name:'Áp dụng bộ lọc'}).click();
+    await expect(page.locator('.product-card')).toHaveCount(1);
+    await page.getByRole('button',{name:'Thêm '+title+' vào giỏ',exact:true}).click();
+    await expect(page.locator('.cart-badge')).toHaveText(title==='Clean Code'?'1':'2');
+  }
+  await page.getByRole('link',{name:/Giỏ hàng/}).click();
+  await expect(page.locator('.cart-line')).toHaveCount(2);
+  await page.getByRole('link',{name:'Thông tin giao hàng →'}).click();
+  await page.getByLabel('Họ và tên *').fill('Nguyễn An');
+  await page.getByLabel('Số điện thoại *').fill('0901 234 567');
+  await page.getByLabel('Email nhận hóa đơn *').fill('an@example.com');
+  await page.getByLabel('Tỉnh / thành phố *',{exact:true}).selectOption('Hà Nội');
+  await page.getByLabel('Địa chỉ chi tiết *').fill('12 Nguyễn Trãi, Thanh Xuân');
+  await expect(page.locator('.grand-total')).toContainText('225,500 VND');
+  await page.getByRole('button',{name:'Tạo hóa đơn →'}).click();
+  await expect(page).toHaveURL(/\/invoices\/\d+$/);
+  await expect(page.getByText('Chờ thanh toán',{exact:true})).toBeVisible();
+  await expect(page.locator('.grand-total')).toContainText('225,500 VND');
+  await expect(page.getByRole('button',{name:'VietQR · Sắp có'})).toBeDisabled();
+  await page.reload(); await expect(page.getByRole('heading',{name:/Hóa đơn #/})).toBeVisible();
+  await page.screenshot({path:'test-results/invoice-desktop.png',fullPage:true});
+  expect(errors).toEqual([]);
+});
+test('mobile catalog, details dialog and cart quantity changes', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844}); await page.goto('/');
+  await expect(page.locator('.product-card')).toHaveCount(20);
+  await page.screenshot({path:'test-results/catalog-mobile.png',fullPage:true});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await page.getByLabel('Tên hoặc loại sản phẩm').fill('Clean Code');
+  await page.getByRole('button',{name:'Áp dụng bộ lọc'}).click();
+  await page.getByRole('button',{name:'Xem chi tiết Clean Code',exact:true}).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByText('Robert C. Martin',{exact:true})).toBeVisible();
+  await page.getByRole('dialog').getByRole('button',{name:'Thêm vào giỏ',exact:true}).click();
+  await expect(page.locator('.cart-badge')).toHaveText('1');
+  await page.getByRole('link',{name:'Xem giỏ hàng',exact:true}).click();
+  await page.getByLabel('Số lượng',{exact:true}).fill('2');
+  await page.getByLabel('Số lượng',{exact:true}).blur();
+  await expect(page.locator('.cart-badge')).toHaveText('2');
+  await page.getByRole('button',{name:'Xóa',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Giỏ hàng đang trống'})).toBeVisible();
+});

@@ -1,0 +1,21 @@
+# Local authoring and rendering outputs
+DetailedDesign/DesignSource/.build/
+DetailedDesign/DesignSource/native-exports/
+DetailedDesign/DesignSource/__pycache__/
+~$*.docx
+*.asta.bak
+
+# Application coding
+node_modules/
+dist/
+.angular/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+test-results/
+playwright-report/
+
+# Preserved incomplete USB dependency install
+.npm-incomplete-*/

@@ -1,0 +1,19 @@
+# Preserve authored binary artifacts, including ASCII-encoded PDF containers.
+*.pdf binary
+*.asta binary
+*.png binary
+*.docx binary
+*.zip binary
+
+# Keep editable sources stable across Windows and other platforms.
+*.md text eol=lf
+*.sql text eol=lf
+*.py text eol=lf
+*.java text eol=lf
+*.json text eol=lf
+*.tsv text eol=lf
+*.svg text eol=lf
+*.ps1 text eol=lf
+
+# Application coding
+*.ts text eol=lf
