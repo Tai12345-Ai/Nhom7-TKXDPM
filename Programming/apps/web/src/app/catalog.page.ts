@@ -38,7 +38,14 @@ export class CatalogPage {
   readonly detailLabels: Record<string, string> = { coverType: 'Loại bìa', publisher: 'Nhà xuất bản', publicationDate: 'Ngày xuất bản', numberOfPages: 'Số trang', language: 'Ngôn ngữ', genre: 'Thể loại', recordLabel: 'Hãng thu âm', releaseDate: 'Ngày phát hành', director: 'Đạo diễn', runtime: 'Thời lượng (phút)', studio: 'Hãng phim', subtitles: 'Phụ đề', discType: 'Loại đĩa', editorInChief: 'Tổng biên tập', issueNumber: 'Số kỳ', publicationFrequency: 'Tần suất' };
   constructor() { sessionStorage.setItem('aims_sample', this.sample); void this.load(); }
   pages() { return Math.ceil(this.total() / 20); }
-  detailEntries(product: Product) { return Object.entries(product.details ?? {}).filter(([key]) => key !== 'productId').map(([key, value]) => [key, typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) ? value.slice(0, 10) : value] as const); }
+  detailEntries(product: Product) {
+    const details = Object.entries(product.details ?? {}).filter(([key, value]) => key !== 'productId' && value !== null && value !== '');
+    return [...details.map(([key, value]) => [key, typeof value === 'string' && /^\d{4}-\d\d-\d\d/.test(value) ? value.slice(8, 10) + '/' + value.slice(5, 7) + '/' + value.slice(0, 4) : value] as const),
+      ['Giá trị gốc (chưa VAT)', new Intl.NumberFormat('en-US').format(product.originalValue) + ' VND'],
+      ['Kích thước (cm)', `${product.height} × ${product.width} × ${product.length}`],
+      ...(product.tracks?.length ? [['Danh sách track', product.tracks.map(t => `${t.title} (${t.length} giây)`).join('; ')]] : []),
+      ...(product.sections?.length ? [['Mục báo', product.sections.join(', ')]] : [])];
+  }
   async load() {
     const revision = ++this.revision; this.loading.set(true); this.error.set('');
     const query: Record<string, string | number> = { page: this.page(), sort: this.sort, sample: this.sample };

@@ -1,6 +1,9 @@
 import { Transform, Type } from 'class-transformer';
 import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { DELIVERY_LOCATIONS } from './delivery-locations';
 const trim = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
+// SRS UC08 Table 7: exactly ten digits, leading zero, at most one separator type.
+export const PHONE_PATTERN = /^(?=(?:[ .-]*\d){10}$)0\d*(?:([ .-])\d+(?:\1\d+)*)?$/;
 export class CatalogQuery {
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   @IsOptional() @IsIn(['BOOK', 'CD', 'DVD', 'NEWSPAPER']) category?: string;
@@ -14,8 +17,8 @@ export class AddItem { @IsInt() @Min(1) productId!: number; @IsInt() @Min(1) @Ma
 export class UpdateItem { @IsInt() @Min(1) @Max(99) quantity!: number; }
 export class DeliveryInput {
   @Transform(trim) @IsString() @Length(1, 100) receiverName!: string;
-  @Transform(trim) @IsString() @Matches(/^0\d{9}$|^0\d{1,3}([ .-])\d+(?:\1\d+)*$/, { message: 'Số điện thoại không đúng định dạng.' }) @MaxLength(20) phoneNumber!: string;
-  @Transform(trim) @IsString() @Length(1, 100) province!: string;
+  @Transform(trim) @IsString() @Matches(PHONE_PATTERN, { message: 'Số điện thoại không đúng định dạng.' }) @MaxLength(20) phoneNumber!: string;
+  @Transform(trim) @IsString() @IsIn(DELIVERY_LOCATIONS, { message: 'Tỉnh/thành phải thuộc danh sách giao hàng được hỗ trợ.' }) province!: string;
   @Transform(trim) @IsString() @Length(1, 255) address!: string;
   @Transform(trim) @IsEmail() @MaxLength(254) email!: string;
   @IsOptional() @Transform(trim) @IsString() @MaxLength(500) shippingInstructions?: string;

@@ -24,7 +24,7 @@ test('catalog → cart → delivery → persistent unpaid invoice', async ({ pag
   await expect(page).toHaveURL(/\/invoices\/\d+$/);
   await expect(page.getByText('Chờ thanh toán',{exact:true})).toBeVisible();
   await expect(page.locator('.grand-total')).toContainText('225,500 VND');
-  await expect(page.getByRole('button',{name:'VietQR · Sắp có'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'VietQR',exact:true})).toBeDisabled();
   await page.reload(); await expect(page.getByRole('heading',{name:/Hóa đơn #/})).toBeVisible();
   await page.screenshot({path:'test-results/invoice-desktop.png',fullPage:true});
   expect(errors).toEqual([]);

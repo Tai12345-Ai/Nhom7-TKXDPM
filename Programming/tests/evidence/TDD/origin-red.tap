@@ -1,0 +1,258 @@
+TAP version 13
+# Applied 001_design_schema.sql
+# Applied 002_guest_checkout.sql
+# Applied 003_product_integrity_and_history.sql
+# Applied 004_payment_reservations.sql
+# Applied 005_staff_security.sql
+# Applied 006_operational_safety.sql
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [NestFactory] Starting Nest application...
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [InstanceLoader] DatabaseModule dependencies initialized +70ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [InstanceLoader] NotificationsModule dependencies initialized +11ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [InstanceLoader] ProductManagerModule dependencies initialized +4ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [InstanceLoader] AdminModule dependencies initialized +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [InstanceLoader] StaffModule dependencies initialized +2ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [InstanceLoader] PaymentsModule dependencies initialized +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [InstanceLoader] AppModule dependencies initialized +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] PublicController {/api}: +17ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/health, GET} route +13ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/session, POST} route +3ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/products, GET} route +2ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/products/:id, GET} route +2ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/delivery-locations, GET} route +2ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] CartController {/api/cart}: +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/cart, GET} route +3ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/cart/items, POST} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/cart/items/:id, PATCH} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/cart/items/:id, DELETE} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] CheckoutController {/api/checkout}: +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/checkout/quote, POST} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/checkout/invoices, POST} route +2ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/checkout/invoices/:id, GET} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] PaymentMethodsController {/api/payments}: +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/payments/methods, GET} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] PaymentController {/api/payments/invoices}: +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/payments/invoices/:id/initiate, POST} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/payments/invoices/:id/status, GET} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/payments/invoices/:id/paypal/capture, POST} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/payments/invoices/:id/vietqr/test-callback, POST} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] VietQRCallbackController {/api}: +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/token_generate, POST} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/bank/api/transaction-sync, POST} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] StaffController {/api/staff}: +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/login, POST} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/logout, POST} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/me, GET} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/change-password, POST} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/reset-password, POST} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] ProductManagerController {/api/staff/products}: +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/products, GET} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/products/:id, GET} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/products, POST} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/products/:id, PUT} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/products, DELETE} route +2ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/products/:id/stock, PATCH} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/products/:id/history, GET} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] OrderReviewController {/api/staff/orders}: +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/orders, GET} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/orders/:id, GET} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/staff/orders/:id/decision, POST} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RoutesResolver] AdministratorController {/api/admin/accounts}: +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/admin/accounts, GET} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/admin/accounts, POST} route +0ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/admin/accounts/:id, PATCH} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [RouterExplorer] Mapped {/api/admin/accounts/:id/reset-password, POST} route +1ms
+# [Nest] 14732  - 11/17/2026, 8:00:42 AM     LOG [NestApplication] Nest application successfully started +9ms
+# Subtest: catalog pagination, filters, sort and multi-artist details
+ok 1 - catalog pagination, filters, sort and multi-artist details
+  ---
+  duration_ms: 6747.7232
+  type: 'test'
+  ...
+# Subtest: session ownership, validation and stock limits
+not ok 2 - session ownership, validation and stock limits
+  ---
+  duration_ms: 214.0483
+  type: 'test'
+  location: 'D:\\Software Designing and Constructing\\TKXDPM.20261-07\\Programming\\apps\\api\\e2e\\checkout.test.cjs:60:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    http://127.0.0.1:4200
+    
+    403 !== 201
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 201
+  actual: 403
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Software Designing and Constructing\TKXDPM.20261-07\Programming\apps\api\e2e\checkout.test.cjs:74:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1313:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:897:7)
+  ...
+# Subtest: concurrent retry creates exactly one invoice and checks replay body
+ok 3 - concurrent retry creates exactly one invoice and checks replay body
+  ---
+  duration_ms: 114.526
+  type: 'test'
+  ...
+# Subtest: invoice snapshots survive catalog changes; replacing cancels previous invoice
+ok 4 - invoice snapshots survive catalog changes; replacing cancels previous invoice
+  ---
+  duration_ms: 83.3206
+  type: 'test'
+  ...
+# Subtest: uncertain payment blocks new invoice; payment gateways are explicitly unavailable
+ok 5 - uncertain payment blocks new invoice; payment gateways are explicitly unavailable
+  ---
+  duration_ms: 45.5796
+  type: 'test'
+  ...
+# Applied 001_design_schema.sql
+# Applied 002_guest_checkout.sql
+# Applied 003_product_integrity_and_history.sql
+# Applied 004_payment_reservations.sql
+# Applied 005_staff_security.sql
+# Applied 006_operational_safety.sql
+# Subtest: PAY-01 concurrent initiation reuses one pending VietQR attempt without a transaction ID
+ok 6 - PAY-01 concurrent initiation reuses one pending VietQR attempt without a transaction ID
+  ---
+  duration_ms: 3281.2179
+  type: 'test'
+  ...
+# Subtest: PAY-02 repeated successful callback records one transaction, order, stock decrement and email
+ok 7 - PAY-02 repeated successful callback records one transaction, order, stock decrement and email
+  ---
+  duration_ms: 264.8528
+  type: 'test'
+  ...
+# Subtest: PAY-03 conflicting callback is retained for reconciliation and cannot change the paid receipt
+ok 8 - PAY-03 conflicting callback is retained for reconciliation and cannot change the paid receipt
+  ---
+  duration_ms: 293.7525
+  type: 'test'
+  ...
+# Subtest: PAY-04 PayPal capture stores order and capture IDs separately and repeated return does not recapture
+ok 9 - PAY-04 PayPal capture stores order and capture IDs separately and repeated return does not recapture
+  ---
+  duration_ms: 309.4448
+  type: 'test'
+  ...
+# Subtest: PAY-05 wrong PayPal return state cannot call capture
+ok 10 - PAY-05 wrong PayPal return state cannot call capture
+  ---
+  duration_ms: 207.3406
+  type: 'test'
+  ...
+# Subtest: PAY-06 finalization failure retains successful payment and a reconciliation case
+ok 11 - PAY-06 finalization failure retains successful payment and a reconciliation case
+  ---
+  duration_ms: 205.5736
+  type: 'test'
+  ...
+# Subtest: PAY-07 late superseded QR payment is retained and cannot finalize the replacement attempt
+ok 12 - PAY-07 late superseded QR payment is retained and cannot finalize the replacement attempt
+  ---
+  duration_ms: 276.111
+  type: 'test'
+  ...
+# Subtest: PAY-08 rejecting a PayPal-paid order queues and executes exactly one full refund using capture ID
+ok 13 - PAY-08 rejecting a PayPal-paid order queues and executes exactly one full refund using capture ID
+  ---
+  duration_ms: 598.8099
+  type: 'test'
+  ...
+# Subtest: PAY-09 a crashed in-progress capture is reconciled by read-only lookup after its local lease
+ok 14 - PAY-09 a crashed in-progress capture is reconciled by read-only lookup after its local lease
+  ---
+  duration_ms: 280.703
+  type: 'test'
+  ...
+# Applied 001_design_schema.sql
+# Applied 002_guest_checkout.sql
+# Applied 003_product_integrity_and_history.sql
+# Applied 004_payment_reservations.sql
+# Applied 005_staff_security.sql
+# Applied 006_operational_safety.sql
+# Subtest: DB-01 minimal Book permits optional fields to remain NULL
+ok 15 - DB-01 minimal Book permits optional fields to remain NULL
+  ---
+  duration_ms: 2161.3928
+  type: 'test'
+  ...
+# Subtest: DB-02 physical zero-stock deletion retains product history and stock-adjustment snapshots
+ok 16 - DB-02 physical zero-stock deletion retains product history and stock-adjustment snapshots
+  ---
+  duration_ms: 132.1874
+  type: 'test'
+  ...
+# Subtest: DB-03 invalid product price is rejected by PostgreSQL independent of service validation
+ok 17 - DB-03 invalid product price is rejected by PostgreSQL independent of service validation
+  ---
+  duration_ms: 7.1552
+  type: 'test'
+  ...
+# Subtest: DB-04 concurrent delete quota never exceeds twenty for the same manager
+ok 18 - DB-04 concurrent delete quota never exceeds twenty for the same manager
+  ---
+  duration_ms: 878.4653
+  type: 'test'
+  ...
+# Subtest: DB-05 migrations can be reapplied without changing existing data
+ok 19 - DB-05 migrations can be reapplied without changing existing data
+  ---
+  duration_ms: 44.0507
+  type: 'test'
+  ...
+# Subtest: DB-06 live product reference cannot disagree with its historical identity snapshot
+ok 20 - DB-06 live product reference cannot disagree with its historical identity snapshot
+  ---
+  duration_ms: 36.6105
+  type: 'test'
+  ...
+# Applied 001_design_schema.sql
+# Applied 002_guest_checkout.sql
+# Applied 003_product_integrity_and_history.sql
+# Applied 004_payment_reservations.sql
+# Applied 005_staff_security.sql
+# Applied 006_operational_safety.sql
+# Subtest: STAFF-01 admin-created accounts and listings expose no password hashes
+ok 21 - STAFF-01 admin-created accounts and listings expose no password hashes
+  ---
+  duration_ms: 3927.6492
+  type: 'test'
+  ...
+# Subtest: STAFF-02 email change is audited and queues notifications to old and new email
+ok 22 - STAFF-02 email change is audited and queues notifications to old and new email
+  ---
+  duration_ms: 314.1797
+  type: 'test'
+  ...
+# Subtest: STAFF-03 password reset token is one-time, not returned to admin, and revokes previous sessions
+ok 23 - STAFF-03 password reset token is one-time, not returned to admin, and revokes previous sessions
+  ---
+  duration_ms: 779.2062
+  type: 'test'
+  ...
+# Subtest: STAFF-04 role/status updates take effect on existing sessions immediately
+ok 24 - STAFF-04 role/status updates take effect on existing sessions immediately
+  ---
+  duration_ms: 534.0316
+  type: 'test'
+  ...
+# Subtest: STAFF-05 failed login counter is committed and locks repeated failures
+ok 25 - STAFF-05 failed login counter is committed and locks repeated failures
+  ---
+  duration_ms: 794.1523
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 24
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7703.6732

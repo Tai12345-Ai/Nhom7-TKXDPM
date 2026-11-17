@@ -10,7 +10,7 @@ import { Vnd } from './shared';
   @else { <div class="checkout-grid"><section class="panel cart-list">
     @for (item of api.cart().items; track item.productId) {
       <article class="cart-line"><div class="mini-cover" [attr.data-category]="item.category">{{ item.category }}</div><div class="line-content"><h2>{{ item.title }}</h2><p>{{ item.unitPriceExVAT | vnd }} / sản phẩm · Chưa VAT</p>
-        @if (!item.available) { <p class="error-text">Sản phẩm đã thay đổi tình trạng hoặc không đủ tồn kho. Vui lòng cập nhật giỏ.</p> }
+        @if (!item.available) { <p class="error-text">Hiện có {{ item.availableStockQuantity }} đơn vị có thể mua; thiếu {{ shortage(item.quantity, item.availableStockQuantity) }} đơn vị so với yêu cầu. Vui lòng kiểm tra tình trạng và cập nhật giỏ.</p> }
         <div class="quantity-actions"><label>Số lượng <input type="number" min="1" max="99" [value]="item.quantity" [disabled]="busy()" (change)="update(item.productId, $event)"></label><button class="text-button" [disabled]="busy()" (click)="remove(item.productId)">Xóa</button></div>
       </div><strong>{{ item.lineAmount | vnd }}</strong></article>
     }
@@ -20,6 +20,7 @@ import { Vnd } from './shared';
     </aside></div> }
 ` })
 export class CartPage {
+  shortage(requested: number, available: number) { return Math.max(0, requested - available); }
   readonly api = inject(Api); loading = signal(true); busy = signal(false); error = signal('');
   constructor() { void this.api.refreshCart().catch(e => this.error.set(message(e))).finally(() => this.loading.set(false)); }
   async update(id: number, event: Event) {

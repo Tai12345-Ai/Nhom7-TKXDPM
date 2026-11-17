@@ -54,7 +54,7 @@ async function seed(pool) {
         }
         await client.query('INSERT INTO "Track" ("productId",title,length) VALUES ($1,\'Opening track\',240)', [id]);
       } else if (category === 'DVD') {
-        await client.query('INSERT INTO "DVD" ("productId","discType",director,runtime,studio,language,subtitles,"releaseDate",genre) VALUES ($1,\'DVD\',\'Demo Director\',120,\'Demo Studio\',\'English\',\'Vietnamese\',\'2024-01-01\',\'Film\')', [id]);
+        await client.query('INSERT INTO "DVD" ("productId","discType",director,runtime,studio,language,subtitles,"releaseDate",genre) VALUES ($1,\'Blu-ray\',\'Demo Director\',120,\'Demo Studio\',\'English\',\'Vietnamese\',\'2024-01-01\',\'Film\')', [id]);
       } else {
         await client.query('INSERT INTO "Newspaper" ("productId","editorInChief",publisher,"publicationDate","issueNumber","publicationFrequency","ISSN",language) VALUES ($1,\'Demo Editor\',\'AIMS Press\',\'2026-11-01\',\'01\',\'Weekly\',\'1234-5678\',\'English\')', [id]);
         await client.query('INSERT INTO "NewspaperSection" ("productId",name) VALUES ($1,\'Culture\')', [id]);

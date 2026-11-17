@@ -7,14 +7,16 @@ import { money } from './money';
 export class Cart {
   constructor(private readonly db: Database) {}
   async lines(client: Pick<PoolClient, 'query'>, session: string, lock = false) {
-    const result = await client.query(`SELECT p.*, c."quantity" FROM "CartLine" c JOIN "MediaProduct" p USING ("productId") WHERE c."sessionId"=$1 ORDER BY p."productId" ${lock ? 'FOR SHARE OF p' : ''}`, [session]);
-    return result.rows.map(row => ({ ...row, currentPrice: money(row.currentPrice), originalValue: money(row.originalValue), unitPriceExVAT: money(row.currentPrice), lineAmount: money(row.currentPrice) * row.quantity, available: row.status === 'AVAILABLE' && row.stockQuantity >= row.quantity }));
+    const result = await client.query(`SELECT p.*, c."quantity", GREATEST(0,p."stockQuantity"-COALESCE((SELECT SUM(r."quantity") FROM "StockReservation" r WHERE r."productId"=p."productId" AND r."state"='HELD'),0))::int AS "availableStockQuantity"
+      FROM "CartLine" c JOIN "MediaProduct" p USING ("productId") WHERE c."sessionId"=$1 ORDER BY p."productId" ${lock ? 'FOR SHARE OF p' : ''}`, [session]);
+    return result.rows.map(row => ({ ...row, currentPrice: money(row.currentPrice), originalValue: money(row.originalValue), unitPriceExVAT: money(row.currentPrice), lineAmount: money(row.currentPrice) * row.quantity, available: row.status === 'AVAILABLE' && row.availableStockQuantity >= row.quantity }));
   }
   async get(session: string) {
     const items = await this.lines(this.db.pool, session);
     return { items, subtotalExVAT: items.reduce((s, l) => s + l.lineAmount, 0), totalQuantity: items.reduce((s, l) => s + l.quantity, 0), hasStockIssue: items.some(l => !l.available) };
   }
   async set(session: string, id: number, quantity: number, increment: boolean) {
+    if (!Number.isInteger(id) || id < 1 || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) throw new BadRequestException('Mã sản phẩm và số lượng phải là số nguyên dương, số lượng tối đa 99.');
     await this.db.transaction(async client => {
       await client.query('SELECT "sessionId" FROM "CheckoutSession" WHERE "sessionId"=$1 FOR UPDATE', [session]);
       const row = (await client.query('SELECT * FROM "MediaProduct" WHERE "productId"=$1 FOR SHARE', [id])).rows[0];
@@ -23,7 +25,8 @@ export class Cart {
       if (!increment && !previous) throw new BadRequestException('Sản phẩm không có trong giỏ hàng.');
       const next = increment ? previous + quantity : quantity;
       if (next > 99) throw new BadRequestException('Mỗi sản phẩm được mua tối đa 99 đơn vị trong một giỏ hàng.');
-      if (next > row.stockQuantity) throw new ConflictException(`Sản phẩm chỉ còn ${row.stockQuantity} đơn vị.`);
+      const held = Number((await client.query('SELECT COALESCE(SUM("quantity"),0)::int AS held FROM "StockReservation" WHERE "productId"=$1 AND "state"=\'HELD\'', [id])).rows[0].held);
+      if (next > row.stockQuantity - held) throw new ConflictException(`Sản phẩm chỉ còn ${row.stockQuantity - held} đơn vị có thể mua.`);
       await client.query('INSERT INTO "CartLine" ("sessionId","productId","quantity") VALUES ($1,$2,$3) ON CONFLICT ("sessionId","productId") DO UPDATE SET "quantity"=EXCLUDED."quantity"', [session, id, next]);
       await client.query('UPDATE "CheckoutSession" SET "cartVersion"="cartVersion"+1 WHERE "sessionId"=$1', [session]);
     });

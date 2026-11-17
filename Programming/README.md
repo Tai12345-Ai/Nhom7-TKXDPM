@@ -1,81 +1,70 @@
 # AIMS — Angular + NestJS + PostgreSQL
 
-Bản coding đầu tiên cho luồng khách hàng: xem/tìm/lọc sản phẩm → giỏ hàng → thông tin giao hàng → hóa đơn chờ thanh toán.
+TypeScript 5.9, Angular 21, NestJS 11, PostgreSQL; test runner thực tế là `node:test`.
 
 ## Chạy local
 
-Yêu cầu Node.js 24, npm 11 và Docker Desktop đang chạy. Mặc định dùng PostgreSQL riêng ở `127.0.0.1:55432`; không đụng database khác trên cổng 5432.
+Node.js 24, npm 11 và Docker Desktop. Tại `Programming/`:
 
 ```powershell
-cd D:\code\TKXDPM.20261-07\Programming
-npm run setup
-Copy-Item .env.example .env # Chỉ thực hiện khi chưa có .env
+npm ci
+# Chỉ copy khi chưa có .env; giữ cấu hình riêng đang dùng.
+Copy-Item .env.example .env
 npm run db:up
+npm run db:backup
 npm run db:setup
 npm run dev
 ```
 
-Mở **http://localhost:4200**. API ở **http://127.0.0.1:3000/api**; kiểm tra database qua `/api/health`. Giữ terminal chạy `npm run dev`. Cấu hình mặc định kiểm tra Origin `http://localhost:4200`; nếu đổi địa chỉ frontend, cập nhật `APP_ORIGIN` trong `.env` rồi khởi động lại API.
+`db:setup` áp dụng migrations theo checksum và seed idempotent. Kiểm tra backup và dữ liệu legacy trước khi nâng database đang dùng. Database local đã được nâng đủ migrations001–006 sau khi sao lưu để khắc phục lỗi thiếu StockReservation; không reset hoặc seed lại trong lần sửa này. `npm run setup` hỗ trợ dependencies trên SSD qua junction khi repo trên USB. Docker/backup: [docker/README.md](docker/README.md).
 
-`db:setup` áp dụng migration và tạo 24 sản phẩm mẫu, có đủ bốn loại media. Chạy lại không nhân đôi dữ liệu mẫu hay xóa dữ liệu. Migration đã áp dụng được kiểm tra checksum; thay đổi schema bằng migration mới. Mật khẩu trong `.env.example` chỉ dành cho database phát triển local. PostgreSQL được bind vào loopback.
+Frontend http://localhost:4200; API http://127.0.0.1:3000/api. VietQR **`POST /bank/api/transaction-sync`** nằm ngoài global `/api` prefix; token AIMS cấp tại `POST /api/token_generate`. Cấu hình chính xác URL với VietQR trong Sandbox acceptance.
 
-Tắt ứng dụng bằng Ctrl+C. Dừng database và giữ dữ liệu: `npm run db:stop`. Thư mục `test-results` chứa ảnh kiểm thử khi chạy `test:ui`.
+Khi `NODE_ENV=development`, `localhost` và `127.0.0.1` được chấp nhận cùng protocol/port của `APP_ORIGIN`, để thêm giỏ hoạt động với cả hai URL local. Port khác vẫn bị chặn. Production chỉ chấp nhận `APP_ORIGIN` được cấu hình; nếu đổi port frontend, cập nhật `.env` và restart API.
 
-## Phạm vi đã làm
+## Chức năng
 
-- Catalog 20 sản phẩm mỗi trang; thứ tự ngẫu nhiên ổn định trong phiên tab, tìm theo tên/loại, lọc giá và sắp xếp; xem thông tin chi tiết cùng nhiều tác giả/nghệ sĩ.
-- Giỏ hàng lưu PostgreSQL theo cookie phiên ngẫu nhiên (HttpOnly, SameSite=Lax; database chỉ lưu hash token), thêm/sửa/xóa có kiểm tra tồn kho. Cookie tồn tại 30 ngày. Xóa cookie hoặc chuyển trình duyệt sẽ tạo phiên khác và không truy cập được hóa đơn cũ.
-- Nhập thông tin giao hàng và email bắt buộc; tính lại giá, VAT 10%, trọng lượng, phí giao hàng và hỗ trợ phí từ dữ liệu server. Tiền tính bằng số nguyên VND; VAT làm tròn đến đồng. Tiền hàng chưa VAT > 200.000 được hỗ trợ tối đa 25.000 phí vận chuyển. Hà Nội/Hồ Chí Minh: 22.500 cho 3 kg đầu; nơi khác: 40.000 cho 1,5 kg đầu; mỗi 0,5 kg tiếp theo hoặc phần lẻ: 3.500.
-- Hóa đơn lưu bản chụp tên/giá/số lượng và địa chỉ; `Idempotency-Key` ngăn tạo trùng khi retry đồng thời. Tạo hóa đơn mới hủy hóa đơn PENDING trước của cùng phiên; nếu thanh toán đang INITIATING/PENDING/UNKNOWN thì chặn việc này.
-- Ví dụ Clean Code (120.000) + The Economist (85.000), giao Hà Nội: VAT 20.500, phí sau hỗ trợ 0, tổng **225.500 VND**.
+- Catalog 20 sản phẩm ngẫu nhiên theo phiên, search literal title/category, lọc giá, bốn loại và nhiều authors/artists.
+- Cart dùng cookie phiên ngẫu nhiên và token hash; checkout kiểm tra stock, delivery/email/phone, lưu invoice snapshots, cart version và idempotency key.
+- `AIMSPaymentService` điều phối application; `IPaymentQRCode`/`ICardPayment` tách adapters VietQR/PayPal. Giữ stock trước khi expose payment. Verified payment lưu atomically với Paid invoice, Pending Processing order, stock deduction, xóa đúng purchased quantities và invoice-email outbox. Finalization lỗi giữ financial evidence để reconciliation.
+- Product Manager: CUD một sản phẩm, delete tối đa 10/request và 20/ngày; zero-stock physical delete hoặc deactivate; stock reason/history; pending orders, approve/reject và full PayPal refund outbox.
+- Staff/Admin: scrypt, session hash, role checks/lockout; account/role/email management; self password change và one-time reset. Thay đổi nhạy cảm có audit và notification outbox.
 
-**Chưa triển khai:** adapter VietQR/PayPal, callback/webhook, đối soát, chuyển hóa đơn sang PAID, tạo Order/trừ tồn kho sau thanh toán, email hóa đơn, hoàn tiền; đăng nhập và chức năng Admin/Product Manager. Hai nút thanh toán hiện bị vô hiệu hóa, không có API giả lập thanh toán thành công. Chưa giữ chỗ tồn kho ở bước hóa đơn; bước thanh toán sau này phải kiểm tra/đặt chỗ/trừ kho trong giao dịch phù hợp. Đây là ứng dụng phát triển local, chưa có cấu hình triển khai production.
+Rounding shipping phần 0.5kg, VAT-to-dong và ngưỡng trợ phí trước VAT giữ implementation assumptions kế thừa; cần chủ nghiệp vụ xác nhận.
 
-## Cấu trúc và thiết kế
+## Payment/email configuration
 
-| Đường dẫn | Nội dung |
-|---|---|
-| `apps/web` | Angular 21, standalone components, signals, reactive form, CSS responsive |
-| `apps/api` | NestJS 11, DTO validation, PostgreSQL `pg`, query tham số hóa |
-| `database/migrations` | Schema và các bổ sung lưu phiên/giỏ/hóa đơn |
-| `scripts/database.cjs` | Migration có checksum, seed |
-| `apps/api/test`, `apps/api/e2e` | Unit và integration tests |
-| `tests/browser` | Playwright smoke tests desktop/mobile |
+Điền `.env` theo `.env.example`; không commit secrets. Thiếu credentials thì method bị disable. `CONFIGURED_UNVERIFIED` chỉ xác nhận cấu hình, không chứng minh Sandbox end-to-end.
 
-`001_design_schema.sql` là snapshot SQL của bản thiết kế đã sửa local trước khi tạm dừng chỉnh thiết kế. Nó giữ mô hình bảng riêng Book/CD/DVD/Newspaper và các bảng thanh toán/đơn hàng để triển khai tiếp. `002_guest_checkout.sql` bổ sung `CheckoutSession`, `CartLine`, `InvoiceAccess` phục vụ ứng dụng web. Các tài liệu trong `../DetailedDesign` trên nhánh base có thể cũ hơn snapshot SQL này; chưa đồng bộ lại layout/tài liệu theo yêu cầu tạm hoãn.
+VietQR dùng `dev.vietqr.org`; callback credentials độc lập outbound credentials, signing key >=32 bytes. Test callback chỉ bật khi flag=true và không phải production. Response của lệnh test không được xem là Paid; chỉ authenticated Transaction Sync qua validation mới được nhận.
 
-Các class Java trong thiết kế được ánh xạ sang controller/service TypeScript; domain và quy tắc tính tiền giữ ý nghĩa. `PaymentPort` mới là hợp đồng dành cho adapter ở giai đoạn tiếp theo, không phải tích hợp đã chạy. Đọc [Angular compatibility](https://angular.dev/reference/versions), [NestJS](https://docs.nestjs.com/), [PostgreSQL](https://www.postgresql.org/docs/17/index.html) khi phát triển tiếp.
+PayPal dùng Sandbox OAuth, create/approve/capture, full refund theo **capture ID**. Adapter này chọn USD; invoice VND cần quote có source, rate VND/USD, quoted-at và expiry. Không có tỷ giá mặc định. Customer thấy USD và nguồn quote trước approval.
 
-## Kiểm thử
+SMTP cần host/from và credentials phù hợp. Worker mặc định tắt; cấu hình xong mới chạy `npm run worker:once` hoặc bật `OUTBOX_AUTO_DELIVERY=true`. Worker có thể gửi email/refund thật. Email at-least-once, không bảo đảm exactly-once. Refund UNKNOWN không phát lại lệnh; có refund ID thì chỉ GET reconcile. Capture crash giữ lease local 60s rồi GET order, không blind capture lần hai. UNKNOWN giữ reservation, không tự bịa expiry của QR/hold.
+
+Admin đầu tiên: cấp `AIMS_ADMIN_EMAIL` và `AIMS_ADMIN_PASSWORD` trong môi trường operator rồi `npm run staff:bootstrap`. Không có account/password mặc định. UI `/staff`. Đợt remediation không tạo account thật, gửi real email hoặc gọi payment thật.
+
+## Kiểm chứng
 
 ```powershell
 npm run build
-npm test
-npm run test:e2e
-# Với database và npm run dev đang chạy, Chrome đã cài:
-npm run test:ui
+npm run typecheck
+npm run test:evidence
+npm run test:integration:evidence
+npm run db:validate
+npm run test:ui:isolated
 ```
 
-Integration tests tạo schema `aims_test_<uuid>` riêng trong database đã cấu hình, chạy migration/seed và xóa đúng schema đó khi kết thúc; không reset bảng đang dùng. UI tests dùng cookie trình duyệt mới và thêm dữ liệu mẫu giỏ/hóa đơn vào database phát triển. Playwright mặc định dùng Google Chrome (`channel: chrome`). Không có kiểm thử yêu cầu gọi API thanh toán thật.
+Unit Tests chặn fetch/TCP, dùng doubles; log/kết quả tại `tests/evidence/`. Integration dùng PostgreSQL schemas tạm. UI isolated tự dựng API/web, synthetic staff trong schema tạm và disable real adapters/email worker. Hai loại này được báo cáo riêng. `test:ui` dùng app đang chạy vẫn được giữ; ưu tiên `test:ui:isolated` để tránh đổi dữ liệu development.
 
-## Checkout hiện tại
+Không có lint script; không có coverage/performance benchmark. Angular build có CommonJS warning từ thư viện QR.
 
-Toàn bộ mã ứng dụng, cấu hình chạy và kiểm thử nằm trong D:\code\TKXDPM.20261-07\Programming. Chạy mọi lệnh npm/docker compose từ thư mục Programming. Các thư mục apps, database, scripts và tests trong tài liệu này đều tương đối với Programming. Nhánh coding feature/customer-checkout được tạo từ main theo Release Flow. Thay đổi thiết kế đang làm dở được giữ riêng ở local, không nằm trong commit coding. Đưa tính năng vào main qua pull request và review của nhóm.
+Xem [Testing/TDD và phân công](TESTING.md). `../UnitTesting/` chỉ chứa TestPlan XLSX/PDF và6 ảnh nộp Lab10. Script tái sinh/kiểm tra nằm ở `scripts/unit-testing/`; snapshot schema đã validate ở `database/schema/`. Các tài liệu ngoài Programming/ và UnitTesting/ được giữ nguyên theo phạm vi hiện tại.
 
-## Docker trên ổ F
+## Sandbox acceptance chưa chạy
 
-Docker Desktop đã lưu toàn bộ đĩa dữ liệu WSL tại F:\DockerData\DockerDesktopWSL. Bộ lệnh dự án được đóng gói tại F:\DockerData\AIMS\commands; bản nguồn nằm trong [docker/](docker/README.md). Các lệnh npm run db:up, db:stop, db:status và db:backup gọi chung script này. Backup được lưu trên ổ F.
-
-## Cài dependencies khi repo nằm trên USB
-
-Ổ D hiện là USB Kingston DataTraveler. Không nên cài hàng chục nghìn file dependencies trực tiếp lên USB. `npm run setup` tạo junction `Programming/node_modules` tới `%LOCALAPPDATA%\AIMS\TKXDPM.20261-07\Programming\node_modules` trên SSD C, rồi cài theo lockfile với cache ưu tiên. Đây chỉ là dependencies; mã nguồn vẫn nằm trong Programming trên ổ D. Docker tiếp tục lưu trên ổ F.
-
-Sau khi đã cài thành công, không cần chạy lại setup/npm ci mỗi lần mở dự án; chạy `npm run db:up`, `npm run db:setup` và `npm run dev`. Chỉ chạy lại setup khi lockfile thay đổi hoặc cài trên máy mới. Kiểm tra audit tách riêng bằng `npm audit` khi cần.
-
-Nếu chỉ cần tạo lại liên kết cache mà chưa cài dependencies:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/use-ssd-cache.ps1
-```
-
-Bản cài dở trên USB được giữ tại `.npm-incomplete-<thời điểm>` và được Git bỏ qua. Script không tắt antivirus hoặc thay đổi cấu hình bảo mật Windows.
+1. Cấp merchant Sandbox credentials, quote thật và HTTPS callback routing; kiểm tra token/QR theo tài khoản được cấp.
+2. Sandbox payer approve/capture; đối chiếu order ID, capture ID, quote và invoice/order/cart/stock.
+3. Replay callback, wrong amount/account/reference, pending và network interruption; kiểm tra reconciliation thay vì tự chuyển UNKNOWN thành Failed.
+4. Reject PayPal-paid order, kiểm tra full refund đúng capture, GET refund status và SMTP test inbox.
+5. Lưu provider IDs/logs đã redacted, không commit PII/secrets. Mock tests pass không thay thế acceptance thật.

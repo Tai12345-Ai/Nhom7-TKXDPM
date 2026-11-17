@@ -1,0 +1,70 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const config = () => ({ clientId: 'test-client', clientSecret: 'test-secret', merchantId: 'MERCHANT1', returnUrl: 'http://localhost:4200/payment-return', cancelUrl: 'http://localhost:4200/cart' });
+const request = () => ({ paymentReference: 'AIMS123', amount: { value: '9.02', currency: 'USD' }, requestId: 'create-request', returnState: 'random-state' });
+const capture = () => ({ id: 'ORDER1', status: 'COMPLETED', purchase_units: [{ reference_id: 'AIMS123', payee: { merchant_id: 'MERCHANT1' }, payments: { captures: [{ id: 'CAPTURE1', status: 'COMPLETED', amount: { value: '9.02', currency_code: 'USD' }, final_capture: true, create_time: '2026-11-16T12:00:00Z' }] } }] });
+const token = () => ({ status: 200, body: { access_token: 'test-token', token_type: 'Bearer', expires_in: 300 } });
+function fixture(responses) {
+  const { PayPalPaymentService } = require('../dist/payments/paypal/paypal-payment.service');
+  const calls = [];
+  const transport = { send: async (url, init) => { calls.push({ url, ...init }); const next = responses.shift(); if (next instanceof Error) throw next; assert.ok(next, 'unexpected transport request'); return next; } };
+  return { sut: new PayPalPaymentService(config(), transport), calls };
+}
+// UC10: OAuth client_credentials + Orders v2 approval; creation is pending, not payment success.
+test('PP-01 PayPalPaymentService.createPayment creates a sandbox order and approval link', async () => {
+  const { sut, calls } = fixture([token(), { status: 201, body: { id: 'ORDER1', status: 'CREATED', links: [{ rel: 'approve', href: 'https://www.sandbox.paypal.com/checkoutnow?token=ORDER1' }] } }]);
+  const result = await sut.createPayment(request());
+  assert.equal(result.providerOrderId, 'ORDER1'); assert.equal(result.state, 'PENDING');
+  assert.ok(calls.every(c => c.url.startsWith('https://api-m.sandbox.paypal.com/')));
+  assert.equal(calls[0].body, 'grant_type=client_credentials');
+  assert.equal(calls[1].headers['PayPal-Request-Id'], 'create-request');
+});
+// UC10: EP unsupported VND; reject before OAuth, no exchange rate is invented.
+test('PP-02 PayPalPaymentService.createPayment rejects VND', async () => {
+  const { sut, calls } = fixture([]);
+  await assert.rejects(() => sut.createPayment({ ...request(), amount: { value: '225500', currency: 'VND' } }), e => e.code === 'UNSUPPORTED_CURRENCY');
+  assert.equal(calls.length, 0);
+});
+// UC10: verified completed capture; PayPal order ID differs from capture ID.
+test('PP-03 PayPalPaymentService.capturePayment returns the capture ID as transaction ID', async () => {
+  const { sut, calls } = fixture([token(), { status: 201, body: capture() }]);
+  const result = await sut.capturePayment('ORDER1', request(), 'capture-request');
+  assert.equal(result.captureId, 'CAPTURE1'); assert.equal(result.providerTransactionId, 'CAPTURE1');
+  assert.equal(result.providerOrderId, 'ORDER1'); assert.match(calls[1].url, /orders\/ORDER1\/capture$/);
+});
+for (const [id, mutate] of [['04', p => p.purchase_units[0].payments.captures[0].status = 'PENDING'], ['05', p => p.purchase_units[0].payments.captures[0].amount.value = '9.03'], ['06', p => p.purchase_units[0].payee.merchant_id = 'ATTACKER'], ['07', p => p.id = 'OTHER']]) {
+  // Decision table: pending capture, wrong amount, wrong merchant, wrong order cannot produce success.
+  test(`PP-${id} PayPalPaymentService.capturePayment rejects unverified evidence`, async () => {
+    const payload = capture(); mutate(payload);
+    const { sut } = fixture([token(), { status: 201, body: payload }]);
+    await assert.rejects(() => sut.capturePayment('ORDER1', request(), 'capture-request'), e => ['PAYMENT_UNKNOWN', 'PAYMENT_PENDING'].includes(e.code));
+  });
+}
+// UC18: full refund uses original capture endpoint and omits amount, preserving original provider currency.
+test('PP-08 PayPalPaymentService.refundPayment refunds original capture in full', async () => {
+  const { sut, calls } = fixture([token(), { status: 201, body: { id: 'REFUND1', status: 'COMPLETED', amount: { value: '9.02', currency_code: 'USD' } } }]);
+  const result = await sut.refundPayment('CAPTURE1', { value: '9.02', currency: 'USD' }, 'refund-request');
+  assert.equal(result.providerRefundId, 'REFUND1'); assert.match(calls[1].url, /captures\/CAPTURE1\/refund$/);
+  assert.deepEqual(JSON.parse(calls[1].body), {}); assert.equal(calls[1].headers['PayPal-Request-Id'], 'refund-request');
+});
+// Provider errors: actual documented decline issue; raw provider descriptions are not exposed.
+test('PP-09 PayPalPaymentService.capturePayment maps INSTRUMENT_DECLINED', async () => {
+  const { sut } = fixture([token(), { status: 422, body: { details: [{ issue: 'INSTRUMENT_DECLINED' }] } }]);
+  await assert.rejects(() => sut.capturePayment('ORDER1', request(), 'capture-request'), e => e.code === 'PAYMENT_DECLINED');
+});
+// Timeout while capturing is uncertain; the caller must retain the same idempotency key for reconciliation.
+test('PP-10 PayPalPaymentService.capturePayment maps timeout to unknown', async () => {
+  const { sut } = fixture([token(), new Error('timeout')]);
+  await assert.rejects(() => sut.capturePayment('ORDER1', request(), 'capture-request'), e => e.code === 'PAYMENT_UNKNOWN');
+});
+// UC18: pending refunds are reconciled by GET on the refund ID, without issuing another refund.
+test('PP-11 PayPalPaymentService.readRefundPayment verifies the original refund', async () => {
+  const { sut, calls } = fixture([token(), { status: 200, body: { id: 'REFUND1', status: 'COMPLETED', amount: { value: '9.02', currency_code: 'USD' } } }]);
+  assert.equal((await sut.readRefundPayment('REFUND1', { value: '9.02', currency: 'USD' })).state, 'SUCCESS');
+  assert.equal(calls[1].method, 'GET'); assert.match(calls[1].url, /refunds\/REFUND1$/);
+});
+// UC10: ORDER_ALREADY_CAPTURED means the prior capture must be reconciled, never recorded as a known failure.
+test('PP-12 PayPalPaymentService.capturePayment treats ORDER_ALREADY_CAPTURED as unknown', async () => {
+  const { sut } = fixture([token(), { status: 422, body: { details: [{ issue: 'ORDER_ALREADY_CAPTURED' }] } }]);
+  await assert.rejects(() => sut.capturePayment('ORDER1', request(), 'capture-request'), e => e.code === 'PAYMENT_UNKNOWN');
+});
