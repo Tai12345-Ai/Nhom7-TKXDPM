@@ -1,5 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { BadRequestException } = require('@nestjs/common');
+/*
+ * Testing strategy (black-box: EP + Decision Table + Use Case) - Checkout.quote / Checkout.pay / OrderFinalizer.finalizePayment
+ * cart: empty | has unavailable line | valid.   province: metropolitan | other (fee changes 22500 -> 40000).
+ * email: valid | blank (rejected before the cart is read).   gateway: default VIETQR | PAYPAL; payment failure keeps the cart.
+ * finalization of a verified payment: order created, stock decremented, reservation consumed, email queued.
+ */
 const { Checkout } = require('../dist/checkout');
 const delivery = () => ({ receiverName: 'Nguyễn An', phoneNumber: '0901234567', province: 'Hà Nội', address: '1 Đại Cồ Việt', email: 'an@example.com' });
 const line = () => ({ productId: 1, title: 'Test Book', currentPrice: 100000, quantity: 1, weight: 1, available: true });
@@ -53,5 +60,5 @@ test('ORD-06 OrderFinalizer.finalizePayment creates paid-order side effects', as
 test('ORD-07 Checkout.quote rejects missing customer email before reading cart', async () => {
   let read = false;
   const sut = new Checkout({ pool: {} }, { lines: async () => { read = true; return [line()]; } });
-  await assert.rejects(() => sut.quote('session', { ...delivery(), email: '' })); assert.equal(read, false);
+  await assert.rejects(() => sut.quote('session', { ...delivery(), email: '' }), e => e instanceof BadRequestException); assert.equal(read, false);
 });

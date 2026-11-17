@@ -1,5 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+/*
+ * Testing strategy (black-box: EP + BVA) - usdQuote
+ * Partition quote: missing | valid and unexpired | expired. BVA on expiry: now == expiresAt is already expired.
+ * Rates in fixtures are synthetic test data, never a recommended exchange rate.
+ */
 // UC10: a quote is explicit trusted configuration, never a fabricated exchange rate.
 test('FX-01 usdQuote rejects a missing quote', () => {
   const { usdQuote } = require('../dist/payments/currency');

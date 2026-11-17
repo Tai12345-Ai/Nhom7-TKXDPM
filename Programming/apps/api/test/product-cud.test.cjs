@@ -1,5 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { BadRequestException } = require('@nestjs/common');
+/*
+ * Testing strategy (black-box: EP + BVA + Decision Table) - ProductManager create/edit/deleteMany/adjustStock/historyOf
+ * category: BOOK | CD | DVD | NEWSPAPER (minimal valid fields each).  currentPrice vs originalValue=100000: 59999 | 60000 | 120000 | 120001.
+ * invalid fields: blank description | impossible calendar date | empty authors | non-positive weight | array instead of one product.
+ * delete: 1..10 products per request (10 ok, 11 rejected); daily quota 19+1 ok, 20+1 rejected; stock 0 -> delete, stock>0 -> deactivate.
+ * stock adjustment: blank reason | would drop below held stock.  edit: valid single product; history survives deletion.
+ */
 const valid = (category = 'BOOK') => ({ title: 'Test', category, description: 'Test product', height: 20, width: 15, length: 2, weight: 0.5, barcode: 'TEST-001', originalValue: 100000, currentPrice: 100000, stockQuantity: 0, details: category === 'BOOK' ? { coverType: 'paperback', publisher: 'Publisher', publicationDate: '2026-01-01' } : category === 'CD' ? { recordLabel: 'Records', genre: 'Jazz' } : category === 'DVD' ? { discType: 'Blu-ray', director: 'Director', runtime: 90, studio: 'Studio', language: 'English', subtitles: 'Vietnamese' } : { editorInChief: 'Editor', publisher: 'Publisher', publicationDate: '2026-01-01' }, ...(category === 'BOOK' ? { authors: ['Author One', 'Author Two'] } : {}), ...(category === 'CD' ? { artists: ['Artist One', 'Artist Two'], tracks: [{ title: 'Track', length: 60 }] } : {}) });
 function fixture({ products = [], used = 0, held = 0 } = {}) {
   const { ProductManager } = require('../dist/product-manager/products');
@@ -30,18 +38,18 @@ for (const [id, price, pass] of [['P59', 59999, false], ['P60', 60000, true], ['
   test(`CUD-${id} ProductManager.create price ${price} ${pass ? 'accepted' : 'rejected'}`, async () => {
     const { sut, calls } = fixture();
     if (pass) await sut.create(1, { ...valid(), currentPrice: price });
-    else { await assert.rejects(() => sut.create(1, { ...valid(), currentPrice: price }), /giá/i); assert.equal(calls.length, 0); }
+    else { await assert.rejects(() => sut.create(1, { ...valid(), currentPrice: price }), e => e instanceof BadRequestException && /giá/i.test(e.message)); assert.equal(calls.length, 0); }
   });
 }
 for (const [id, patch] of [['MISSING', { description: '' }], ['DATE', { details: { coverType: 'paperback', publisher: 'P', publicationDate: '2026-02-30' } }], ['AUTHORS', { authors: [] }], ['WEIGHT', { weight: 0 }]]) {
   // EP missing required text/credits, invalid calendar date, nonpositive physical measure.
   test(`CUD-${id} ProductManager.create rejects invalid product`, async () => {
-    const { sut } = fixture(); await assert.rejects(() => sut.create(1, { ...valid(), ...patch }));
+    const { sut } = fixture(); await assert.rejects(() => sut.create(1, { ...valid(), ...patch }), e => e instanceof BadRequestException);
   });
 }
 // UC11: EP batch add forbidden; one product per operation.
 test('CUD-BATCH ProductManager.create rejects an array', async () => {
-  const { sut } = fixture(); await assert.rejects(() => sut.create(1, [valid()]));
+  const { sut } = fixture(); await assert.rejects(() => sut.create(1, [valid()]), e => e instanceof BadRequestException);
 });
 // UC11: decision table stock=0 -> physical deletion; stock>0 -> deactivation, both audited.
 test('CUD-DEL ProductManager.deleteMany deletes zero stock and deactivates stocked product', async () => {
@@ -58,7 +66,7 @@ test('CUD-L10 ProductManager.deleteMany accepts ten products', async () => {
 });
 // BVA request size=11, exceeding the source-mandated maximum.
 test('CUD-L11 ProductManager.deleteMany rejects eleven products', async () => {
-  const { sut, calls } = fixture(); await assert.rejects(() => sut.deleteMany(1, Array.from({ length: 11 }, (_, i) => i + 1))); assert.equal(calls.length, 0);
+  const { sut, calls } = fixture(); await assert.rejects(() => sut.deleteMany(1, Array.from({ length: 11 }, (_, i) => i + 1)), e => e instanceof BadRequestException); assert.equal(calls.length, 0);
 });
 // BVA daily count=19+1=20 accepted; isolated fixture per test.
 test('CUD-D20 ProductManager.deleteMany permits the twentieth deletion', async () => {
@@ -72,7 +80,7 @@ test('CUD-D21 ProductManager.deleteMany rejects the twenty-first deletion', asyn
 });
 // UC12: EP missing adjustment reason; reject without I/O.
 test('CUD-STOCK ProductManager.adjustStock requires a reason', async () => {
-  const { sut, calls } = fixture(); await assert.rejects(() => sut.adjustStock(1, 1, 2, ' '), /lý do/i); assert.equal(calls.length, 0);
+  const { sut, calls } = fixture(); await assert.rejects(() => sut.adjustStock(1, 1, 2, ' '), e => e instanceof BadRequestException && /lý do/i.test(e.message)); assert.equal(calls.length, 0);
 });
 // UC12/UC08 concurrency: manual stock adjustment cannot consume units held by an active payment.
 test('CUD-HELD ProductManager.adjustStock preserves held stock', async () => {

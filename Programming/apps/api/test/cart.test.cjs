@@ -1,5 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { BadRequestException } = require('@nestjs/common');
+/*
+ * Testing strategy (black-box: EP + BVA) - Cart.set / Cart.lines
+ * Partition quantity: valid 1..99 | below range (0, -1) | non-integer (1.5) | not-a-number (NaN) | above 99.
+ * Partition stock view: available quantity >= requested | reservation leaves less than requested.
+ * Each test comment below names the partition it covers; invalid input must fail with BadRequestException
+ * before any repository access.
+ */
 const { Cart } = require('../dist/cart');
 // UC05/07: BVA quantity=0 and -1; direct unit calls enforce the same invariant as HTTP DTOs.
 for (const quantity of [0, -1, 1.5, NaN]) {
@@ -7,7 +15,7 @@ for (const quantity of [0, -1, 1.5, NaN]) {
   test(`CART-${String(quantity)} Cart.set rejects invalid quantity before database access`, async () => {
     let calls = 0;
     const sut = new Cart({ transaction: async () => { calls++; } });
-    await assert.rejects(() => sut.set('session', 1, quantity, true)); assert.equal(calls, 0);
+    await assert.rejects(() => sut.set('session', 1, quantity, true), e => e instanceof BadRequestException); assert.equal(calls, 0);
   });
 }
 // UC06: stock already reserved by another payment cannot be offered as available.

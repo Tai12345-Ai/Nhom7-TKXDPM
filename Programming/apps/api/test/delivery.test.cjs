@@ -1,5 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+/*
+ * Testing strategy (black-box: EP + BVA) - DeliveryInput / Checkout.quote, SRS UC08 Table 7
+ * phoneNumber: valid = exactly 10 digits, leading 0, at most one separator kind (space, dot, hyphen) | invalid = empty,
+ *   wrong prefix, 9 digits, 11 digits (BVA on length), mixed separators, unsupported separator (/), repeated separator, letters.
+ * receiverName/address/email/province: valid | blank after trimming.   province: in published list | outside list.
+ * shippingInstructions: present | omitted.   Service boundary: invalid delivery data fails before the cart is read.
+ */
 require('reflect-metadata');
 const { plainToInstance } = require('class-transformer');
 const { validate } = require('class-validator');

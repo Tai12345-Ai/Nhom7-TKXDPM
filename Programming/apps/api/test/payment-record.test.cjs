@@ -1,5 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+/*
+ * Testing strategy (black-box: EP + Decision Table) - VietQRInboundAuth, VietQRCallbackService.transactionSync
+ * Basic credentials: correct | wrong.  Bearer: issued by AIMS | foreign token.
+ * Callback decision table: amount, bank account, transType, content, orderId each matching | one field mismatching
+ *   (every mismatch rejects with INVALID_PAYMENT and never records success) | exact duplicate (stable receipt).
+ */
 function fixture() {
   const { VietQRInboundAuth } = require('../dist/payments/vietqr/inbound-auth');
   return new VietQRInboundAuth({ username: 'callback-user', password: 'callback-secret', signingKey: 'k'.repeat(64) });
@@ -11,11 +17,11 @@ test('CALL-01 VietQRInboundAuth authenticates Basic and verifies its Bearer', ()
 });
 // UC09: invalid Basic credentials must not issue a token.
 test('CALL-02 VietQRInboundAuth rejects invalid credentials', () => {
-  const sut = fixture(); assert.throws(() => sut.issueToken('Basic ' + Buffer.from('callback-user:wrong').toString('base64')));
+  const sut = fixture(); assert.throws(() => sut.issueToken('Basic ' + Buffer.from('callback-user:wrong').toString('base64')), e => e.code === 'PAYMENT_AUTH');
 });
 // UC09: forged/outbound token cannot authenticate a callback.
 test('CALL-03 VietQRInboundAuth rejects an unrelated Bearer', () => {
-  assert.throws(() => fixture().verifyBearer('Bearer provider-token'));
+  assert.throws(() => fixture().verifyBearer('Bearer provider-token'), e => e.code === 'PAYMENT_AUTH');
 });
 for (const [id, patch] of [['04', { amount: 1 }], ['05', { bankaccount: 'other' }], ['06', { transType: 'D' }], ['07', { content: 'wrong' }], ['08', { orderId: 'OTHER' }]]) {
   // UC09 decision table: each mismatching financial field must reject; no partial acceptance.
@@ -25,7 +31,7 @@ for (const [id, patch] of [['04', { amount: 1 }], ['05', { bankaccount: 'other' 
     const record = { findPending: async () => ({ gateway: 'VIETQR', paymentReference: 'AIMS1', amountVnd: 100, bankAccount: '123', content: 'canonical' }), recordSuccessIfNew: async () => { accepted = true; } };
     const sut = new VietQRCallbackService(record);
     const body = { orderId: 'AIMS1', amount: 100, bankaccount: '123', transType: 'C', content: 'canonical', transactionid: 'TX1', referencenumber: 'REF1', transactiontime: 1794820000000, ...patch };
-    await assert.rejects(() => sut.transactionSync(body)); assert.equal(accepted, false);
+    await assert.rejects(() => sut.transactionSync(body), e => e.code === 'INVALID_PAYMENT'); assert.equal(accepted, false);
   });
 }
 // UC09: exact duplicate returns the stable original receipt, with no second finalization in this unit.
