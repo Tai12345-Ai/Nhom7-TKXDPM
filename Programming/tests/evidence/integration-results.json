@@ -1,0 +1,220 @@
+{
+  "kind": "integration",
+  "beganAt": "2026-11-17T01:01:51.733Z",
+  "finishedAt": "2026-11-17T01:01:58.531Z",
+  "command": "node --test --test-reporter=tap apps/api/e2e/checkout.test.cjs apps/api/e2e/payments.test.cjs apps/api/e2e/schema.test.cjs apps/api/e2e/staff.test.cjs",
+  "exitCode": 0,
+  "nodeVersion": "v24.16.0",
+  "network": "isolated PostgreSQL schemas; payment/email doubles or disabled providers/workers",
+  "totals": {
+    "tests": 25,
+    "suites": 0,
+    "pass": 25,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 6626.1401
+  },
+  "results": [
+    {
+      "name": "catalog pagination, filters, sort and multi-artist details",
+      "id": "catalog",
+      "pass": true,
+      "durationMs": 5761.9019
+    },
+    {
+      "name": "session ownership, validation and stock limits",
+      "id": "session",
+      "pass": true,
+      "durationMs": 188.0279
+    },
+    {
+      "name": "concurrent retry creates exactly one invoice and checks replay body",
+      "id": "concurrent",
+      "pass": true,
+      "durationMs": 115.7217
+    },
+    {
+      "name": "invoice snapshots survive catalog changes; replacing cancels previous invoice",
+      "id": "invoice",
+      "pass": true,
+      "durationMs": 72.2302
+    },
+    {
+      "name": "uncertain payment blocks new invoice; payment gateways are explicitly unavailable",
+      "id": "uncertain",
+      "pass": true,
+      "durationMs": 38.2667
+    },
+    {
+      "name": "PAY-01 concurrent initiation reuses one pending VietQR attempt without a transaction ID",
+      "id": "PAY-01",
+      "pass": true,
+      "durationMs": 2326.447
+    },
+    {
+      "name": "PAY-02 repeated successful callback records one transaction, order, stock decrement and email",
+      "id": "PAY-02",
+      "pass": true,
+      "durationMs": 163.7808
+    },
+    {
+      "name": "PAY-03 conflicting callback is retained for reconciliation and cannot change the paid receipt",
+      "id": "PAY-03",
+      "pass": true,
+      "durationMs": 162.6942
+    },
+    {
+      "name": "PAY-04 PayPal capture stores order and capture IDs separately and repeated return does not recapture",
+      "id": "PAY-04",
+      "pass": true,
+      "durationMs": 200.2999
+    },
+    {
+      "name": "PAY-05 wrong PayPal return state cannot call capture",
+      "id": "PAY-05",
+      "pass": true,
+      "durationMs": 190.7743
+    },
+    {
+      "name": "PAY-06 finalization failure retains successful payment and a reconciliation case",
+      "id": "PAY-06",
+      "pass": true,
+      "durationMs": 198.0822
+    },
+    {
+      "name": "PAY-07 late superseded QR payment is retained and cannot finalize the replacement attempt",
+      "id": "PAY-07",
+      "pass": true,
+      "durationMs": 202.6888
+    },
+    {
+      "name": "PAY-08 rejecting a PayPal-paid order queues and executes exactly one full refund using capture ID",
+      "id": "PAY-08",
+      "pass": true,
+      "durationMs": 483.4577
+    },
+    {
+      "name": "PAY-09 a crashed in-progress capture is reconciled by read-only lookup after its local lease",
+      "id": "PAY-09",
+      "pass": true,
+      "durationMs": 217.386
+    },
+    {
+      "name": "DB-01 minimal Book permits optional fields to remain NULL",
+      "id": "DB-01",
+      "pass": true,
+      "durationMs": 1858.6832
+    },
+    {
+      "name": "DB-02 physical zero-stock deletion retains product history and stock-adjustment snapshots",
+      "id": "DB-02",
+      "pass": true,
+      "durationMs": 105.266
+    },
+    {
+      "name": "DB-03 invalid product price is rejected by PostgreSQL independent of service validation",
+      "id": "DB-03",
+      "pass": true,
+      "durationMs": 5.708
+    },
+    {
+      "name": "DB-04 concurrent delete quota never exceeds twenty for the same manager",
+      "id": "DB-04",
+      "pass": true,
+      "durationMs": 634.7754
+    },
+    {
+      "name": "DB-05 migrations can be reapplied without changing existing data",
+      "id": "DB-05",
+      "pass": true,
+      "durationMs": 28.2214
+    },
+    {
+      "name": "DB-06 live product reference cannot disagree with its historical identity snapshot",
+      "id": "DB-06",
+      "pass": true,
+      "durationMs": 31.4726
+    },
+    {
+      "name": "STAFF-01 admin-created accounts and listings expose no password hashes",
+      "id": "STAFF-01",
+      "pass": true,
+      "durationMs": 3330.9396
+    },
+    {
+      "name": "STAFF-02 email change is audited and queues notifications to old and new email",
+      "id": "STAFF-02",
+      "pass": true,
+      "durationMs": 265.7121
+    },
+    {
+      "name": "STAFF-03 password reset token is one-time, not returned to admin, and revokes previous sessions",
+      "id": "STAFF-03",
+      "pass": true,
+      "durationMs": 843.9441
+    },
+    {
+      "name": "STAFF-04 role/status updates take effect on existing sessions immediately",
+      "id": "STAFF-04",
+      "pass": true,
+      "durationMs": 453.8526
+    },
+    {
+      "name": "STAFF-05 failed login counter is committed and locks repeated failures",
+      "id": "STAFF-05",
+      "pass": true,
+      "durationMs": 835.5357
+    }
+  ],
+  "sourceHashes": {
+    "Programming/apps/api/e2e/checkout.test.cjs": "d87e089c891e8ac2c127522302853bd79abee6e6b5cf3591f80f6df79ffb1ebb",
+    "Programming/apps/api/e2e/payments.test.cjs": "781020963b695e4bd5f346795919cb20bf1c919bccec67b4398e341aa163e5b9",
+    "Programming/apps/api/e2e/schema.test.cjs": "2a79ff02bb08ea2f471b670cfb0c93469f3357a8f0c115d216ea85f1d26d155d",
+    "Programming/apps/api/e2e/staff.test.cjs": "3e9faf641043c4f75c8da7c73e0da1d91437085f1bd04fab272d8ff481261539",
+    "Programming/apps/api/src/admin/accounts.ts": "2aca370d1254bba150751f8ba028433c97d7d05f3b519dd574834a72ca684ab7",
+    "Programming/apps/api/src/admin/admin.module.ts": "8596ca2780e989cb6337708f840c6db1c5b370747ecb2654edd490e2d216aa36",
+    "Programming/apps/api/src/app.ts": "4d8414050393a34aa06ce5162a13e918e66382938ee166626fa0244fcdee0bb4",
+    "Programming/apps/api/src/cart.ts": "2859c941413a88960a2377b6b75d94e7c4cd62109a0b4900a11053c5d09ff17c",
+    "Programming/apps/api/src/catalog.ts": "32be79857de817008d85a0e59e6ded24e828c4a7fbc3306db650a9747033aa76",
+    "Programming/apps/api/src/checkout.ts": "d7e010bd095b956482c8b3fc127c102811d916250cec355d16f80c1e063b5b59",
+    "Programming/apps/api/src/database.module.ts": "b04476894716d69ac060ff04c80e2fef50d54420225d7e454b653e58e5ec0e0a",
+    "Programming/apps/api/src/database.ts": "7d9b0fbbd249a88f7903209b7c4695b611d39356f0f5091013496a9c13a6b63a",
+    "Programming/apps/api/src/delivery-locations.ts": "85319ccc3b9470ed6aafac439188a373b2cbfdbfd6b3767508bff0a92b515db6",
+    "Programming/apps/api/src/dto.ts": "9102999ca72df09ed0a2851e5ea16f2ec3b62e3d35e1587c191164075683cb8b",
+    "Programming/apps/api/src/errors.filter.ts": "1c203921db74f492159961a67aa0a15d3b72fa58bd6b0b8b64cba9f86056f13b",
+    "Programming/apps/api/src/main.ts": "aec9dbb359889331be34576b18006a054cc0810a9d44f19738a3a5f467838fd8",
+    "Programming/apps/api/src/money.ts": "b158eb04c2454830a5a5c66eb62530aea9e9ccf0bd18f1e8f73a285f3b3dc58e",
+    "Programming/apps/api/src/notifications/email.ts": "975868ddb0b88c642c4eb4b62caf6f27280a18c0ac3ab3d06dfa90f5d2a7f812",
+    "Programming/apps/api/src/notifications/notifications.module.ts": "64cffc6b35a67e8ded06b267785fc8e0aba62c714347eabd318d932a6be3a1fa",
+    "Programming/apps/api/src/notifications/outbox.ts": "0a9fda18b68a59feddd6944c72a2779e9d225b593256e29470adc82d7cef4392",
+    "Programming/apps/api/src/orders/order-finalizer.ts": "f3155aca53a4c78a0eb62937b8522157c64e6c061f39ca933dc4d7db733c2359",
+    "Programming/apps/api/src/payments/aims-payment.service.ts": "150e25d2a772d4a1b612937e2174a91eca21336f13c43ef687585013e5dea07a",
+    "Programming/apps/api/src/payments/currency.ts": "f5342ee94cbc9cb3c3cbff96c0c6ac62b93a838e5b30122b6dd2c7560e5e5546",
+    "Programming/apps/api/src/payments/http-client.ts": "226ddaec96d761eabd445fa41aa450b16346de005fc6c38181695009310a5b4a",
+    "Programming/apps/api/src/payments/payment-application.ts": "a59ea6a7956f704a286e0f1ae04425ecfc5f1776f799cd06400b157d662bca6c",
+    "Programming/apps/api/src/payments/payment.exceptions.ts": "b52b998e7f41a5ffecf6888f0306d67c4027a394ae0f852922d31642824f161b",
+    "Programming/apps/api/src/payments/payment.port.ts": "d65c192e6a5e7d212e23e1e2da43df6c06abf622f9290287920fe0f27eb5ad6c",
+    "Programming/apps/api/src/payments/payment.types.ts": "e94019cb92a0966f0a5fb152f06282bef9de398cdddefab170b6f9e4366ed388",
+    "Programming/apps/api/src/payments/payments.module.ts": "a12d3803ecb68d71ce7d79012211614caf01fc0b2e22ef89a2993ef7757b42c5",
+    "Programming/apps/api/src/payments/paypal/paypal-payment.service.ts": "d7a463e4088775a90d8c32a2083f57045f67de2e4e873b65319a7cc640b2363a",
+    "Programming/apps/api/src/payments/providers.ts": "1210c26372f52b4b454ae88458bb96d5e851c7269cc7f3495a26a10b6b121f72",
+    "Programming/apps/api/src/payments/vietqr/callback.service.ts": "12ab13d40390a43bfd0e8a957e6e5a66b33d0ca84775f44e873c6f924f8237e0",
+    "Programming/apps/api/src/payments/vietqr/inbound-auth.ts": "733b44fba75d5be961d4a6bdbcd1e1de3377e6b1617d5035d5c8082f3dd04b26",
+    "Programming/apps/api/src/payments/vietqr/vietqr-payment.service.ts": "9b5f15b2e3bee63063be346e7fb3e963b8a3b55bb5e70b4048940f7a1ab41cc6",
+    "Programming/apps/api/src/product-manager/order-review.ts": "51c6fab7edff2476e0d88bed84e8f5023908ad0fd42d74ffca2af7f0db392f1b",
+    "Programming/apps/api/src/product-manager/product-manager.module.ts": "6c7c5e01135f5d3c386acbf2b6703f3d974daa9e2f8c7abbe633b5bc90a2751d",
+    "Programming/apps/api/src/product-manager/products.ts": "44898a539ecb5f235f4d52b76f04167f89320b4846e4de1508148cf350945d75",
+    "Programming/apps/api/src/session.ts": "b3a20b2bebfb29c283e3316280b48e5e10a9539b860cb130935db7bc895394a7",
+    "Programming/apps/api/src/staff/auth.ts": "cbe05520b76171377701ba815f68cfeff4c21418cd8e0381253533dda3c17c27",
+    "Programming/apps/api/src/staff/passwords.ts": "4ede40a34d6636e57708b83dcaa50646c9877c47090d3e3e955a136a13487ee1",
+    "Programming/apps/api/src/staff/staff.module.ts": "995d11de9ae795e6f0da7e06c133e9ba190da6942efa8a553e5eaac8afecec07",
+    "Programming/database/migrations/001_design_schema.sql": "6e6e57e024d40889f2fff97a4123e90a3ad28ca9c6cc61c78039370c34bc7f14",
+    "Programming/database/migrations/002_guest_checkout.sql": "1b492e5b9c895e27cc7ff7b706469ebc47dba7cea0cce8f6c9bc8d4a6058b615",
+    "Programming/database/migrations/003_product_integrity_and_history.sql": "bb2f7605aa0b2053b607be27c232beed3a536ac19e91670fb9120a522b5dc291",
+    "Programming/database/migrations/004_payment_reservations.sql": "2efa113c4ab27f4ff622c853b2cbdc24b656e851a370277db7d4ddf55ca39578",
+    "Programming/database/migrations/005_staff_security.sql": "ce5a00093283d07570fc044c880982d65a40075403bbf2081419b3ca1aaf218f",
+    "Programming/database/migrations/006_operational_safety.sql": "9296b826024d15d2504c611ad6bf5e687639c294e4e0d2a7c1224f827ef26ee5"
+  }
+}

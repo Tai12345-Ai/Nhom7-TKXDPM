@@ -12,6 +12,10 @@ async function request(path, { cookie, body, method = 'GET', key, origin } = {})
 }
 before(async () => {
   // Every run creates and removes only its own random schema; no existing tables are reset.
+  // Fail-safe isolation even when the operator's .env enables real providers/worker.
+  process.env.OUTBOX_AUTO_DELIVERY = 'false';
+  process.env.VIETQR_TEST_CALLBACK_ENABLED = 'false';
+  for (const key of ['VIETQR_USERNAME', 'VIETQR_PASSWORD', 'VIETQR_BANK_CODE', 'VIETQR_BANK_ACCOUNT', 'VIETQR_ACCOUNT_NAME', 'VIETQR_CALLBACK_USERNAME', 'VIETQR_CALLBACK_PASSWORD', 'VIETQR_CALLBACK_SIGNING_KEY', 'PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_MERCHANT_ID', 'PAYPAL_VND_PER_USD', 'PAYPAL_QUOTE_SOURCE', 'PAYPAL_QUOTED_AT', 'PAYPAL_QUOTE_EXPIRES_AT', 'SMTP_HOST', 'SMTP_FROM']) process.env[key] = '';
   admin = new Pool({ connectionString:process.env.DATABASE_URL });
   await admin.query(`CREATE SCHEMA "${schema}"`);
   process.env.PGOPTIONS = `-c search_path=${schema}`;
@@ -64,6 +68,17 @@ test('session ownership, validation and stock limits', async () => {
   assert.equal((await request('/checkout/quote',{method:'POST',cookie:first,body:{...delivery,email:''}})).status,400);
   assert.equal((await request('/checkout/quote',{method:'POST',cookie:first,body:{...delivery,phoneNumber:'0123'}})).status,400);
   assert.equal((await request('/session',{method:'POST',body:{},origin:'https://untrusted.example'})).status,403);
+  // Origin regression / EP: local development aliases share the configured port;
+  // another port or loopback address remains untrusted.
+  for (const origin of ['http://localhost:4200','http://127.0.0.1:4200']) {
+    assert.equal((await request('/session',{method:'POST',body:{},origin})).status,201,origin);
+  }
+  for (const origin of ['http://localhost:4201','http://127.0.0.2:4200']) {
+    assert.equal((await request('/session',{method:'POST',body:{},origin})).status,403,origin);
+  }
+  const { allowedAppOrigins } = require('../dist/main');
+  assert.deepEqual(allowedAppOrigins('http://localhost:4200','production'),['http://localhost:4200']);
+  assert.deepEqual(allowedAppOrigins('https://shop.example','development'),['https://shop.example']);
 });
 test('concurrent retry creates exactly one invoice and checks replay body', async () => {
   const key = randomUUID();
@@ -84,6 +99,8 @@ test('invoice snapshots survive catalog changes; replacing cancels previous invo
 test('uncertain payment blocks new invoice; payment gateways are explicitly unavailable', async () => {
   await pool.query(`INSERT INTO "PaymentAttempt" ("invoiceId","paymentReference",gateway,environment,"merchantAccount",state,"amountVnd","providerAmount",currency,"vndPerUnit","quoteSource","quotedAt","quoteExpiresAt","createRequestId","captureRequestId") VALUES ($1,'TESTUNKNOWN','VIETQR','SANDBOX','test','UNKNOWN',$2::bigint,$2::bigint,'VND',1,'TEST',NOW(),NOW()+INTERVAL '1 hour',$3,$4)`,[invoice.invoiceId,invoice.totals.totalAmount,randomUUID(),randomUUID()]);
   assert.equal((await request('/checkout/invoices',{method:'POST',cookie:first,body:delivery,key:randomUUID()})).status,409);
-  const methods=(await request('/payments/methods')).data; assert.ok(Object.values(methods).every(m=>m.enabled===false));
+  const methods=(await request('/payments/methods')).data;
+  assert.equal(methods.vietqr.enabled,false); assert.equal(methods.paypal.enabled,false);
+  assert.equal(methods.sandboxTestCallback,false);
   assert.equal((await request('/payments/success',{method:'POST',cookie:first,body:{}})).status,404);
 });

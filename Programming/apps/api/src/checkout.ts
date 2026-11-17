@@ -1,19 +1,33 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { isUUID } from 'class-validator';
-import { PoolClient } from 'pg';
+import { isUUID, validateSync } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
 import { Database } from './database';
 import { Cart } from './cart';
-import { DeliveryInput } from './dto';
+import { DeliveryInput, PHONE_PATTERN } from './dto';
 import { calculateTotals, money } from './money';
+import { PAYMENT_APPLICATION, PaymentApplication } from './payments/payment-application';
+import { Gateway } from './payments/payment.types';
 
 @Injectable()
 export class Checkout {
-  constructor(private readonly db: Database, private readonly cart: Cart) {}
+  constructor(private readonly db: Database, private readonly cart: Cart,
+    @Optional() @Inject(PAYMENT_APPLICATION) private readonly payments?: PaymentApplication) {}
   private delivery(input: DeliveryInput) {
+    input = plainToInstance(DeliveryInput, input);
+    const errors = validateSync(input);
+    if (errors.length) throw new BadRequestException(errors.flatMap(e => Object.values(e.constraints ?? {})).join(' '));
+    if (typeof input.phoneNumber !== 'string' || !PHONE_PATTERN.test(input.phoneNumber)) throw new BadRequestException('Số điện thoại không đúng định dạng.');
     const phoneNumber = input.phoneNumber.replace(/[ .-]/g, '');
-    if (!/^0\d{9}$/.test(phoneNumber)) throw new BadRequestException('Số điện thoại phải có 10 chữ số, bắt đầu bằng 0.');
-    return { receiverName: input.receiverName, phoneNumber, province: input.province, address: input.address, email: input.email, shippingInstructions: input.shippingInstructions ?? '' };
+    return {
+      receiverName: input.receiverName, phoneNumber, province: input.province,
+      address: input.address, email: input.email,
+      shippingInstructions: input.shippingInstructions ?? '',
+    };
+  }
+  pay(sessionId: string, invoiceId: number, gateway: Gateway = 'VIETQR') {
+    if (!this.payments) throw new ServiceUnavailableException('Chưa cấu hình dịch vụ thanh toán.');
+    return this.payments.initiate(sessionId, invoiceId, gateway);
   }
   private totals(lines: any[], input: DeliveryInput) {
     if (!lines.length) throw new BadRequestException('Giỏ hàng trống.');
@@ -31,7 +45,8 @@ export class Checkout {
     const delivery = this.delivery(input);
     const hash = createHash('sha256').update(JSON.stringify(delivery)).digest('hex');
     const id = await this.db.transaction(async client => {
-      await client.query('SELECT "sessionId" FROM "CheckoutSession" WHERE "sessionId"=$1 FOR UPDATE', [session]);
+      const sessionRow = (await client.query('SELECT "sessionId","cartVersion" FROM "CheckoutSession" WHERE "sessionId"=$1 FOR UPDATE', [session])).rows[0];
+      if (!sessionRow) throw new NotFoundException('Không tìm thấy phiên mua hàng.');
       const previous = (await client.query('SELECT "invoiceId","bodyHash" FROM "InvoiceAccess" WHERE "sessionId"=$1 AND "requestKey"=$2', [session, key])).rows[0];
       if (previous) {
         if (previous.bodyHash !== hash) throw new ConflictException('Mã gửi lại đã được dùng cho thông tin giao hàng khác.');
@@ -45,8 +60,8 @@ export class Checkout {
       const info = await client.query('INSERT INTO "DeliveryInfo" ("receiverName","phoneNumber","province","address","email","shippingInstructions") VALUES ($1,$2,$3,$4,$5,$6) RETURNING "deliveryInfoId"', Object.values(delivery));
       const invoice = await client.query('INSERT INTO "Invoice" ("deliveryInfoId","subtotalExVAT","vatAmount","subtotalIncVAT","deliveryFee","totalAmount") VALUES ($1,$2,$3,$4,$5,$6) RETURNING "invoiceId"', [info.rows[0].deliveryInfoId, totals.subtotalExVAT, totals.vatAmount, totals.subtotalIncVAT, totals.deliveryFee, totals.totalAmount]);
       const invoiceId = invoice.rows[0].invoiceId;
-      for (const item of items) await client.query('INSERT INTO "InvoiceItem" ("invoiceId","productId","productTitleSnapshot","unitPriceExVAT","quantity","lineAmount") VALUES ($1,$2,$3,$4,$5,$6)', [invoiceId, item.productId, item.title, item.currentPrice, item.quantity, item.lineAmount]);
-      await client.query('INSERT INTO "InvoiceAccess" ("invoiceId","sessionId","requestKey","bodyHash","calculation") VALUES ($1,$2,$3,$4,$5)', [invoiceId, session, key, hash, totals]);
+      for (const item of items) await client.query('INSERT INTO "InvoiceItem" ("invoiceId","productId","productIdSnapshot","productTitleSnapshot","unitPriceExVAT","quantity","lineAmount") VALUES ($1,$2,$2,$3,$4,$5,$6)', [invoiceId, item.productId, item.title, item.currentPrice, item.quantity, item.lineAmount]);
+      await client.query('INSERT INTO "InvoiceAccess" ("invoiceId","sessionId","requestKey","bodyHash","calculation","cartVersion") VALUES ($1,$2,$3,$4,$5,$6)', [invoiceId, session, key, hash, totals, sessionRow.cartVersion]);
       return invoiceId;
     });
     return this.get(session, id);
@@ -55,7 +70,7 @@ export class Checkout {
     const result = await this.db.pool.query(`SELECT i.*,a."calculation",row_to_json(d) AS delivery FROM "Invoice" i JOIN "InvoiceAccess" a USING ("invoiceId") JOIN "DeliveryInfo" d ON d."deliveryInfoId"=i."deliveryInfoId" WHERE i."invoiceId"=$1 AND a."sessionId"=$2`, [id, session]);
     const row = result.rows[0];
     if (!row) throw new NotFoundException('Không tìm thấy hóa đơn trong phiên mua hàng này.');
-    const items = await this.db.pool.query('SELECT "productId","productTitleSnapshot" AS title,"unitPriceExVAT","quantity","lineAmount" FROM "InvoiceItem" WHERE "invoiceId"=$1 ORDER BY "invoiceItemId"', [id]);
+    const items = await this.db.pool.query('SELECT COALESCE("productId","productIdSnapshot") AS "productId","productTitleSnapshot" AS title,"unitPriceExVAT","quantity","lineAmount" FROM "InvoiceItem" WHERE "invoiceId"=$1 ORDER BY "invoiceItemId"', [id]);
     return { invoiceId: row.invoiceId, status: row.status, finalizationState: row.finalizationState, delivery: row.delivery, totals: row.calculation, items: items.rows.map(item => ({ ...item, unitPriceExVAT: money(item.unitPriceExVAT), lineAmount: money(item.lineAmount) })) };
   }
 }

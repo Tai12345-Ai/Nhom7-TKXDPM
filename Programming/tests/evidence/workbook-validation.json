@@ -1,0 +1,43 @@
+{
+  "worksheets": [
+    "Cover",
+    "Instructions",
+    "Table of Contents",
+    "Introduction",
+    "Overall Description",
+    "Testing Approach Strategy",
+    "Unit Testing Summary",
+    "Test Case Details"
+  ],
+  "testCases": 120,
+  "matrixCounts": {
+    "UC01": 1,
+    "UC02": 3,
+    "UC03": 2,
+    "UC04": 6,
+    "UC05": 4,
+    "UC06": 1,
+    "UC07": 0,
+    "UC08": 34,
+    "UC09": 22,
+    "UC10": 13,
+    "UC11": 19,
+    "UC12": 2,
+    "UC13": 1,
+    "UC14": 1,
+    "UC15": 0,
+    "UC16": 0,
+    "UC17": 1,
+    "UC18": 3,
+    "UC19": 2,
+    "UC20": 0,
+    "UC21": 1,
+    "UC22": 4,
+    "UC23": 1
+  },
+  "formulaErrors": [],
+  "instructionalPlaceholders": [],
+  "unicodeCoverMembers": true,
+  "sha256": "2623d5f002fc95ebe41e228b867340cf23b40f6754958db14cf4d18640afcec1",
+  "check": "Read-only openpyxl after artifact-tool authoring + native Excel recalculation/export"
+}

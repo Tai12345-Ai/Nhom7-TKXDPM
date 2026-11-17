@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-11-17T00:52:09.619Z",
+  "artifacts": [
+    {
+      "path": "UnitTesting/Images/PayPal.png",
+      "bytes": 220030,
+      "sha256": "7960381a4e6e822335b27a47e12a2967b2c7e9dc0a819f1f579977fa92ad074a"
+    },
+    {
+      "path": "UnitTesting/Images/PlaceOrder.png",
+      "bytes": 378351,
+      "sha256": "b79cbe5ed26ad0851355df7c077c47f34b58e848514f883a702f0f140abd9096"
+    },
+    {
+      "path": "UnitTesting/Images/ProductCUD.png",
+      "bytes": 282464,
+      "sha256": "862c8076e2240005ed31c79708b453ed511f0ae1bab1a7127544af4974314cf4"
+    },
+    {
+      "path": "UnitTesting/Images/ProductDetail.png",
+      "bytes": 105943,
+      "sha256": "a374e77c0eab683c6af2cc160496d8269f5fba9a43be8f87f6ac43966c1aca3c"
+    },
+    {
+      "path": "UnitTesting/Images/ProductSearch.png",
+      "bytes": 96409,
+      "sha256": "e0f4aa283676582f2220a14061e8f9c9f14b8f85137e6e3ba40a5ad962fb7264"
+    },
+    {
+      "path": "UnitTesting/Images/VietQR.png",
+      "bytes": 322322,
+      "sha256": "9d282a4d3e6ee2c24e2b99a08a44e58ffc25e9b373a30133c4649a973d003d0d"
+    },
+    {
+      "path": "UnitTesting/TestPlan/TEAM-07TestPlan-UnitTest-Ver1.0.pdf",
+      "bytes": 789273,
+      "sha256": "f352cc102e16aeca403982a5e9f5b5390fe2ba0065a939b4473913a0080208c2"
+    },
+    {
+      "path": "UnitTesting/TestPlan/TEAM-07TestPlan-UnitTest-Ver1.0.xlsx",
+      "bytes": 57914,
+      "sha256": "2623d5f002fc95ebe41e228b867340cf23b40f6754958db14cf4d18640afcec1"
+    }
+  ],
+  "check": "Lab10: exactly TestPlan/ and Images/; test source and evidence under Programming/"
+}

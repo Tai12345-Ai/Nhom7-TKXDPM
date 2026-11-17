@@ -1,0 +1,686 @@
+[
+  {
+    "file": "tdd-auth-locations-green.txt",
+    "bytes": 16124,
+    "sha256": "5abeadbf8ffe323e12efda36d98efa616da2828e340df7171ca19bde15668217",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 101",
+      "ℹ pass 101",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-auth-locations-red.txt",
+    "bytes": 29786,
+    "sha256": "4db664f968232eed126a71af2c2a35762402d236eeb5ec5295d79007d7d5a1a9",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ DEL-LOC DeliveryInput rejects an unsupported location (5.5041ms)",
+      "✖ AUTH-01 Passwords.hash creates distinct salted hashes and verifies the correct password (2.2784ms)",
+      "✖ AUTH-02 Passwords.verify rejects malformed stored hash (0.6656ms)",
+      "✖ AUTH-03 Passwords.hash rejects an empty password (0.481ms)",
+      "✖ AUTH-04 StaffAuth.login rejects blocked staff without issuing a session (0.5175ms)",
+      "✖ AUTH-05 StaffGuard.requireRole rejects role escalation (0.4158ms)",
+      "✖ failing tests:",
+      "✖ DEL-LOC DeliveryInput rejects an unsupported location (5.5041ms)",
+      "✖ AUTH-01 Passwords.hash creates distinct salted hashes and verifies the correct password (2.2784ms)",
+      "✖ AUTH-02 Passwords.verify rejects malformed stored hash (0.6656ms)",
+      "✖ AUTH-03 Passwords.hash rejects an empty password (0.481ms)",
+      "✖ AUTH-04 StaffAuth.login rejects blocked staff without issuing a session (0.5175ms)",
+      "✖ AUTH-05 StaffGuard.requireRole rejects role escalation (0.4158ms)"
+    ],
+    "moduleMissing": true,
+    "totals": [
+      "ℹ tests 101",
+      "ℹ pass 95",
+      "ℹ fail 6",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-capture-lease-red.txt",
+    "bytes": 21652,
+    "sha256": "7ff21d287877e01ef8fe0be055b552586cc5d5b5e66e395a33cca1ef978c11b0",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ PAY-09 a crashed in-progress capture is reconciled by read-only lookup after its local lease (113.5561ms)",
+      "✖ failing tests:",
+      "✖ PAY-09 a crashed in-progress capture is reconciled by read-only lookup after its local lease (113.5561ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 24",
+      "ℹ pass 23",
+      "ℹ fail 1",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-cart-reservations-red.txt",
+    "bytes": 24396,
+    "sha256": "b8b1f7a09b54a0f2aaa46a1eeb7c23874d90b9f041395676eb7cde91d9756714",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ CART-0 Cart.set rejects invalid quantity before database access (3.0556ms)",
+      "✖ CART--1 Cart.set rejects invalid quantity before database access (0.5509ms)",
+      "✖ CART-1.5 Cart.set rejects invalid quantity before database access (0.421ms)",
+      "✖ CART-NaN Cart.set rejects invalid quantity before database access (0.8505ms)",
+      "✖ CART-HELD Cart.lines reports reservation-adjusted available stock (0.5899ms)",
+      "✖ failing tests:",
+      "✖ CART-0 Cart.set rejects invalid quantity before database access (3.0556ms)",
+      "✖ CART--1 Cart.set rejects invalid quantity before database access (0.5509ms)",
+      "✖ CART-1.5 Cart.set rejects invalid quantity before database access (0.421ms)",
+      "✖ CART-NaN Cart.set rejects invalid quantity before database access (0.8505ms)",
+      "✖ CART-HELD Cart.lines reports reservation-adjusted available stock (0.5899ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 112",
+      "ℹ pass 107",
+      "ℹ fail 5",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-catalog-green.txt",
+    "bytes": 5064,
+    "sha256": "e87e925018d6c91e210f334dc1261f4345fce49119ba669a2662cf294338c074",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 34",
+      "ℹ pass 34",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-catalog-red.txt",
+    "bytes": 8088,
+    "sha256": "9b30ec144b591a11fe9fdbe3f7bd044ff28e677661cca9522f854e3e2e0271ea",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ DET-SEC Catalog.details includes newspaper sections (1.8906ms)",
+      "✖ CAT-05 Catalog.list escapes literal search wildcards (0.5062ms)",
+      "✖ failing tests:",
+      "✖ DET-SEC Catalog.details includes newspaper sections (1.8906ms)",
+      "✖ CAT-05 Catalog.list escapes literal search wildcards (0.5062ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 34",
+      "ℹ pass 32",
+      "ℹ fail 2",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-currency-green.txt",
+    "bytes": 15190,
+    "sha256": "99c554d104d27612449502ad70335d2e5b818b498523668f948ca944101864b7",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 95",
+      "ℹ pass 95",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-currency-red.txt",
+    "bytes": 22580,
+    "sha256": "342e95d408fb62c100dd989d669aecaf41c96c886f4c716790948bccef724d06",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ FX-01 usdQuote rejects a missing quote (2.4817ms)",
+      "✖ FX-02 usdQuote computes exact cents using the supplied quote (0.8041ms)",
+      "✖ FX-03 usdQuote rejects an expired quote (0.6078ms)",
+      "✖ failing tests:",
+      "✖ FX-01 usdQuote rejects a missing quote (2.4817ms)",
+      "✖ FX-02 usdQuote computes exact cents using the supplied quote (0.8041ms)",
+      "✖ FX-03 usdQuote rejects an expired quote (0.6078ms)"
+    ],
+    "moduleMissing": true,
+    "totals": [
+      "ℹ tests 95",
+      "ℹ pass 92",
+      "ℹ fail 3",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-delivery-green.txt",
+    "bytes": 3432,
+    "sha256": "f94492a872e2f9ba2962db258bcdfb132e52a2eb2247fbc0046c096b1bd1d666",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 23",
+      "ℹ pass 23",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-delivery-red.txt",
+    "bytes": 7324,
+    "sha256": "db20b881ffc33af7d9f2bbbb961e18ff0895c6e5b355c3ff6065171dd5a8402e",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ DEL-V5 DeliveryInput accepts 0 987 654 321 (1.5094ms)",
+      "✖ DEL-S1 Checkout.quote rejects mixed separators before reading cart (0.7524ms)",
+      "✖ failing tests:",
+      "✖ DEL-V5 DeliveryInput accepts 0 987 654 321 (1.5094ms)",
+      "✖ DEL-S1 Checkout.quote rejects mixed separators before reading cart (0.7524ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 23",
+      "ℹ pass 21",
+      "ℹ fail 2",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-money-stability-green.txt",
+    "bytes": 18384,
+    "sha256": "810f7e0e928519e78b2896b6783ff6b7d2fdde0420a63529e62a3254471dd83b",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 115",
+      "ℹ pass 115",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-money-stability-red.txt",
+    "bytes": 21888,
+    "sha256": "39b3d0dac46db79966ab779777746f6851908b3b5bec1fd9cf2ff611a4b91581",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ MONEY-OVERFLOW calculateTotals rejects unsafe aggregated weight and fees (1.2854ms)",
+      "✖ MONEY-STORED money rejects malformed stored amounts (3.751ms)",
+      "✖ failing tests:",
+      "✖ MONEY-OVERFLOW calculateTotals rejects unsafe aggregated weight and fees (1.2854ms)",
+      "✖ MONEY-STORED money rejects malformed stored amounts (3.751ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 115",
+      "ℹ pass 113",
+      "ℹ fail 2",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-orders-callback-green-2.txt",
+    "bytes": 14826,
+    "sha256": "011969828d08fd801abbe1729fb0ab6be32fb24b75abf3500f9b34abb8015ed3",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 92",
+      "ℹ pass 92",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-orders-callback-green.txt",
+    "bytes": 18180,
+    "sha256": "ee2e48f50785b6cd44f4587e77a69dded1d51812b1adf65a60e0d6f7d1e6591a",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ DEL-S1 Checkout.quote rejects mixed separators before reading cart (1.6122ms)",
+      "✖ failing tests:",
+      "✖ DEL-S1 Checkout.quote rejects mixed separators before reading cart (1.6122ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 92",
+      "ℹ pass 91",
+      "ℹ fail 1",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-orders-callback-red.txt",
+    "bytes": 42868,
+    "sha256": "953760f7561c283f90a953b9ce4ca8432af99bcf12722d54f4024182b7fb3dc6",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ CALL-01 VietQRInboundAuth authenticates Basic and verifies its Bearer (3.5404ms)",
+      "✖ CALL-02 VietQRInboundAuth rejects invalid credentials (0.6821ms)",
+      "✖ CALL-04 VietQRCallbackService rejects mismatching callback {\"amount\":1} (0.5553ms)",
+      "✖ CALL-05 VietQRCallbackService rejects mismatching callback {\"bankaccount\":\"other\"} (1.4881ms)",
+      "✖ CALL-06 VietQRCallbackService rejects mismatching callback {\"transType\":\"D\"} (0.449ms)",
+      "✖ CALL-07 VietQRCallbackService rejects mismatching callback {\"content\":\"wrong\"} (0.4507ms)",
+      "✖ CALL-08 VietQRCallbackService rejects mismatching callback {\"orderId\":\"OTHER\"} (0.4251ms)",
+      "✖ CALL-09 VietQRCallbackService returns the persisted duplicate receipt (0.5271ms)",
+      "✖ ORD-04 Checkout.pay delegates invoice payment with VietQR default (0.4401ms)",
+      "✖ ORD-05 Checkout.pay preserves cart on failed payment (0.2754ms)",
+      "✖ ORD-06 OrderFinalizer.finalizePayment creates paid-order side effects (0.622ms)",
+      "✖ ORD-07 Checkout.quote rejects missing customer email before reading cart (0.8409ms)",
+      "✖ failing tests:",
+      "✖ CALL-01 VietQRInboundAuth authenticates Basic and verifies its Bearer (3.5404ms)",
+      "✖ CALL-02 VietQRInboundAuth rejects invalid credentials (0.6821ms)",
+      "✖ CALL-04 VietQRCallbackService rejects mismatching callback {\"amount\":1} (0.5553ms)",
+      "✖ CALL-05 VietQRCallbackService rejects mismatching callback {\"bankaccount\":\"other\"} (1.4881ms)",
+      "✖ CALL-06 VietQRCallbackService rejects mismatching callback {\"transType\":\"D\"} (0.449ms)",
+      "✖ CALL-07 VietQRCallbackService rejects mismatching callback {\"content\":\"wrong\"} (0.4507ms)",
+      "✖ CALL-08 VietQRCallbackService rejects mismatching callback {\"orderId\":\"OTHER\"} (0.4251ms)",
+      "✖ CALL-09 VietQRCallbackService returns the persisted duplicate receipt (0.5271ms)",
+      "✖ ORD-04 Checkout.pay delegates invoice payment with VietQR default (0.4401ms)",
+      "✖ ORD-05 Checkout.pay preserves cart on failed payment (0.2754ms)",
+      "✖ ORD-06 OrderFinalizer.finalizePayment creates paid-order side effects (0.622ms)",
+      "✖ ORD-07 Checkout.quote rejects missing customer email before reading cart (0.8409ms)"
+    ],
+    "moduleMissing": true,
+    "totals": [
+      "ℹ tests 92",
+      "ℹ pass 80",
+      "ℹ fail 12",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-payment-persistence-green.txt",
+    "bytes": 7862,
+    "sha256": "8c1fe6ee345572102de0607ed2fd3a3ed7e985ba3a04eab3b8d0a46bb722cc28",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 14",
+      "ℹ pass 14",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-payment-persistence-red.txt",
+    "bytes": 18442,
+    "sha256": "f47800664022902019b2f5578ce89f36e8bdeaaf6693e20419d95a0c25225b00",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ PAY-01 concurrent initiation reuses one pending VietQR attempt without a transaction ID (413.0177ms)",
+      "✖ PAY-02 repeated successful callback records one transaction, order, stock decrement and email (1.7471ms)",
+      "✖ PAY-03 conflicting callback is retained for reconciliation and cannot change the paid receipt (0.5462ms)",
+      "✖ PAY-04 PayPal capture stores order and capture IDs separately and repeated return does not recapture (0.5183ms)",
+      "✖ failing tests:",
+      "✖ PAY-01 concurrent initiation reuses one pending VietQR attempt without a transaction ID (413.0177ms)",
+      "✖ PAY-02 repeated successful callback records one transaction, order, stock decrement and email (1.7471ms)",
+      "✖ PAY-03 conflicting callback is retained for reconciliation and cannot change the paid receipt (0.5462ms)",
+      "✖ PAY-04 PayPal capture stores order and capture IDs separately and repeated return does not recapture (0.5183ms)"
+    ],
+    "moduleMissing": true,
+    "totals": [
+      "ℹ tests 14",
+      "ℹ pass 10",
+      "ℹ fail 4",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-payments-green.txt",
+    "bytes": 9396,
+    "sha256": "dad620d3385f7a022c4db4a3956dce1ae72ddfda94c4fea6b11e12da4f0d791f",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 57",
+      "ℹ pass 57",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-payments-red.txt",
+    "bytes": 70866,
+    "sha256": "b82754c171d7a30147b0cdc49575aa30d4dc07efcf2b2f5e91f36c026ae32c21",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ PP-01 PayPalPaymentService.createPayment creates a sandbox order and approval link (2.5827ms)",
+      "✖ PP-02 PayPalPaymentService.createPayment rejects VND (0.5763ms)",
+      "✖ PP-03 PayPalPaymentService.capturePayment returns the capture ID as transaction ID (0.9398ms)",
+      "✖ PP-04 PayPalPaymentService.capturePayment rejects unverified evidence (2.0477ms)",
+      "✖ PP-05 PayPalPaymentService.capturePayment rejects unverified evidence (0.4286ms)",
+      "✖ PP-06 PayPalPaymentService.capturePayment rejects unverified evidence (0.3935ms)",
+      "✖ PP-07 PayPalPaymentService.capturePayment rejects unverified evidence (0.4983ms)",
+      "✖ PP-08 PayPalPaymentService.refundPayment refunds original capture in full (0.5041ms)",
+      "✖ PP-09 PayPalPaymentService.capturePayment maps INSTRUMENT_DECLINED (0.6322ms)",
+      "✖ PP-10 PayPalPaymentService.capturePayment maps timeout to unknown (0.6615ms)",
+      "✖ VQR-01 VietQRPaymentService.generateQRCode uses Basic token and canonical QR response (2.7486ms)",
+      "✖ VQR-02 VietQRPaymentService.generateQRCode rejects invalid request {\"amountVnd\":0} (0.6225ms)",
+      "✖ VQR-03 VietQRPaymentService.generateQRCode rejects invalid request {\"amountVnd\":1.5} (1.2731ms)",
+      "✖ VQR-04 VietQRPaymentService.generateQRCode rejects invalid request {\"paymentReference\":\"xxxxxxxxxxxxxx\"} (0.4684ms)",
+      "✖ VQR-05 VietQRPaymentService.generateQRCode rejects invalid request {\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxx\"} (0.4533ms)",
+      "✖ VQR-06 VietQRPaymentService.generateQRCode rejects invalid request {\"content\":\"Nội dung!\"} (0.3429ms)",
+      "✖ VQR-07 VietQRPaymentService.generateQRCode rejects mismatching response {\"amount\":\"225501\"} (0.5192ms)",
+      "✖ VQR-08 VietQRPaymentService.generateQRCode rejects mismatching response {\"orderId\":\"OTHER\"} (0.5119ms)",
+      "✖ VQR-09 VietQRPaymentService.generateQRCode rejects mismatching response {\"transactionRefId\":\"\"} (0.4324ms)",
+      "✖ VQR-10 VietQRPaymentService.generateQRCode rejects mismatching response {\"bankAccount\":\"other-account\"} (0.5007ms)",
+      "✖ VQR-11 VietQRPaymentService.generateQRCode maps transport failure (0.4031ms)",
+      "✖ VQR-12 VietQRPaymentService.checkPaymentStatus reads local status (0.3855ms)",
+      "✖ VQR-13 VietQRPaymentService.generateQRCode maps invalid credentials (0.3325ms)",
+      "✖ failing tests:",
+      "✖ PP-01 PayPalPaymentService.createPayment creates a sandbox order and approval link (2.5827ms)",
+      "✖ PP-02 PayPalPaymentService.createPayment rejects VND (0.5763ms)",
+      "✖ PP-03 PayPalPaymentService.capturePayment returns the capture ID as transaction ID (0.9398ms)",
+      "✖ PP-04 PayPalPaymentService.capturePayment rejects unverified evidence (2.0477ms)",
+      "✖ PP-05 PayPalPaymentService.capturePayment rejects unverified evidence (0.4286ms)",
+      "✖ PP-06 PayPalPaymentService.capturePayment rejects unverified evidence (0.3935ms)",
+      "✖ PP-07 PayPalPaymentService.capturePayment rejects unverified evidence (0.4983ms)",
+      "✖ PP-08 PayPalPaymentService.refundPayment refunds original capture in full (0.5041ms)",
+      "✖ PP-09 PayPalPaymentService.capturePayment maps INSTRUMENT_DECLINED (0.6322ms)",
+      "✖ PP-10 PayPalPaymentService.capturePayment maps timeout to unknown (0.6615ms)",
+      "✖ VQR-01 VietQRPaymentService.generateQRCode uses Basic token and canonical QR response (2.7486ms)",
+      "✖ VQR-02 VietQRPaymentService.generateQRCode rejects invalid request {\"amountVnd\":0} (0.6225ms)",
+      "✖ VQR-03 VietQRPaymentService.generateQRCode rejects invalid request {\"amountVnd\":1.5} (1.2731ms)",
+      "✖ VQR-04 VietQRPaymentService.generateQRCode rejects invalid request {\"paymentReference\":\"xxxxxxxxxxxxxx\"} (0.4684ms)",
+      "✖ VQR-05 VietQRPaymentService.generateQRCode rejects invalid request {\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxx\"} (0.4533ms)",
+      "✖ VQR-06 VietQRPaymentService.generateQRCode rejects invalid request {\"content\":\"Nội dung!\"} (0.3429ms)",
+      "✖ VQR-07 VietQRPaymentService.generateQRCode rejects mismatching response {\"amount\":\"225501\"} (0.5192ms)",
+      "✖ VQR-08 VietQRPaymentService.generateQRCode rejects mismatching response {\"orderId\":\"OTHER\"} (0.5119ms)",
+      "✖ VQR-09 VietQRPaymentService.generateQRCode rejects mismatching response {\"transactionRefId\":\"\"} (0.4324ms)",
+      "✖ VQR-10 VietQRPaymentService.generateQRCode rejects mismatching response {\"bankAccount\":\"other-account\"} (0.5007ms)",
+      "✖ VQR-11 VietQRPaymentService.generateQRCode maps transport failure (0.4031ms)",
+      "✖ VQR-12 VietQRPaymentService.checkPaymentStatus reads local status (0.3855ms)",
+      "✖ VQR-13 VietQRPaymentService.generateQRCode maps invalid credentials (0.3325ms)"
+    ],
+    "moduleMissing": true,
+    "totals": [
+      "ℹ tests 57",
+      "ℹ pass 34",
+      "ℹ fail 23",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-products-green.txt",
+    "bytes": 12262,
+    "sha256": "b0137115f08d1e3ba13610bdb9a5a3f3b9771441db13ac79ab43cddc7d8bb382",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 76",
+      "ℹ pass 76",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-products-red.txt",
+    "bytes": 62720,
+    "sha256": "5c87dad2363b86cef607bbb3aadf4d1ed0c34623e8e0f341a663e25e4081e5e8",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ CUD-BOOK ProductManager.create accepts minimal BOOK and records history (2.5854ms)",
+      "✖ CUD-CD ProductManager.create accepts minimal CD and records history (1.5362ms)",
+      "✖ CUD-DVD ProductManager.create accepts minimal DVD and records history (0.5014ms)",
+      "✖ CUD-NEWSPAPER ProductManager.create accepts minimal NEWSPAPER and records history (0.5706ms)",
+      "✖ CUD-P59 ProductManager.create price 59999 rejected (0.511ms)",
+      "✖ CUD-P60 ProductManager.create price 60000 accepted (0.4268ms)",
+      "✖ CUD-P120 ProductManager.create price 120000 accepted (0.465ms)",
+      "✖ CUD-P121 ProductManager.create price 120001 rejected (0.3842ms)",
+      "✖ CUD-MISSING ProductManager.create rejects invalid product (0.4991ms)",
+      "✖ CUD-DATE ProductManager.create rejects invalid product (0.5132ms)",
+      "✖ CUD-AUTHORS ProductManager.create rejects invalid product (0.4123ms)",
+      "✖ CUD-WEIGHT ProductManager.create rejects invalid product (0.3588ms)",
+      "✖ CUD-BATCH ProductManager.create rejects an array (0.4868ms)",
+      "✖ CUD-DEL ProductManager.deleteMany deletes zero stock and deactivates stocked product (0.4087ms)",
+      "✖ CUD-L10 ProductManager.deleteMany accepts ten products (0.439ms)",
+      "✖ CUD-L11 ProductManager.deleteMany rejects eleven products (1.4026ms)",
+      "✖ CUD-D20 ProductManager.deleteMany permits the twentieth deletion (0.5027ms)",
+      "✖ CUD-D21 ProductManager.deleteMany rejects the twenty-first deletion (0.6223ms)",
+      "✖ CUD-STOCK ProductManager.adjustStock requires a reason (0.3259ms)",
+      "✖ failing tests:",
+      "✖ CUD-BOOK ProductManager.create accepts minimal BOOK and records history (2.5854ms)",
+      "✖ CUD-CD ProductManager.create accepts minimal CD and records history (1.5362ms)",
+      "✖ CUD-DVD ProductManager.create accepts minimal DVD and records history (0.5014ms)",
+      "✖ CUD-NEWSPAPER ProductManager.create accepts minimal NEWSPAPER and records history (0.5706ms)",
+      "✖ CUD-P59 ProductManager.create price 59999 rejected (0.511ms)",
+      "✖ CUD-P60 ProductManager.create price 60000 accepted (0.4268ms)",
+      "✖ CUD-P120 ProductManager.create price 120000 accepted (0.465ms)",
+      "✖ CUD-P121 ProductManager.create price 120001 rejected (0.3842ms)",
+      "✖ CUD-MISSING ProductManager.create rejects invalid product (0.4991ms)",
+      "✖ CUD-DATE ProductManager.create rejects invalid product (0.5132ms)",
+      "✖ CUD-AUTHORS ProductManager.create rejects invalid product (0.4123ms)",
+      "✖ CUD-WEIGHT ProductManager.create rejects invalid product (0.3588ms)",
+      "✖ CUD-BATCH ProductManager.create rejects an array (0.4868ms)",
+      "✖ CUD-DEL ProductManager.deleteMany deletes zero stock and deactivates stocked product (0.4087ms)",
+      "✖ CUD-L10 ProductManager.deleteMany accepts ten products (0.439ms)",
+      "✖ CUD-L11 ProductManager.deleteMany rejects eleven products (1.4026ms)",
+      "✖ CUD-D20 ProductManager.deleteMany permits the twentieth deletion (0.5027ms)",
+      "✖ CUD-D21 ProductManager.deleteMany rejects the twenty-first deletion (0.6223ms)",
+      "✖ CUD-STOCK ProductManager.adjustStock requires a reason (0.3259ms)"
+    ],
+    "moduleMissing": true,
+    "totals": [
+      "ℹ tests 76",
+      "ℹ pass 57",
+      "ℹ fail 19",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-refund-recovery-red.txt",
+    "bytes": 25346,
+    "sha256": "d71ee87737d035be5d6725aa6fe013273b3ddf3d8db175f7c2638cbc261bfa86",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ EMAIL-REFUND OutboxDispatcher.deliver records uncertainty before calling refund provider (3.6802ms)",
+      "✖ PP-11 PayPalPaymentService.readRefundPayment verifies the original refund (0.6402ms)",
+      "✖ PP-12 PayPalPaymentService.capturePayment treats ORDER_ALREADY_CAPTURED as unknown (1.0916ms)",
+      "✖ failing tests:",
+      "✖ EMAIL-REFUND OutboxDispatcher.deliver records uncertainty before calling refund provider (3.6802ms)",
+      "✖ PP-11 PayPalPaymentService.readRefundPayment verifies the original refund (0.6402ms)",
+      "✖ PP-12 PayPalPaymentService.capturePayment treats ORDER_ALREADY_CAPTURED as unknown (1.0916ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 118",
+      "ℹ pass 115",
+      "ℹ fail 3",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-refund-sql-green.txt",
+    "bytes": 19078,
+    "sha256": "599d377fd4fd50c232249329a79dd4b2ba2b313c3663f94d9840880c43b0fb68",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 23",
+      "ℹ pass 23",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-refund-unverified-green.txt",
+    "bytes": 18940,
+    "sha256": "985d90cbaa7ef4e06bd1c54f336178bed4ae1457bf3734de801a8a68096d586f",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 118",
+      "ℹ pass 118",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-review-notifications-green.txt",
+    "bytes": 17038,
+    "sha256": "cbf29c1c84ca73fda9a77bc7bfac5e4bb3110722c1658794128a614e34babf89",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 107",
+      "ℹ pass 107",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-review-notifications-red.txt",
+    "bytes": 32080,
+    "sha256": "f93b15489033e1077c8ad0b30867027b2d709f658a07a28a579d0c6b29bff28e",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ REVIEW-01 OrderReview.pending rejects page zero (2.3643ms)",
+      "✖ REVIEW-02 OrderReview.decide requires a rejection reason (0.6258ms)",
+      "✖ ADMIN-01 Administrator.list denies Product Manager (0.5577ms)",
+      "✖ ADMIN-02 Administrator.list selects public account fields only (0.5932ms)",
+      "✖ EMAIL-01 OutboxDispatcher.deliver sends recorded invoice and transaction information (4.3077ms)",
+      "✖ EMAIL-02 OutboxDispatcher.deliver routes a password reset notification (0.896ms)",
+      "✖ failing tests:",
+      "✖ REVIEW-01 OrderReview.pending rejects page zero (2.3643ms)",
+      "✖ REVIEW-02 OrderReview.decide requires a rejection reason (0.6258ms)",
+      "✖ ADMIN-01 Administrator.list denies Product Manager (0.5577ms)",
+      "✖ ADMIN-02 Administrator.list selects public account fields only (0.5932ms)",
+      "✖ EMAIL-01 OutboxDispatcher.deliver sends recorded invoice and transaction information (4.3077ms)",
+      "✖ EMAIL-02 OutboxDispatcher.deliver routes a password reset notification (0.896ms)"
+    ],
+    "moduleMissing": true,
+    "totals": [
+      "ℹ tests 107",
+      "ℹ pass 101",
+      "ℹ fail 6",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-schema-green.txt",
+    "bytes": 6540,
+    "sha256": "7e9e28b6e6d5298c3b16b43479d262e2b9b9c021b175654fe338608208cfa23e",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 10",
+      "ℹ pass 10",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-schema-red.txt",
+    "bytes": 16468,
+    "sha256": "5cce78469d658400e226e0dd532c29eb9ba7f4d434b4184b299fc30b9e68bcf9",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ DB-01 minimal Book permits optional fields to remain NULL (900.9442ms)",
+      "✖ DB-02 physical zero-stock deletion retains product history and stock-adjustment snapshots (13.5878ms)",
+      "✖ DB-04 concurrent delete quota never exceeds twenty for the same manager (24.7252ms)",
+      "✖ failing tests:",
+      "✖ DB-01 minimal Book permits optional fields to remain NULL (900.9442ms)",
+      "✖ DB-02 physical zero-stock deletion retains product history and stock-adjustment snapshots (13.5878ms)",
+      "✖ DB-04 concurrent delete quota never exceeds twenty for the same manager (24.7252ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 10",
+      "ℹ pass 7",
+      "ℹ fail 3",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-snapshot-identity-red.txt",
+    "bytes": 3142,
+    "sha256": "e901d3bd169cd379650f38bae83c7fa3c75ec19542dfd02f68b4119e9dcc3a7e",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ DB-06 live product reference cannot disagree with its historical identity snapshot (32.8345ms)",
+      "✖ failing tests:",
+      "✖ DB-06 live product reference cannot disagree with its historical identity snapshot (32.8345ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 6",
+      "ℹ pass 5",
+      "ℹ fail 1",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-stock-held-green.txt",
+    "bytes": 17984,
+    "sha256": "4f0c2a17be75ed7517daa939b9cc19b7694c3784687906c2cacdc3e868667c59",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 113",
+      "ℹ pass 113",
+      "ℹ fail 0",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-stock-held-red.txt",
+    "bytes": 19292,
+    "sha256": "c7d7a7433931f2421966a9b0dc8f9a4d342b08d37bd810275f8e84527b276d47",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ CUD-HELD ProductManager.adjustStock preserves held stock (2.0663ms)",
+      "✖ failing tests:",
+      "✖ CUD-HELD ProductManager.adjustStock preserves held stock (2.0663ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 113",
+      "ℹ pass 112",
+      "ℹ fail 1",
+      "ℹ skipped 0"
+    ]
+  },
+  {
+    "file": "tdd-unverified-capture-red.txt",
+    "bytes": 34694,
+    "sha256": "2caee62f25c6505d1f5aa43f6765080e3dc552a52de441d9d754079e2abc3abd",
+    "encoding": "UTF-16LE BOM",
+    "failureLines": [
+      "✖ EMAIL-REFUND OutboxDispatcher.deliver records uncertainty before calling refund provider (9.5773ms)",
+      "✖ PP-05 PayPalPaymentService.capturePayment rejects unverified evidence (7.6825ms)",
+      "✖ PP-06 PayPalPaymentService.capturePayment rejects unverified evidence (2.6015ms)",
+      "✖ PP-07 PayPalPaymentService.capturePayment rejects unverified evidence (2.3959ms)",
+      "✖ PP-11 PayPalPaymentService.readRefundPayment verifies the original refund (2.4954ms)",
+      "✖ PP-12 PayPalPaymentService.capturePayment treats ORDER_ALREADY_CAPTURED as unknown (3.6078ms)",
+      "✖ failing tests:",
+      "✖ EMAIL-REFUND OutboxDispatcher.deliver records uncertainty before calling refund provider (9.5773ms)",
+      "✖ PP-05 PayPalPaymentService.capturePayment rejects unverified evidence (7.6825ms)",
+      "✖ PP-06 PayPalPaymentService.capturePayment rejects unverified evidence (2.6015ms)",
+      "✖ PP-07 PayPalPaymentService.capturePayment rejects unverified evidence (2.3959ms)",
+      "✖ PP-11 PayPalPaymentService.readRefundPayment verifies the original refund (2.4954ms)",
+      "✖ PP-12 PayPalPaymentService.capturePayment treats ORDER_ALREADY_CAPTURED as unknown (3.6078ms)"
+    ],
+    "moduleMissing": false,
+    "totals": [
+      "ℹ tests 118",
+      "ℹ pass 112",
+      "ℹ fail 6",
+      "ℹ skipped 0"
+    ]
+  }
+]

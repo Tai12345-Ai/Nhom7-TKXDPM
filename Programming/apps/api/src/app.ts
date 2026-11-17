@@ -6,7 +6,13 @@ import { Catalog } from './catalog';
 import { Checkout } from './checkout';
 import { AddItem, CatalogQuery, DeliveryInput, UpdateItem } from './dto';
 import { CustomerGuard, CustomerRequest, Sessions } from './session';
-import { paymentCapabilities } from './payments/payment.port';
+import { DELIVERY_LOCATIONS } from './delivery-locations';
+import { DatabaseModule } from './database.module';
+import { PaymentsModule } from './payments/payments.module';
+import { StaffModule } from './staff/staff.module';
+import { ProductManagerModule } from './product-manager/product-manager.module';
+import { AdminModule } from './admin/admin.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Controller()
 class PublicController {
@@ -15,7 +21,7 @@ class PublicController {
   @Post('session') session(@Req() request: Request, @Res({ passthrough: true }) response: Response) { return this.sessions.resume(request, response); }
   @Get('products') products(@Query() query: CatalogQuery) { return this.catalog.list(query); }
   @Get('products/:id') details(@Param('id', ParseIntPipe) id: number) { return this.catalog.details(id); }
-  @Get('payments/methods') methods() { return paymentCapabilities; }
+  @Get('delivery-locations') locations() { return DELIVERY_LOCATIONS; }
 }
 @Controller('cart')
 @UseGuards(CustomerGuard)
@@ -34,5 +40,5 @@ class CheckoutController {
   @Post('invoices') create(@Req() request: CustomerRequest, @Body() input: DeliveryInput, @Headers('idempotency-key') key: string) { return this.checkout.create(request.sessionId, input, key); }
   @Get('invoices/:id') get(@Req() request: CustomerRequest, @Param('id', ParseIntPipe) id: number) { return this.checkout.get(request.sessionId, id); }
 }
-@Module({ controllers: [PublicController, CartController, CheckoutController], providers: [Database, Sessions, CustomerGuard, Catalog, Cart, Checkout] })
+@Module({ imports: [DatabaseModule, PaymentsModule, StaffModule, ProductManagerModule, AdminModule, NotificationsModule], controllers: [PublicController, CartController, CheckoutController], providers: [Sessions, CustomerGuard, Catalog, Cart, Checkout] })
 export class AppModule {}

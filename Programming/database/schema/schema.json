@@ -1,0 +1,4015 @@
+{
+  "generatedAt": "2026-11-17T00:48:04.984Z",
+  "validation": "All migrations applied twice and seed applied in a new disposable PostgreSQL schema; no development rows changed.",
+  "schemaQualification": "Transient schema qualifiers removed for portable documentation.",
+  "postgres": {
+    "version": "17.12",
+    "timezone": "UTC"
+  },
+  "sourceMigrations": [
+    {
+      "name": "001_design_schema.sql",
+      "checksum": "6e6e57e024d40889f2fff97a4123e90a3ad28ca9c6cc61c78039370c34bc7f14"
+    },
+    {
+      "name": "002_guest_checkout.sql",
+      "checksum": "1b492e5b9c895e27cc7ff7b706469ebc47dba7cea0cce8f6c9bc8d4a6058b615"
+    },
+    {
+      "name": "003_product_integrity_and_history.sql",
+      "checksum": "bb2f7605aa0b2053b607be27c232beed3a536ac19e91670fb9120a522b5dc291"
+    },
+    {
+      "name": "004_payment_reservations.sql",
+      "checksum": "2efa113c4ab27f4ff622c853b2cbdc24b656e851a370277db7d4ddf55ca39578"
+    },
+    {
+      "name": "005_staff_security.sql",
+      "checksum": "ce5a00093283d07570fc044c880982d65a40075403bbf2081419b3ca1aaf218f"
+    },
+    {
+      "name": "006_operational_safety.sql",
+      "checksum": "9296b826024d15d2504c611ad6bf5e687639c294e4e0d2a7c1224f827ef26ee5"
+    }
+  ],
+  "columns": [
+    {
+      "table_name": "Artist",
+      "column_name": "artistId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"Artist_artistId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Artist",
+      "column_name": "name",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "auditLogId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"AuditLog_auditLogId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "userId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "action",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "target",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "createdAt",
+      "ordinal_position": 5,
+      "data_type": "timestamp without time zone",
+      "udt_name": "timestamp",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "AuditLog",
+      "column_name": "details",
+      "ordinal_position": 6,
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Author",
+      "column_name": "authorId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"Author_authorId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Author",
+      "column_name": "name",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Book",
+      "column_name": "productId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Book",
+      "column_name": "coverType",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Book",
+      "column_name": "publisher",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Book",
+      "column_name": "publicationDate",
+      "ordinal_position": 4,
+      "data_type": "date",
+      "udt_name": "date",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Book",
+      "column_name": "numberOfPages",
+      "ordinal_position": 5,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Book",
+      "column_name": "language",
+      "ordinal_position": 6,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Book",
+      "column_name": "genre",
+      "ordinal_position": 7,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "BookAuthor",
+      "column_name": "productId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "BookAuthor",
+      "column_name": "authorId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "CD",
+      "column_name": "productId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "CD",
+      "column_name": "recordLabel",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "CD",
+      "column_name": "genre",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "CD",
+      "column_name": "releaseDate",
+      "ordinal_position": 4,
+      "data_type": "date",
+      "udt_name": "date",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "CDArtist",
+      "column_name": "productId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "CDArtist",
+      "column_name": "artistId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "CartLine",
+      "column_name": "sessionId",
+      "ordinal_position": 1,
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "CartLine",
+      "column_name": "productId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "CartLine",
+      "column_name": "quantity",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "CheckoutSession",
+      "column_name": "sessionId",
+      "ordinal_position": 1,
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "column_default": "gen_random_uuid()",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "CheckoutSession",
+      "column_name": "tokenHash",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 64,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "CheckoutSession",
+      "column_name": "cartVersion",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "0",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "CheckoutSession",
+      "column_name": "expiresAt",
+      "ordinal_position": 4,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "(now() + '30 days'::interval)",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "CheckoutSession",
+      "column_name": "createdAt",
+      "ordinal_position": 5,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "now()",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DVD",
+      "column_name": "productId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "DVD",
+      "column_name": "discType",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DVD",
+      "column_name": "director",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DVD",
+      "column_name": "runtime",
+      "ordinal_position": 4,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "DVD",
+      "column_name": "studio",
+      "ordinal_position": 5,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DVD",
+      "column_name": "language",
+      "ordinal_position": 6,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DVD",
+      "column_name": "subtitles",
+      "ordinal_position": 7,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DVD",
+      "column_name": "releaseDate",
+      "ordinal_position": 8,
+      "data_type": "date",
+      "udt_name": "date",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DVD",
+      "column_name": "genre",
+      "ordinal_position": 9,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DeliveryInfo",
+      "column_name": "deliveryInfoId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"DeliveryInfo_deliveryInfoId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "DeliveryInfo",
+      "column_name": "receiverName",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DeliveryInfo",
+      "column_name": "phoneNumber",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DeliveryInfo",
+      "column_name": "province",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DeliveryInfo",
+      "column_name": "address",
+      "ordinal_position": 5,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 255,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DeliveryInfo",
+      "column_name": "email",
+      "ordinal_position": 6,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 254,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "DeliveryInfo",
+      "column_name": "shippingInstructions",
+      "ordinal_position": 7,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 500,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Invoice",
+      "column_name": "invoiceId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"Invoice_invoiceId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Invoice",
+      "column_name": "deliveryInfoId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Invoice",
+      "column_name": "subtotalExVAT",
+      "ordinal_position": 3,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Invoice",
+      "column_name": "vatAmount",
+      "ordinal_position": 4,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Invoice",
+      "column_name": "subtotalIncVAT",
+      "ordinal_position": 5,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Invoice",
+      "column_name": "deliveryFee",
+      "ordinal_position": 6,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Invoice",
+      "column_name": "totalAmount",
+      "ordinal_position": 7,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Invoice",
+      "column_name": "status",
+      "ordinal_position": 8,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'PENDING'::character varying",
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Invoice",
+      "column_name": "finalizationState",
+      "ordinal_position": 9,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'NOT_STARTED'::character varying",
+      "character_maximum_length": 24,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "InvoiceAccess",
+      "column_name": "invoiceId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "InvoiceAccess",
+      "column_name": "sessionId",
+      "ordinal_position": 2,
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "InvoiceAccess",
+      "column_name": "requestKey",
+      "ordinal_position": 3,
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "InvoiceAccess",
+      "column_name": "bodyHash",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 64,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "InvoiceAccess",
+      "column_name": "calculation",
+      "ordinal_position": 5,
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "InvoiceAccess",
+      "column_name": "cartVersion",
+      "ordinal_position": 6,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "InvoiceItem",
+      "column_name": "invoiceItemId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"InvoiceItem_invoiceItemId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "InvoiceItem",
+      "column_name": "invoiceId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "InvoiceItem",
+      "column_name": "productId",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "InvoiceItem",
+      "column_name": "productTitleSnapshot",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 255,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "InvoiceItem",
+      "column_name": "unitPriceExVAT",
+      "ordinal_position": 5,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "InvoiceItem",
+      "column_name": "quantity",
+      "ordinal_position": 6,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "InvoiceItem",
+      "column_name": "lineAmount",
+      "ordinal_position": 7,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "InvoiceItem",
+      "column_name": "productIdSnapshot",
+      "ordinal_position": 8,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "productId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"MediaProduct_productId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "title",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 255,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "category",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "description",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "height",
+      "ordinal_position": 5,
+      "data_type": "double precision",
+      "udt_name": "float8",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 53,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "width",
+      "ordinal_position": 6,
+      "data_type": "double precision",
+      "udt_name": "float8",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 53,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "length",
+      "ordinal_position": 7,
+      "data_type": "double precision",
+      "udt_name": "float8",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 53,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "weight",
+      "ordinal_position": 8,
+      "data_type": "double precision",
+      "udt_name": "float8",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 53,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "barcode",
+      "ordinal_position": 9,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "originalValue",
+      "ordinal_position": 10,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "currentPrice",
+      "ordinal_position": 11,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "stockQuantity",
+      "ordinal_position": 12,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "0",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "status",
+      "ordinal_position": 13,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'AVAILABLE'::character varying",
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Newspaper",
+      "column_name": "productId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Newspaper",
+      "column_name": "editorInChief",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Newspaper",
+      "column_name": "publisher",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Newspaper",
+      "column_name": "publicationDate",
+      "ordinal_position": 4,
+      "data_type": "date",
+      "udt_name": "date",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Newspaper",
+      "column_name": "issueNumber",
+      "ordinal_position": 5,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Newspaper",
+      "column_name": "publicationFrequency",
+      "ordinal_position": 6,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Newspaper",
+      "column_name": "ISSN",
+      "ordinal_position": 7,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Newspaper",
+      "column_name": "language",
+      "ordinal_position": 8,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "NewspaperSection",
+      "column_name": "sectionId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"NewspaperSection_sectionId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "NewspaperSection",
+      "column_name": "productId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "NewspaperSection",
+      "column_name": "name",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Order",
+      "column_name": "orderId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"Order_orderId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Order",
+      "column_name": "invoiceId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Order",
+      "column_name": "userId",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Order",
+      "column_name": "status",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'PENDING'::character varying",
+      "character_maximum_length": 30,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Order",
+      "column_name": "createdAt",
+      "ordinal_position": 5,
+      "data_type": "timestamp without time zone",
+      "udt_name": "timestamp",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Order",
+      "column_name": "reviewedAt",
+      "ordinal_position": 6,
+      "data_type": "timestamp without time zone",
+      "udt_name": "timestamp",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Order",
+      "column_name": "rejectionReason",
+      "ordinal_position": 7,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 255,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "eventId",
+      "ordinal_position": 1,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"OutboxEvent_eventId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "dedupKey",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 160,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "eventType",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 40,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "aggregateId",
+      "ordinal_position": 4,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "payload",
+      "ordinal_position": 5,
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "state",
+      "ordinal_position": 6,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'PENDING'::character varying",
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "attempts",
+      "ordinal_position": 7,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "0",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "availableAt",
+      "ordinal_position": 8,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "lockedUntil",
+      "ordinal_position": 9,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "leaseToken",
+      "ordinal_position": 10,
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "lastError",
+      "ordinal_position": 11,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 500,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "createdAt",
+      "ordinal_position": 12,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "OutboxEvent",
+      "column_name": "sentAt",
+      "ordinal_position": 13,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PasswordReset",
+      "column_name": "tokenHash",
+      "ordinal_position": 1,
+      "data_type": "character",
+      "udt_name": "bpchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 64,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PasswordReset",
+      "column_name": "userId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "PasswordReset",
+      "column_name": "expiresAt",
+      "ordinal_position": 3,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "(now() + '00:30:00'::interval)",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PasswordReset",
+      "column_name": "usedAt",
+      "ordinal_position": 4,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "attemptId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"PaymentAttempt_attemptId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "invoiceId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "paymentReference",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 13,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "gateway",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 10,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "environment",
+      "ordinal_position": 5,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 10,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "merchantAccount",
+      "ordinal_position": 6,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "state",
+      "ordinal_position": 7,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'INITIATING'::character varying",
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "amountVnd",
+      "ordinal_position": 8,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "providerAmount",
+      "ordinal_position": 9,
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 20,
+      "numeric_scale": 2
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "currency",
+      "ordinal_position": 10,
+      "data_type": "character",
+      "udt_name": "bpchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 3,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "vndPerUnit",
+      "ordinal_position": 11,
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 20,
+      "numeric_scale": 8
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "quoteSource",
+      "ordinal_position": 12,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "quotedAt",
+      "ordinal_position": 13,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "quoteExpiresAt",
+      "ordinal_position": 14,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "content",
+      "ordinal_position": 15,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 255,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "qrReference",
+      "ordinal_position": 16,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "bankAccount",
+      "ordinal_position": 17,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "referenceNumber",
+      "ordinal_position": 18,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "providerOrderId",
+      "ordinal_position": 19,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "approvalUrl",
+      "ordinal_position": 20,
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "returnStateHash",
+      "ordinal_position": 21,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 128,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "createRequestId",
+      "ordinal_position": 22,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 108,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "captureRequestId",
+      "ordinal_position": 23,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 108,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "createdAt",
+      "ordinal_position": 24,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "qrCode",
+      "ordinal_position": 25,
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "captureState",
+      "ordinal_position": 26,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'READY'::character varying",
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "captureStartedAt",
+      "ordinal_position": 27,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "paymentTransactionId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"PaymentTransaction_paymentTransactionId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "attemptId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "invoiceId",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "gateway",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 10,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "environment",
+      "ordinal_position": 5,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 10,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "merchantAccount",
+      "ordinal_position": 6,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "providerTransactionId",
+      "ordinal_position": 7,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "providerOrderId",
+      "ordinal_position": 8,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "captureId",
+      "ordinal_position": 9,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "referenceNumber",
+      "ordinal_position": 10,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "content",
+      "ordinal_position": 11,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 255,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "amount",
+      "ordinal_position": 12,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "providerAmount",
+      "ordinal_position": 13,
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 20,
+      "numeric_scale": 2
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "currency",
+      "ordinal_position": 14,
+      "data_type": "character",
+      "udt_name": "bpchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 3,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "status",
+      "ordinal_position": 15,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'SUCCESS'::character varying",
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentTransaction",
+      "column_name": "transactionDateTime",
+      "ordinal_position": 16,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ProductDeletionQuota",
+      "column_name": "userId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "ProductDeletionQuota",
+      "column_name": "businessDate",
+      "ordinal_position": 2,
+      "data_type": "date",
+      "udt_name": "date",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ProductDeletionQuota",
+      "column_name": "deletedCount",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "ProductHistory",
+      "column_name": "historyId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"ProductHistory_historyId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "ProductHistory",
+      "column_name": "productId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "ProductHistory",
+      "column_name": "userId",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "ProductHistory",
+      "column_name": "operationType",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ProductHistory",
+      "column_name": "changedAt",
+      "ordinal_position": 5,
+      "data_type": "timestamp without time zone",
+      "udt_name": "timestamp",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ProductHistory",
+      "column_name": "changeDetails",
+      "ordinal_position": 6,
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ProductHistory",
+      "column_name": "productIdSnapshot",
+      "ordinal_position": 7,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "caseId",
+      "ordinal_position": 1,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"ReconciliationCase_caseId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "attemptId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "evidenceKey",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 200,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "reason",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "financialEvidence",
+      "ordinal_position": 5,
+      "data_type": "jsonb",
+      "udt_name": "jsonb",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "status",
+      "ordinal_position": 6,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'OPEN'::character varying",
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "createdAt",
+      "ordinal_position": 7,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "RefundTransaction",
+      "column_name": "refundTransactionId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"RefundTransaction_refundTransactionId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "RefundTransaction",
+      "column_name": "paymentTransactionId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "RefundTransaction",
+      "column_name": "providerRefundId",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 100,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "RefundTransaction",
+      "column_name": "refundRequestId",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 108,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "RefundTransaction",
+      "column_name": "amount",
+      "ordinal_position": 5,
+      "data_type": "bigint",
+      "udt_name": "int8",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "RefundTransaction",
+      "column_name": "providerAmount",
+      "ordinal_position": 6,
+      "data_type": "numeric",
+      "udt_name": "numeric",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 20,
+      "numeric_scale": 2
+    },
+    {
+      "table_name": "RefundTransaction",
+      "column_name": "currency",
+      "ordinal_position": 7,
+      "data_type": "character",
+      "udt_name": "bpchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 3,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "RefundTransaction",
+      "column_name": "status",
+      "ordinal_position": 8,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'PENDING'::character varying",
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "RefundTransaction",
+      "column_name": "refundDateTime",
+      "ordinal_position": 9,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Role",
+      "column_name": "roleId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"Role_roleId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Role",
+      "column_name": "roleName",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "SchemaMigration",
+      "column_name": "name",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "SchemaMigration",
+      "column_name": "checksum",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "SchemaMigration",
+      "column_name": "appliedAt",
+      "ordinal_position": 3,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "now()",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "StaffSession",
+      "column_name": "tokenHash",
+      "ordinal_position": 1,
+      "data_type": "character",
+      "udt_name": "bpchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 64,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "StaffSession",
+      "column_name": "userId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StaffSession",
+      "column_name": "expiresAt",
+      "ordinal_position": 3,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "(now() + '08:00:00'::interval)",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "StockAdjustment",
+      "column_name": "adjustmentId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"StockAdjustment_adjustmentId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StockAdjustment",
+      "column_name": "productId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StockAdjustment",
+      "column_name": "userId",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StockAdjustment",
+      "column_name": "quantityChange",
+      "ordinal_position": 4,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StockAdjustment",
+      "column_name": "reason",
+      "ordinal_position": 5,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 255,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "StockAdjustment",
+      "column_name": "adjustedAt",
+      "ordinal_position": 6,
+      "data_type": "timestamp without time zone",
+      "udt_name": "timestamp",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "StockAdjustment",
+      "column_name": "productIdSnapshot",
+      "ordinal_position": 7,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StockReservation",
+      "column_name": "attemptId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StockReservation",
+      "column_name": "productId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StockReservation",
+      "column_name": "productIdSnapshot",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StockReservation",
+      "column_name": "quantity",
+      "ordinal_position": 4,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "StockReservation",
+      "column_name": "state",
+      "ordinal_position": 5,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'HELD'::character varying",
+      "character_maximum_length": 10,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Track",
+      "column_name": "trackId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"Track_trackId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Track",
+      "column_name": "productId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "Track",
+      "column_name": "title",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 150,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "Track",
+      "column_name": "length",
+      "ordinal_position": 4,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "UserAccount",
+      "column_name": "userId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "nextval('\"UserAccount_userId_seq\"'::regclass)",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "UserAccount",
+      "column_name": "roleId",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "UserAccount",
+      "column_name": "email",
+      "ordinal_position": 3,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 254,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "UserAccount",
+      "column_name": "passwordHash",
+      "ordinal_position": 4,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 255,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "UserAccount",
+      "column_name": "status",
+      "ordinal_position": 5,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": "'ACTIVE'::character varying",
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "UserAccount",
+      "column_name": "loginFailures",
+      "ordinal_position": 6,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "0",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "UserAccount",
+      "column_name": "lockedUntil",
+      "ordinal_position": 7,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    }
+  ],
+  "constraints": [
+    {
+      "name": "Artist_pkey",
+      "type": "p",
+      "table": "Artist",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"artistId\")"
+    },
+    {
+      "name": "AuditLog_pkey",
+      "type": "p",
+      "table": "AuditLog",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"auditLogId\")"
+    },
+    {
+      "name": "fk_AuditLog_UserAccount",
+      "type": "f",
+      "table": "AuditLog",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"UserAccount\"(\"userId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "Author_pkey",
+      "type": "p",
+      "table": "Author",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"authorId\")"
+    },
+    {
+      "name": "Book_pkey",
+      "type": "p",
+      "table": "Book",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"productId\")"
+    },
+    {
+      "name": "ck_book_optional_pages",
+      "type": "c",
+      "table": "Book",
+      "validated": false,
+      "definition": "CHECK (((\"numberOfPages\" IS NULL) OR (\"numberOfPages\" > 0))) NOT VALID"
+    },
+    {
+      "name": "fk_Book_MediaProduct",
+      "type": "f",
+      "table": "Book",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE CASCADE"
+    },
+    {
+      "name": "BookAuthor_authorId_fkey",
+      "type": "f",
+      "table": "BookAuthor",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"authorId\") REFERENCES \"Author\"(\"authorId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "BookAuthor_pkey",
+      "type": "p",
+      "table": "BookAuthor",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"productId\", \"authorId\")"
+    },
+    {
+      "name": "BookAuthor_productId_fkey",
+      "type": "f",
+      "table": "BookAuthor",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"Book\"(\"productId\") ON DELETE CASCADE"
+    },
+    {
+      "name": "CD_pkey",
+      "type": "p",
+      "table": "CD",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"productId\")"
+    },
+    {
+      "name": "fk_CD_MediaProduct",
+      "type": "f",
+      "table": "CD",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE CASCADE"
+    },
+    {
+      "name": "CDArtist_artistId_fkey",
+      "type": "f",
+      "table": "CDArtist",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"artistId\") REFERENCES \"Artist\"(\"artistId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "CDArtist_pkey",
+      "type": "p",
+      "table": "CDArtist",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"productId\", \"artistId\")"
+    },
+    {
+      "name": "CDArtist_productId_fkey",
+      "type": "f",
+      "table": "CDArtist",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"CD\"(\"productId\") ON DELETE CASCADE"
+    },
+    {
+      "name": "CartLine_pkey",
+      "type": "p",
+      "table": "CartLine",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"sessionId\", \"productId\")"
+    },
+    {
+      "name": "CartLine_productId_fkey",
+      "type": "f",
+      "table": "CartLine",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "CartLine_quantity_check",
+      "type": "c",
+      "table": "CartLine",
+      "validated": true,
+      "definition": "CHECK (((quantity >= 1) AND (quantity <= 99)))"
+    },
+    {
+      "name": "CartLine_sessionId_fkey",
+      "type": "f",
+      "table": "CartLine",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"sessionId\") REFERENCES \"CheckoutSession\"(\"sessionId\") ON DELETE CASCADE"
+    },
+    {
+      "name": "CheckoutSession_pkey",
+      "type": "p",
+      "table": "CheckoutSession",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"sessionId\")"
+    },
+    {
+      "name": "CheckoutSession_tokenHash_key",
+      "type": "u",
+      "table": "CheckoutSession",
+      "validated": true,
+      "definition": "UNIQUE (\"tokenHash\")"
+    },
+    {
+      "name": "DVD_pkey",
+      "type": "p",
+      "table": "DVD",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"productId\")"
+    },
+    {
+      "name": "ck_dvd_type",
+      "type": "c",
+      "table": "DVD",
+      "validated": false,
+      "definition": "CHECK (((\"discType\")::text = ANY ((ARRAY['Blu-ray'::character varying, 'HD-DVD'::character varying])::text[]))) NOT VALID"
+    },
+    {
+      "name": "fk_DVD_MediaProduct",
+      "type": "f",
+      "table": "DVD",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE CASCADE"
+    },
+    {
+      "name": "DeliveryInfo_pkey",
+      "type": "p",
+      "table": "DeliveryInfo",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"deliveryInfoId\")"
+    },
+    {
+      "name": "Invoice_finalizationState_check",
+      "type": "c",
+      "table": "Invoice",
+      "validated": true,
+      "definition": "CHECK (((\"finalizationState\")::text = ANY ((ARRAY['NOT_STARTED'::character varying, 'QUEUED'::character varying, 'COMPLETED'::character varying, 'NEEDS_REVIEW'::character varying])::text[])))"
+    },
+    {
+      "name": "Invoice_pkey",
+      "type": "p",
+      "table": "Invoice",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"invoiceId\")"
+    },
+    {
+      "name": "Invoice_status_check",
+      "type": "c",
+      "table": "Invoice",
+      "validated": true,
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying, 'CANCELLED'::character varying])::text[])))"
+    },
+    {
+      "name": "ck_invoice_total",
+      "type": "c",
+      "table": "Invoice",
+      "validated": true,
+      "definition": "CHECK (((\"subtotalExVAT\" >= 0) AND (\"vatAmount\" >= 0) AND (\"deliveryFee\" >= 0) AND (\"subtotalIncVAT\" = (\"subtotalExVAT\" + \"vatAmount\")) AND (\"totalAmount\" = (\"subtotalIncVAT\" + \"deliveryFee\"))))"
+    },
+    {
+      "name": "fk_Invoice_DeliveryInfo",
+      "type": "f",
+      "table": "Invoice",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"deliveryInfoId\") REFERENCES \"DeliveryInfo\"(\"deliveryInfoId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "InvoiceAccess_invoiceId_fkey",
+      "type": "f",
+      "table": "InvoiceAccess",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"invoiceId\") REFERENCES \"Invoice\"(\"invoiceId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "InvoiceAccess_pkey",
+      "type": "p",
+      "table": "InvoiceAccess",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"invoiceId\")"
+    },
+    {
+      "name": "InvoiceAccess_sessionId_fkey",
+      "type": "f",
+      "table": "InvoiceAccess",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"sessionId\") REFERENCES \"CheckoutSession\"(\"sessionId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "InvoiceAccess_sessionId_requestKey_key",
+      "type": "u",
+      "table": "InvoiceAccess",
+      "validated": true,
+      "definition": "UNIQUE (\"sessionId\", \"requestKey\")"
+    },
+    {
+      "name": "InvoiceItem_pkey",
+      "type": "p",
+      "table": "InvoiceItem",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"invoiceItemId\")"
+    },
+    {
+      "name": "ck_invoice_item_product_identity",
+      "type": "c",
+      "table": "InvoiceItem",
+      "validated": true,
+      "definition": "CHECK (((\"productId\" IS NULL) OR (\"productId\" = \"productIdSnapshot\")))"
+    },
+    {
+      "name": "ck_invoice_line",
+      "type": "c",
+      "table": "InvoiceItem",
+      "validated": true,
+      "definition": "CHECK (((quantity > 0) AND (\"unitPriceExVAT\" >= 0) AND (\"lineAmount\" = (\"unitPriceExVAT\" * quantity))))"
+    },
+    {
+      "name": "fk_InvoiceItem_Invoice",
+      "type": "f",
+      "table": "InvoiceItem",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"invoiceId\") REFERENCES \"Invoice\"(\"invoiceId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "fk_InvoiceItem_MediaProduct",
+      "type": "f",
+      "table": "InvoiceItem",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE SET NULL"
+    },
+    {
+      "name": "MediaProduct_pkey",
+      "type": "p",
+      "table": "MediaProduct",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"productId\")"
+    },
+    {
+      "name": "MediaProduct_status_check",
+      "type": "c",
+      "table": "MediaProduct",
+      "validated": true,
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['AVAILABLE'::character varying, 'OUT_OF_STOCK'::character varying, 'DEACTIVATED'::character varying])::text[])))"
+    },
+    {
+      "name": "ck_product_price",
+      "type": "c",
+      "table": "MediaProduct",
+      "validated": true,
+      "definition": "CHECK (((\"originalValue\" > 0) AND (((\"currentPrice\")::numeric >= ceil(((\"originalValue\")::numeric * 0.6))) AND ((\"currentPrice\")::numeric <= floor(((\"originalValue\")::numeric * 1.2))))))"
+    },
+    {
+      "name": "ck_product_required_fields",
+      "type": "c",
+      "table": "MediaProduct",
+      "validated": false,
+      "definition": "CHECK ((((category)::text = ANY ((ARRAY['BOOK'::character varying, 'CD'::character varying, 'DVD'::character varying, 'NEWSPAPER'::character varying])::text[])) AND (length(btrim((title)::text)) > 0) AND (description IS NOT NULL) AND (length(btrim(description)) > 0) AND (barcode IS NOT NULL) AND (length(btrim((barcode)::text)) > 0) AND (height IS NOT NULL) AND (height > (0)::double precision) AND (height < 'Infinity'::double precision) AND (width IS NOT NULL) AND (width > (0)::double precision) AND (width < 'Infinity'::double precision) AND (length IS NOT NULL) AND (length > (0)::double precision) AND (length < 'Infinity'::double precision) AND (weight IS NOT NULL) AND (weight > (0)::double precision) AND (weight < 'Infinity'::double precision))) NOT VALID"
+    },
+    {
+      "name": "ck_product_stock",
+      "type": "c",
+      "table": "MediaProduct",
+      "validated": true,
+      "definition": "CHECK ((\"stockQuantity\" >= 0))"
+    },
+    {
+      "name": "Newspaper_pkey",
+      "type": "p",
+      "table": "Newspaper",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"productId\")"
+    },
+    {
+      "name": "fk_Newspaper_MediaProduct",
+      "type": "f",
+      "table": "Newspaper",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE CASCADE"
+    },
+    {
+      "name": "NewspaperSection_pkey",
+      "type": "p",
+      "table": "NewspaperSection",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"sectionId\")"
+    },
+    {
+      "name": "fk_NewspaperSection_Newspaper",
+      "type": "f",
+      "table": "NewspaperSection",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"Newspaper\"(\"productId\") ON DELETE CASCADE"
+    },
+    {
+      "name": "Order_invoiceId_key",
+      "type": "u",
+      "table": "Order",
+      "validated": true,
+      "definition": "UNIQUE (\"invoiceId\")"
+    },
+    {
+      "name": "Order_pkey",
+      "type": "p",
+      "table": "Order",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"orderId\")"
+    },
+    {
+      "name": "Order_status_check",
+      "type": "c",
+      "table": "Order",
+      "validated": true,
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying])::text[])))"
+    },
+    {
+      "name": "fk_Order_Invoice",
+      "type": "f",
+      "table": "Order",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"invoiceId\") REFERENCES \"Invoice\"(\"invoiceId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "fk_Order_UserAccount",
+      "type": "f",
+      "table": "Order",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"UserAccount\"(\"userId\") ON DELETE SET NULL"
+    },
+    {
+      "name": "OutboxEvent_attempts_check",
+      "type": "c",
+      "table": "OutboxEvent",
+      "validated": true,
+      "definition": "CHECK ((attempts >= 0))"
+    },
+    {
+      "name": "OutboxEvent_check",
+      "type": "c",
+      "table": "OutboxEvent",
+      "validated": true,
+      "definition": "CHECK ((((state)::text <> 'PROCESSING'::text) OR ((\"lockedUntil\" IS NOT NULL) AND (\"leaseToken\" IS NOT NULL))))"
+    },
+    {
+      "name": "OutboxEvent_dedupKey_key",
+      "type": "u",
+      "table": "OutboxEvent",
+      "validated": true,
+      "definition": "UNIQUE (\"dedupKey\")"
+    },
+    {
+      "name": "OutboxEvent_eventType_check",
+      "type": "c",
+      "table": "OutboxEvent",
+      "validated": true,
+      "definition": "CHECK (((\"eventType\")::text = ANY ((ARRAY['PAYMENT_VERIFIED'::character varying, 'INVOICE_EMAIL'::character varying, 'ACCOUNT_EMAIL_CHANGED'::character varying, 'PASSWORD_RESET'::character varying, 'PASSWORD_CHANGED'::character varying, 'ORDER_DECISION'::character varying, 'PAYPAL_REFUND'::character varying])::text[])))"
+    },
+    {
+      "name": "OutboxEvent_pkey",
+      "type": "p",
+      "table": "OutboxEvent",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"eventId\")"
+    },
+    {
+      "name": "OutboxEvent_state_check",
+      "type": "c",
+      "table": "OutboxEvent",
+      "validated": true,
+      "definition": "CHECK (((state)::text = ANY ((ARRAY['PENDING'::character varying, 'PROCESSING'::character varying, 'SENT'::character varying, 'FAILED'::character varying])::text[])))"
+    },
+    {
+      "name": "PasswordReset_pkey",
+      "type": "p",
+      "table": "PasswordReset",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"tokenHash\")"
+    },
+    {
+      "name": "PasswordReset_userId_fkey",
+      "type": "f",
+      "table": "PasswordReset",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"UserAccount\"(\"userId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "PaymentAttempt_amountVnd_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK ((\"amountVnd\" > 0))"
+    },
+    {
+      "name": "PaymentAttempt_captureRequestId_key",
+      "type": "u",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "UNIQUE (\"captureRequestId\")"
+    },
+    {
+      "name": "PaymentAttempt_captureState_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK (((\"captureState\")::text = ANY ((ARRAY['READY'::character varying, 'IN_PROGRESS'::character varying, 'UNKNOWN'::character varying, 'COMPLETED'::character varying])::text[])))"
+    },
+    {
+      "name": "PaymentAttempt_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK ((\"quoteExpiresAt\" > \"quotedAt\"))"
+    },
+    {
+      "name": "PaymentAttempt_check1",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK (((((gateway)::text = 'VIETQR'::text) AND (currency = 'VND'::bpchar) AND (\"vndPerUnit\" = (1)::numeric) AND (\"providerAmount\" = (\"amountVnd\")::numeric)) OR (((gateway)::text = 'PAYPAL'::text) AND (currency = 'USD'::bpchar))))"
+    },
+    {
+      "name": "PaymentAttempt_check2",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK ((((gateway)::text <> 'VIETQR'::text) OR ((state)::text <> ALL ((ARRAY['PENDING'::character varying, 'SUCCESS'::character varying])::text[])) OR ((\"bankAccount\" IS NOT NULL) AND (content IS NOT NULL) AND (\"qrReference\" IS NOT NULL))))"
+    },
+    {
+      "name": "PaymentAttempt_check3",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK ((((gateway)::text <> 'PAYPAL'::text) OR ((state)::text <> ALL ((ARRAY['PENDING'::character varying, 'SUCCESS'::character varying])::text[])) OR ((\"providerOrderId\" IS NOT NULL) AND (\"approvalUrl\" IS NOT NULL) AND (\"returnStateHash\" IS NOT NULL))))"
+    },
+    {
+      "name": "PaymentAttempt_createRequestId_key",
+      "type": "u",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "UNIQUE (\"createRequestId\")"
+    },
+    {
+      "name": "PaymentAttempt_currency_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK ((currency = ANY (ARRAY['VND'::bpchar, 'USD'::bpchar])))"
+    },
+    {
+      "name": "PaymentAttempt_environment_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK (((environment)::text = ANY ((ARRAY['SANDBOX'::character varying, 'LIVE'::character varying])::text[])))"
+    },
+    {
+      "name": "PaymentAttempt_gateway_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK (((gateway)::text = ANY ((ARRAY['VIETQR'::character varying, 'PAYPAL'::character varying])::text[])))"
+    },
+    {
+      "name": "PaymentAttempt_invoiceId_fkey",
+      "type": "f",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"invoiceId\") REFERENCES \"Invoice\"(\"invoiceId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "PaymentAttempt_paymentReference_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK (((\"paymentReference\")::text ~ '^[A-Za-z0-9]{1,13}$'::text))"
+    },
+    {
+      "name": "PaymentAttempt_paymentReference_key",
+      "type": "u",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "UNIQUE (\"paymentReference\")"
+    },
+    {
+      "name": "PaymentAttempt_pkey",
+      "type": "p",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"attemptId\")"
+    },
+    {
+      "name": "PaymentAttempt_providerAmount_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK ((\"providerAmount\" > (0)::numeric))"
+    },
+    {
+      "name": "PaymentAttempt_state_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK (((state)::text = ANY ((ARRAY['INITIATING'::character varying, 'PENDING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'SUPERSEDED'::character varying, 'UNKNOWN'::character varying])::text[])))"
+    },
+    {
+      "name": "PaymentAttempt_vndPerUnit_check",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK ((\"vndPerUnit\" > (0)::numeric))"
+    },
+    {
+      "name": "ck_paypal_quote_expiry",
+      "type": "c",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "CHECK ((((gateway)::text <> 'PAYPAL'::text) OR (\"quoteExpiresAt\" IS NOT NULL)))"
+    },
+    {
+      "name": "uq_attempt_financial_identity",
+      "type": "u",
+      "table": "PaymentAttempt",
+      "validated": true,
+      "definition": "UNIQUE (\"attemptId\", \"invoiceId\", gateway, environment, \"merchantAccount\")"
+    },
+    {
+      "name": "PaymentTransaction_amount_check",
+      "type": "c",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "CHECK ((amount > 0))"
+    },
+    {
+      "name": "PaymentTransaction_attemptId_fkey",
+      "type": "f",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"attemptId\") REFERENCES \"PaymentAttempt\"(\"attemptId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "PaymentTransaction_attemptId_key",
+      "type": "u",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "UNIQUE (\"attemptId\")"
+    },
+    {
+      "name": "PaymentTransaction_check",
+      "type": "c",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "CHECK ((((gateway)::text <> 'PAYPAL'::text) OR ((\"captureId\" IS NOT NULL) AND (\"providerOrderId\" IS NOT NULL) AND ((\"providerTransactionId\")::text = (\"captureId\")::text))))"
+    },
+    {
+      "name": "PaymentTransaction_currency_check",
+      "type": "c",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "CHECK ((currency = ANY (ARRAY['VND'::bpchar, 'USD'::bpchar])))"
+    },
+    {
+      "name": "PaymentTransaction_environment_check",
+      "type": "c",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "CHECK (((environment)::text = ANY ((ARRAY['SANDBOX'::character varying, 'LIVE'::character varying])::text[])))"
+    },
+    {
+      "name": "PaymentTransaction_gateway_check",
+      "type": "c",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "CHECK (((gateway)::text = ANY ((ARRAY['VIETQR'::character varying, 'PAYPAL'::character varying])::text[])))"
+    },
+    {
+      "name": "PaymentTransaction_gateway_environment_merchantAccount_prov_key",
+      "type": "u",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "UNIQUE (gateway, environment, \"merchantAccount\", \"providerTransactionId\")"
+    },
+    {
+      "name": "PaymentTransaction_invoiceId_fkey",
+      "type": "f",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"invoiceId\") REFERENCES \"Invoice\"(\"invoiceId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "PaymentTransaction_invoiceId_key",
+      "type": "u",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "UNIQUE (\"invoiceId\")"
+    },
+    {
+      "name": "PaymentTransaction_pkey",
+      "type": "p",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"paymentTransactionId\")"
+    },
+    {
+      "name": "PaymentTransaction_providerAmount_check",
+      "type": "c",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "CHECK ((\"providerAmount\" > (0)::numeric))"
+    },
+    {
+      "name": "PaymentTransaction_status_check",
+      "type": "c",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "CHECK (((status)::text = 'SUCCESS'::text))"
+    },
+    {
+      "name": "fk_transaction_attempt_identity",
+      "type": "f",
+      "table": "PaymentTransaction",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"attemptId\", \"invoiceId\", gateway, environment, \"merchantAccount\") REFERENCES \"PaymentAttempt\"(\"attemptId\", \"invoiceId\", gateway, environment, \"merchantAccount\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "ProductDeletionQuota_deletedCount_check",
+      "type": "c",
+      "table": "ProductDeletionQuota",
+      "validated": true,
+      "definition": "CHECK (((\"deletedCount\" >= 0) AND (\"deletedCount\" <= 20)))"
+    },
+    {
+      "name": "ProductDeletionQuota_pkey",
+      "type": "p",
+      "table": "ProductDeletionQuota",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"userId\", \"businessDate\")"
+    },
+    {
+      "name": "ProductDeletionQuota_userId_fkey",
+      "type": "f",
+      "table": "ProductDeletionQuota",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"UserAccount\"(\"userId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "ProductHistory_pkey",
+      "type": "p",
+      "table": "ProductHistory",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"historyId\")"
+    },
+    {
+      "name": "ck_history_product_identity",
+      "type": "c",
+      "table": "ProductHistory",
+      "validated": true,
+      "definition": "CHECK (((\"productId\" IS NULL) OR (\"productId\" = \"productIdSnapshot\")))"
+    },
+    {
+      "name": "fk_ProductHistory_MediaProduct",
+      "type": "f",
+      "table": "ProductHistory",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE SET NULL"
+    },
+    {
+      "name": "fk_ProductHistory_UserAccount",
+      "type": "f",
+      "table": "ProductHistory",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"UserAccount\"(\"userId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "ReconciliationCase_attemptId_fkey",
+      "type": "f",
+      "table": "ReconciliationCase",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"attemptId\") REFERENCES \"PaymentAttempt\"(\"attemptId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "ReconciliationCase_evidenceKey_key",
+      "type": "u",
+      "table": "ReconciliationCase",
+      "validated": true,
+      "definition": "UNIQUE (\"evidenceKey\")"
+    },
+    {
+      "name": "ReconciliationCase_pkey",
+      "type": "p",
+      "table": "ReconciliationCase",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"caseId\")"
+    },
+    {
+      "name": "ReconciliationCase_status_check",
+      "type": "c",
+      "table": "ReconciliationCase",
+      "validated": true,
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['OPEN'::character varying, 'RESOLVED'::character varying])::text[])))"
+    },
+    {
+      "name": "RefundTransaction_amount_check",
+      "type": "c",
+      "table": "RefundTransaction",
+      "validated": true,
+      "definition": "CHECK ((amount > 0))"
+    },
+    {
+      "name": "RefundTransaction_check",
+      "type": "c",
+      "table": "RefundTransaction",
+      "validated": true,
+      "definition": "CHECK ((((status)::text <> 'SUCCESS'::text) OR ((\"providerRefundId\" IS NOT NULL) AND (\"refundDateTime\" IS NOT NULL))))"
+    },
+    {
+      "name": "RefundTransaction_currency_check",
+      "type": "c",
+      "table": "RefundTransaction",
+      "validated": true,
+      "definition": "CHECK ((currency = ANY (ARRAY['VND'::bpchar, 'USD'::bpchar])))"
+    },
+    {
+      "name": "RefundTransaction_paymentTransactionId_fkey",
+      "type": "f",
+      "table": "RefundTransaction",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"paymentTransactionId\") REFERENCES \"PaymentTransaction\"(\"paymentTransactionId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "RefundTransaction_paymentTransactionId_key",
+      "type": "u",
+      "table": "RefundTransaction",
+      "validated": true,
+      "definition": "UNIQUE (\"paymentTransactionId\")"
+    },
+    {
+      "name": "RefundTransaction_pkey",
+      "type": "p",
+      "table": "RefundTransaction",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"refundTransactionId\")"
+    },
+    {
+      "name": "RefundTransaction_providerAmount_check",
+      "type": "c",
+      "table": "RefundTransaction",
+      "validated": true,
+      "definition": "CHECK ((\"providerAmount\" > (0)::numeric))"
+    },
+    {
+      "name": "RefundTransaction_refundRequestId_key",
+      "type": "u",
+      "table": "RefundTransaction",
+      "validated": true,
+      "definition": "UNIQUE (\"refundRequestId\")"
+    },
+    {
+      "name": "RefundTransaction_status_check",
+      "type": "c",
+      "table": "RefundTransaction",
+      "validated": true,
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'UNKNOWN'::character varying])::text[])))"
+    },
+    {
+      "name": "Role_pkey",
+      "type": "p",
+      "table": "Role",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"roleId\")"
+    },
+    {
+      "name": "Role_roleName_key",
+      "type": "u",
+      "table": "Role",
+      "validated": true,
+      "definition": "UNIQUE (\"roleName\")"
+    },
+    {
+      "name": "SchemaMigration_pkey",
+      "type": "p",
+      "table": "SchemaMigration",
+      "validated": true,
+      "definition": "PRIMARY KEY (name)"
+    },
+    {
+      "name": "StaffSession_pkey",
+      "type": "p",
+      "table": "StaffSession",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"tokenHash\")"
+    },
+    {
+      "name": "StaffSession_userId_fkey",
+      "type": "f",
+      "table": "StaffSession",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"UserAccount\"(\"userId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "StockAdjustment_pkey",
+      "type": "p",
+      "table": "StockAdjustment",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"adjustmentId\")"
+    },
+    {
+      "name": "ck_adjustment_product_identity",
+      "type": "c",
+      "table": "StockAdjustment",
+      "validated": true,
+      "definition": "CHECK (((\"productId\" IS NULL) OR (\"productId\" = \"productIdSnapshot\")))"
+    },
+    {
+      "name": "ck_stock_adjustment_reason",
+      "type": "c",
+      "table": "StockAdjustment",
+      "validated": false,
+      "definition": "CHECK (((\"quantityChange\" <> 0) AND (length(btrim((reason)::text)) > 0))) NOT VALID"
+    },
+    {
+      "name": "fk_StockAdjustment_MediaProduct",
+      "type": "f",
+      "table": "StockAdjustment",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE SET NULL"
+    },
+    {
+      "name": "fk_StockAdjustment_UserAccount",
+      "type": "f",
+      "table": "StockAdjustment",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"UserAccount\"(\"userId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "StockReservation_attemptId_fkey",
+      "type": "f",
+      "table": "StockReservation",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"attemptId\") REFERENCES \"PaymentAttempt\"(\"attemptId\") ON DELETE RESTRICT"
+    },
+    {
+      "name": "StockReservation_check",
+      "type": "c",
+      "table": "StockReservation",
+      "validated": true,
+      "definition": "CHECK ((((state)::text <> 'HELD'::text) OR (\"productId\" IS NOT NULL)))"
+    },
+    {
+      "name": "StockReservation_pkey",
+      "type": "p",
+      "table": "StockReservation",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"attemptId\", \"productIdSnapshot\")"
+    },
+    {
+      "name": "StockReservation_productId_fkey",
+      "type": "f",
+      "table": "StockReservation",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE SET NULL"
+    },
+    {
+      "name": "StockReservation_quantity_check",
+      "type": "c",
+      "table": "StockReservation",
+      "validated": true,
+      "definition": "CHECK ((quantity > 0))"
+    },
+    {
+      "name": "StockReservation_state_check",
+      "type": "c",
+      "table": "StockReservation",
+      "validated": true,
+      "definition": "CHECK (((state)::text = ANY ((ARRAY['HELD'::character varying, 'CONSUMED'::character varying, 'RELEASED'::character varying])::text[])))"
+    },
+    {
+      "name": "ck_reservation_product_identity",
+      "type": "c",
+      "table": "StockReservation",
+      "validated": true,
+      "definition": "CHECK (((\"productId\" IS NULL) OR (\"productId\" = \"productIdSnapshot\")))"
+    },
+    {
+      "name": "Track_pkey",
+      "type": "p",
+      "table": "Track",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"trackId\")"
+    },
+    {
+      "name": "fk_Track_CD",
+      "type": "f",
+      "table": "Track",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"productId\") REFERENCES \"CD\"(\"productId\") ON DELETE CASCADE"
+    },
+    {
+      "name": "UserAccount_email_key",
+      "type": "u",
+      "table": "UserAccount",
+      "validated": true,
+      "definition": "UNIQUE (email)"
+    },
+    {
+      "name": "UserAccount_loginFailures_check",
+      "type": "c",
+      "table": "UserAccount",
+      "validated": true,
+      "definition": "CHECK ((\"loginFailures\" >= 0))"
+    },
+    {
+      "name": "UserAccount_pkey",
+      "type": "p",
+      "table": "UserAccount",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"userId\")"
+    },
+    {
+      "name": "UserAccount_status_check",
+      "type": "c",
+      "table": "UserAccount",
+      "validated": true,
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'BLOCKED'::character varying, 'DEACTIVATED'::character varying])::text[])))"
+    },
+    {
+      "name": "fk_UserAccount_Role",
+      "type": "f",
+      "table": "UserAccount",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"roleId\") REFERENCES \"Role\"(\"roleId\") ON DELETE RESTRICT"
+    }
+  ],
+  "indexes": [
+    {
+      "tablename": "Artist",
+      "indexname": "Artist_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Artist_pkey\" ON \"Artist\" USING btree (\"artistId\")"
+    },
+    {
+      "tablename": "AuditLog",
+      "indexname": "AuditLog_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"AuditLog_pkey\" ON \"AuditLog\" USING btree (\"auditLogId\")"
+    },
+    {
+      "tablename": "AuditLog",
+      "indexname": "idx_AuditLog_userId",
+      "indexdef": "CREATE INDEX \"idx_AuditLog_userId\" ON \"AuditLog\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "Author",
+      "indexname": "Author_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Author_pkey\" ON \"Author\" USING btree (\"authorId\")"
+    },
+    {
+      "tablename": "Book",
+      "indexname": "Book_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Book_pkey\" ON \"Book\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "BookAuthor",
+      "indexname": "BookAuthor_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"BookAuthor_pkey\" ON \"BookAuthor\" USING btree (\"productId\", \"authorId\")"
+    },
+    {
+      "tablename": "CD",
+      "indexname": "CD_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CD_pkey\" ON \"CD\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "CDArtist",
+      "indexname": "CDArtist_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CDArtist_pkey\" ON \"CDArtist\" USING btree (\"productId\", \"artistId\")"
+    },
+    {
+      "tablename": "CartLine",
+      "indexname": "CartLine_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CartLine_pkey\" ON \"CartLine\" USING btree (\"sessionId\", \"productId\")"
+    },
+    {
+      "tablename": "CheckoutSession",
+      "indexname": "CheckoutSession_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"CheckoutSession_pkey\" ON \"CheckoutSession\" USING btree (\"sessionId\")"
+    },
+    {
+      "tablename": "CheckoutSession",
+      "indexname": "CheckoutSession_tokenHash_key",
+      "indexdef": "CREATE UNIQUE INDEX \"CheckoutSession_tokenHash_key\" ON \"CheckoutSession\" USING btree (\"tokenHash\")"
+    },
+    {
+      "tablename": "DVD",
+      "indexname": "DVD_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"DVD_pkey\" ON \"DVD\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "DeliveryInfo",
+      "indexname": "DeliveryInfo_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"DeliveryInfo_pkey\" ON \"DeliveryInfo\" USING btree (\"deliveryInfoId\")"
+    },
+    {
+      "tablename": "Invoice",
+      "indexname": "Invoice_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Invoice_pkey\" ON \"Invoice\" USING btree (\"invoiceId\")"
+    },
+    {
+      "tablename": "Invoice",
+      "indexname": "idx_Invoice_deliveryInfoId",
+      "indexdef": "CREATE INDEX \"idx_Invoice_deliveryInfoId\" ON \"Invoice\" USING btree (\"deliveryInfoId\")"
+    },
+    {
+      "tablename": "InvoiceAccess",
+      "indexname": "InvoiceAccess_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"InvoiceAccess_pkey\" ON \"InvoiceAccess\" USING btree (\"invoiceId\")"
+    },
+    {
+      "tablename": "InvoiceAccess",
+      "indexname": "InvoiceAccess_sessionId_requestKey_key",
+      "indexdef": "CREATE UNIQUE INDEX \"InvoiceAccess_sessionId_requestKey_key\" ON \"InvoiceAccess\" USING btree (\"sessionId\", \"requestKey\")"
+    },
+    {
+      "tablename": "InvoiceItem",
+      "indexname": "InvoiceItem_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"InvoiceItem_pkey\" ON \"InvoiceItem\" USING btree (\"invoiceItemId\")"
+    },
+    {
+      "tablename": "InvoiceItem",
+      "indexname": "idx_InvoiceItem_invoiceId",
+      "indexdef": "CREATE INDEX \"idx_InvoiceItem_invoiceId\" ON \"InvoiceItem\" USING btree (\"invoiceId\")"
+    },
+    {
+      "tablename": "InvoiceItem",
+      "indexname": "idx_InvoiceItem_productId",
+      "indexdef": "CREATE INDEX \"idx_InvoiceItem_productId\" ON \"InvoiceItem\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "MediaProduct",
+      "indexname": "MediaProduct_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"MediaProduct_pkey\" ON \"MediaProduct\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "MediaProduct",
+      "indexname": "uq_product_barcode",
+      "indexdef": "CREATE UNIQUE INDEX uq_product_barcode ON \"MediaProduct\" USING btree (barcode)"
+    },
+    {
+      "tablename": "Newspaper",
+      "indexname": "Newspaper_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Newspaper_pkey\" ON \"Newspaper\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "NewspaperSection",
+      "indexname": "NewspaperSection_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"NewspaperSection_pkey\" ON \"NewspaperSection\" USING btree (\"sectionId\")"
+    },
+    {
+      "tablename": "NewspaperSection",
+      "indexname": "idx_NewspaperSection_productId",
+      "indexdef": "CREATE INDEX \"idx_NewspaperSection_productId\" ON \"NewspaperSection\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "Order_invoiceId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Order_invoiceId_key\" ON \"Order\" USING btree (\"invoiceId\")"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "Order_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Order_pkey\" ON \"Order\" USING btree (\"orderId\")"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "idx_Order_invoiceId",
+      "indexdef": "CREATE INDEX \"idx_Order_invoiceId\" ON \"Order\" USING btree (\"invoiceId\")"
+    },
+    {
+      "tablename": "Order",
+      "indexname": "idx_Order_userId",
+      "indexdef": "CREATE INDEX \"idx_Order_userId\" ON \"Order\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "OutboxEvent",
+      "indexname": "OutboxEvent_dedupKey_key",
+      "indexdef": "CREATE UNIQUE INDEX \"OutboxEvent_dedupKey_key\" ON \"OutboxEvent\" USING btree (\"dedupKey\")"
+    },
+    {
+      "tablename": "OutboxEvent",
+      "indexname": "OutboxEvent_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"OutboxEvent_pkey\" ON \"OutboxEvent\" USING btree (\"eventId\")"
+    },
+    {
+      "tablename": "OutboxEvent",
+      "indexname": "idx_outbox_delivery",
+      "indexdef": "CREATE INDEX idx_outbox_delivery ON \"OutboxEvent\" USING btree (state, \"availableAt\")"
+    },
+    {
+      "tablename": "PasswordReset",
+      "indexname": "PasswordReset_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"PasswordReset_pkey\" ON \"PasswordReset\" USING btree (\"tokenHash\")"
+    },
+    {
+      "tablename": "PaymentAttempt",
+      "indexname": "PaymentAttempt_captureRequestId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"PaymentAttempt_captureRequestId_key\" ON \"PaymentAttempt\" USING btree (\"captureRequestId\")"
+    },
+    {
+      "tablename": "PaymentAttempt",
+      "indexname": "PaymentAttempt_createRequestId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"PaymentAttempt_createRequestId_key\" ON \"PaymentAttempt\" USING btree (\"createRequestId\")"
+    },
+    {
+      "tablename": "PaymentAttempt",
+      "indexname": "PaymentAttempt_paymentReference_key",
+      "indexdef": "CREATE UNIQUE INDEX \"PaymentAttempt_paymentReference_key\" ON \"PaymentAttempt\" USING btree (\"paymentReference\")"
+    },
+    {
+      "tablename": "PaymentAttempt",
+      "indexname": "PaymentAttempt_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"PaymentAttempt_pkey\" ON \"PaymentAttempt\" USING btree (\"attemptId\")"
+    },
+    {
+      "tablename": "PaymentAttempt",
+      "indexname": "idx_attempt_invoice",
+      "indexdef": "CREATE INDEX idx_attempt_invoice ON \"PaymentAttempt\" USING btree (\"invoiceId\")"
+    },
+    {
+      "tablename": "PaymentAttempt",
+      "indexname": "uq_attempt_active",
+      "indexdef": "CREATE UNIQUE INDEX uq_attempt_active ON \"PaymentAttempt\" USING btree (\"invoiceId\") WHERE ((state)::text = ANY ((ARRAY['INITIATING'::character varying, 'PENDING'::character varying, 'UNKNOWN'::character varying])::text[]))"
+    },
+    {
+      "tablename": "PaymentAttempt",
+      "indexname": "uq_attempt_financial_identity",
+      "indexdef": "CREATE UNIQUE INDEX uq_attempt_financial_identity ON \"PaymentAttempt\" USING btree (\"attemptId\", \"invoiceId\", gateway, environment, \"merchantAccount\")"
+    },
+    {
+      "tablename": "PaymentAttempt",
+      "indexname": "uq_paypal_order",
+      "indexdef": "CREATE UNIQUE INDEX uq_paypal_order ON \"PaymentAttempt\" USING btree (environment, \"merchantAccount\", \"providerOrderId\") WHERE (\"providerOrderId\" IS NOT NULL)"
+    },
+    {
+      "tablename": "PaymentTransaction",
+      "indexname": "PaymentTransaction_attemptId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"PaymentTransaction_attemptId_key\" ON \"PaymentTransaction\" USING btree (\"attemptId\")"
+    },
+    {
+      "tablename": "PaymentTransaction",
+      "indexname": "PaymentTransaction_gateway_environment_merchantAccount_prov_key",
+      "indexdef": "CREATE UNIQUE INDEX \"PaymentTransaction_gateway_environment_merchantAccount_prov_key\" ON \"PaymentTransaction\" USING btree (gateway, environment, \"merchantAccount\", \"providerTransactionId\")"
+    },
+    {
+      "tablename": "PaymentTransaction",
+      "indexname": "PaymentTransaction_invoiceId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"PaymentTransaction_invoiceId_key\" ON \"PaymentTransaction\" USING btree (\"invoiceId\")"
+    },
+    {
+      "tablename": "PaymentTransaction",
+      "indexname": "PaymentTransaction_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"PaymentTransaction_pkey\" ON \"PaymentTransaction\" USING btree (\"paymentTransactionId\")"
+    },
+    {
+      "tablename": "ProductDeletionQuota",
+      "indexname": "ProductDeletionQuota_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ProductDeletionQuota_pkey\" ON \"ProductDeletionQuota\" USING btree (\"userId\", \"businessDate\")"
+    },
+    {
+      "tablename": "ProductHistory",
+      "indexname": "ProductHistory_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ProductHistory_pkey\" ON \"ProductHistory\" USING btree (\"historyId\")"
+    },
+    {
+      "tablename": "ProductHistory",
+      "indexname": "idx_ProductHistory_productId",
+      "indexdef": "CREATE INDEX \"idx_ProductHistory_productId\" ON \"ProductHistory\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "ProductHistory",
+      "indexname": "idx_ProductHistory_userId",
+      "indexdef": "CREATE INDEX \"idx_ProductHistory_userId\" ON \"ProductHistory\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "ProductHistory",
+      "indexname": "idx_history_snapshot",
+      "indexdef": "CREATE INDEX idx_history_snapshot ON \"ProductHistory\" USING btree (\"productIdSnapshot\", \"historyId\")"
+    },
+    {
+      "tablename": "ReconciliationCase",
+      "indexname": "ReconciliationCase_evidenceKey_key",
+      "indexdef": "CREATE UNIQUE INDEX \"ReconciliationCase_evidenceKey_key\" ON \"ReconciliationCase\" USING btree (\"evidenceKey\")"
+    },
+    {
+      "tablename": "ReconciliationCase",
+      "indexname": "ReconciliationCase_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"ReconciliationCase_pkey\" ON \"ReconciliationCase\" USING btree (\"caseId\")"
+    },
+    {
+      "tablename": "RefundTransaction",
+      "indexname": "RefundTransaction_paymentTransactionId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"RefundTransaction_paymentTransactionId_key\" ON \"RefundTransaction\" USING btree (\"paymentTransactionId\")"
+    },
+    {
+      "tablename": "RefundTransaction",
+      "indexname": "RefundTransaction_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"RefundTransaction_pkey\" ON \"RefundTransaction\" USING btree (\"refundTransactionId\")"
+    },
+    {
+      "tablename": "RefundTransaction",
+      "indexname": "RefundTransaction_refundRequestId_key",
+      "indexdef": "CREATE UNIQUE INDEX \"RefundTransaction_refundRequestId_key\" ON \"RefundTransaction\" USING btree (\"refundRequestId\")"
+    },
+    {
+      "tablename": "Role",
+      "indexname": "Role_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Role_pkey\" ON \"Role\" USING btree (\"roleId\")"
+    },
+    {
+      "tablename": "Role",
+      "indexname": "Role_roleName_key",
+      "indexdef": "CREATE UNIQUE INDEX \"Role_roleName_key\" ON \"Role\" USING btree (\"roleName\")"
+    },
+    {
+      "tablename": "SchemaMigration",
+      "indexname": "SchemaMigration_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"SchemaMigration_pkey\" ON \"SchemaMigration\" USING btree (name)"
+    },
+    {
+      "tablename": "StaffSession",
+      "indexname": "StaffSession_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"StaffSession_pkey\" ON \"StaffSession\" USING btree (\"tokenHash\")"
+    },
+    {
+      "tablename": "StaffSession",
+      "indexname": "idx_staff_session_user",
+      "indexdef": "CREATE INDEX idx_staff_session_user ON \"StaffSession\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "StockAdjustment",
+      "indexname": "StockAdjustment_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"StockAdjustment_pkey\" ON \"StockAdjustment\" USING btree (\"adjustmentId\")"
+    },
+    {
+      "tablename": "StockAdjustment",
+      "indexname": "idx_StockAdjustment_productId",
+      "indexdef": "CREATE INDEX \"idx_StockAdjustment_productId\" ON \"StockAdjustment\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "StockAdjustment",
+      "indexname": "idx_StockAdjustment_userId",
+      "indexdef": "CREATE INDEX \"idx_StockAdjustment_userId\" ON \"StockAdjustment\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "StockReservation",
+      "indexname": "StockReservation_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"StockReservation_pkey\" ON \"StockReservation\" USING btree (\"attemptId\", \"productIdSnapshot\")"
+    },
+    {
+      "tablename": "StockReservation",
+      "indexname": "idx_reservation_held",
+      "indexdef": "CREATE INDEX idx_reservation_held ON \"StockReservation\" USING btree (\"productId\") WHERE ((state)::text = 'HELD'::text)"
+    },
+    {
+      "tablename": "Track",
+      "indexname": "Track_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"Track_pkey\" ON \"Track\" USING btree (\"trackId\")"
+    },
+    {
+      "tablename": "Track",
+      "indexname": "idx_Track_productId",
+      "indexdef": "CREATE INDEX \"idx_Track_productId\" ON \"Track\" USING btree (\"productId\")"
+    },
+    {
+      "tablename": "UserAccount",
+      "indexname": "UserAccount_email_key",
+      "indexdef": "CREATE UNIQUE INDEX \"UserAccount_email_key\" ON \"UserAccount\" USING btree (email)"
+    },
+    {
+      "tablename": "UserAccount",
+      "indexname": "UserAccount_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"UserAccount_pkey\" ON \"UserAccount\" USING btree (\"userId\")"
+    },
+    {
+      "tablename": "UserAccount",
+      "indexname": "idx_UserAccount_roleId",
+      "indexdef": "CREATE INDEX \"idx_UserAccount_roleId\" ON \"UserAccount\" USING btree (\"roleId\")"
+    },
+    {
+      "tablename": "UserAccount",
+      "indexname": "uq_user_email_normalized",
+      "indexdef": "CREATE UNIQUE INDEX uq_user_email_normalized ON \"UserAccount\" USING btree (lower(btrim((email)::text)))"
+    }
+  ],
+  "existingDataQuality": {
+    "productCount": 24,
+    "missingRequiredFields": 0,
+    "duplicateBarcodes": 0,
+    "legacyDiscFormatsNeedingReview": 6
+  }
+}

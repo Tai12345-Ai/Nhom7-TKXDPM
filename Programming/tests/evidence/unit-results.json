@@ -1,0 +1,799 @@
+{
+  "kind": "unit",
+  "beganAt": "2026-11-17T00:43:49.844Z",
+  "finishedAt": "2026-11-17T00:43:54.067Z",
+  "command": "node --require ./scripts/no-unit-network.cjs --test --test-reporter=tap apps/api/test/cart.test.cjs apps/api/test/catalog.test.cjs apps/api/test/currency.test.cjs apps/api/test/delivery.test.cjs apps/api/test/money.test.cjs apps/api/test/order-review.test.cjs apps/api/test/outbox.test.cjs apps/api/test/payment-record.test.cjs apps/api/test/paypal.test.cjs apps/api/test/place-order.test.cjs apps/api/test/product-cud.test.cjs apps/api/test/staff.test.cjs apps/api/test/vietqr.test.cjs",
+  "exitCode": 0,
+  "nodeVersion": "v24.16.0",
+  "network": "fetch and TCP disabled; dependencies mocked",
+  "totals": {
+    "tests": 120,
+    "suites": 0,
+    "pass": 120,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 4020.3342
+  },
+  "results": [
+    {
+      "name": "CART-0 Cart.set rejects invalid quantity before database access",
+      "id": "CART-0",
+      "pass": true,
+      "durationMs": 2.8323
+    },
+    {
+      "name": "CART--1 Cart.set rejects invalid quantity before database access",
+      "id": "CART--1",
+      "pass": true,
+      "durationMs": 0.4355
+    },
+    {
+      "name": "CART-1.5 Cart.set rejects invalid quantity before database access",
+      "id": "CART-1.5",
+      "pass": true,
+      "durationMs": 0.3202
+    },
+    {
+      "name": "CART-NaN Cart.set rejects invalid quantity before database access",
+      "id": "CART-NaN",
+      "pass": true,
+      "durationMs": 0.2441
+    },
+    {
+      "name": "CART-HELD Cart.lines reports reservation-adjusted available stock",
+      "id": "CART-HELD",
+      "pass": true,
+      "durationMs": 0.7855
+    },
+    {
+      "name": "CAT-01 Catalog.list returns 20 initial products and numeric money",
+      "id": "CAT-01",
+      "pass": true,
+      "durationMs": 5.5295
+    },
+    {
+      "name": "CAT-02 Catalog.list combines title/category search and inclusive equal prices",
+      "id": "CAT-02",
+      "pass": true,
+      "durationMs": 4.6577
+    },
+    {
+      "name": "CAT-03 Catalog.list rejects inverted price bounds",
+      "id": "CAT-03",
+      "pass": true,
+      "durationMs": 3.0304
+    },
+    {
+      "name": "CAT-04 Catalog.list returns an empty search result",
+      "id": "CAT-04",
+      "pass": true,
+      "durationMs": 0.6886
+    },
+    {
+      "name": "DET-01 Catalog.details reports a missing product",
+      "id": "DET-01",
+      "pass": true,
+      "durationMs": 0.7315
+    },
+    {
+      "name": "DET-BOOK Catalog.details returns subtype details and all credits",
+      "id": "DET-BOOK",
+      "pass": true,
+      "durationMs": 0.553
+    },
+    {
+      "name": "DET-CD Catalog.details returns subtype details and all credits",
+      "id": "DET-CD",
+      "pass": true,
+      "durationMs": 1.4671
+    },
+    {
+      "name": "DET-DVD Catalog.details returns subtype details and all credits",
+      "id": "DET-DVD",
+      "pass": true,
+      "durationMs": 0.3563
+    },
+    {
+      "name": "DET-NEWSPAPER Catalog.details returns subtype details and all credits",
+      "id": "DET-NEWSPAPER",
+      "pass": true,
+      "durationMs": 0.4616
+    },
+    {
+      "name": "DET-SEC Catalog.details includes newspaper sections",
+      "id": "DET-SEC",
+      "pass": true,
+      "durationMs": 2.802
+    },
+    {
+      "name": "CAT-05 Catalog.list escapes literal search wildcards",
+      "id": "CAT-05",
+      "pass": true,
+      "durationMs": 1.291
+    },
+    {
+      "name": "FX-01 usdQuote rejects a missing quote",
+      "id": "FX-01",
+      "pass": true,
+      "durationMs": 22.481
+    },
+    {
+      "name": "FX-02 usdQuote computes exact cents using the supplied quote",
+      "id": "FX-02",
+      "pass": true,
+      "durationMs": 2.1197
+    },
+    {
+      "name": "FX-03 usdQuote rejects an expired quote",
+      "id": "FX-03",
+      "pass": true,
+      "durationMs": 0.5774
+    },
+    {
+      "name": "DEL-V1 DeliveryInput accepts 0987654321",
+      "id": "DEL-V1",
+      "pass": true,
+      "durationMs": 13.1699
+    },
+    {
+      "name": "DEL-V2 DeliveryInput accepts 0987 654 321",
+      "id": "DEL-V2",
+      "pass": true,
+      "durationMs": 1.5646
+    },
+    {
+      "name": "DEL-V3 DeliveryInput accepts 0987.654.321",
+      "id": "DEL-V3",
+      "pass": true,
+      "durationMs": 0.393
+    },
+    {
+      "name": "DEL-V4 DeliveryInput accepts 0987-654-321",
+      "id": "DEL-V4",
+      "pass": true,
+      "durationMs": 0.3427
+    },
+    {
+      "name": "DEL-V5 DeliveryInput accepts 0 987 654 321",
+      "id": "DEL-V5",
+      "pass": true,
+      "durationMs": 0.4036
+    },
+    {
+      "name": "DEL-I1 DeliveryInput rejects \"\"",
+      "id": "DEL-I1",
+      "pass": true,
+      "durationMs": 1.3836
+    },
+    {
+      "name": "DEL-I2 DeliveryInput rejects \"9876543210\"",
+      "id": "DEL-I2",
+      "pass": true,
+      "durationMs": 2.4672
+    },
+    {
+      "name": "DEL-I3 DeliveryInput rejects \"098765432\"",
+      "id": "DEL-I3",
+      "pass": true,
+      "durationMs": 1.0559
+    },
+    {
+      "name": "DEL-I4 DeliveryInput rejects \"09876543210\"",
+      "id": "DEL-I4",
+      "pass": true,
+      "durationMs": 5.365
+    },
+    {
+      "name": "DEL-I5 DeliveryInput rejects \"0987.654-321\"",
+      "id": "DEL-I5",
+      "pass": true,
+      "durationMs": 1.1805
+    },
+    {
+      "name": "DEL-I6 DeliveryInput rejects \"0987/654/321\"",
+      "id": "DEL-I6",
+      "pass": true,
+      "durationMs": 1.0561
+    },
+    {
+      "name": "DEL-I7 DeliveryInput rejects \"0987--654321\"",
+      "id": "DEL-I7",
+      "pass": true,
+      "durationMs": 0.5763
+    },
+    {
+      "name": "DEL-I8 DeliveryInput rejects \"098765432x\"",
+      "id": "DEL-I8",
+      "pass": true,
+      "durationMs": 0.4996
+    },
+    {
+      "name": "DEL-R-receiverName DeliveryInput rejects blank receiverName",
+      "id": "DEL-R-receiverName",
+      "pass": true,
+      "durationMs": 0.8762
+    },
+    {
+      "name": "DEL-R-address DeliveryInput rejects blank address",
+      "id": "DEL-R-address",
+      "pass": true,
+      "durationMs": 0.4589
+    },
+    {
+      "name": "DEL-R-email DeliveryInput rejects blank email",
+      "id": "DEL-R-email",
+      "pass": true,
+      "durationMs": 1.1119
+    },
+    {
+      "name": "DEL-R-province DeliveryInput rejects blank province",
+      "id": "DEL-R-province",
+      "pass": true,
+      "durationMs": 0.6949
+    },
+    {
+      "name": "DEL-O1 DeliveryInput permits omitted shipping instructions",
+      "id": "DEL-O1",
+      "pass": true,
+      "durationMs": 0.4104
+    },
+    {
+      "name": "DEL-S1 Checkout.quote rejects mixed separators before reading cart",
+      "id": "DEL-S1",
+      "pass": true,
+      "durationMs": 2.5352
+    },
+    {
+      "name": "DEL-LOC DeliveryInput rejects an unsupported location",
+      "id": "DEL-LOC",
+      "pass": true,
+      "durationMs": 0.6089
+    },
+    {
+      "name": "MONEY-01 review example: 205,000 + VAT, Hanoi shipping support = 225,500 VND",
+      "id": "MONEY-01",
+      "pass": true,
+      "durationMs": 7.0707
+    },
+    {
+      "name": "MONEY-02 metropolitan and provincial weight boundaries charge each started half kilogram",
+      "id": "MONEY-02",
+      "pass": true,
+      "durationMs": 1.518
+    },
+    {
+      "name": "MONEY-03 free shipping support requires strictly over 200,000 and caps at 25,000",
+      "id": "MONEY-03",
+      "pass": true,
+      "durationMs": 0.4969
+    },
+    {
+      "name": "MONEY-04 reject invalid and unsafe financial inputs",
+      "id": "MONEY-04",
+      "pass": true,
+      "durationMs": 1.2198
+    },
+    {
+      "name": "MONEY-OVERFLOW calculateTotals rejects unsafe aggregated weight and fees",
+      "id": "MONEY-OVERFLOW",
+      "pass": true,
+      "durationMs": 1.9043
+    },
+    {
+      "name": "MONEY-STORED money rejects malformed stored amounts",
+      "id": "MONEY-STORED",
+      "pass": true,
+      "durationMs": 0.4086
+    },
+    {
+      "name": "REVIEW-01 OrderReview.pending rejects page zero",
+      "id": "REVIEW-01",
+      "pass": true,
+      "durationMs": 2334.654
+    },
+    {
+      "name": "REVIEW-02 OrderReview.decide requires a rejection reason",
+      "id": "REVIEW-02",
+      "pass": true,
+      "durationMs": 0.9558
+    },
+    {
+      "name": "ADMIN-01 Administrator.list denies Product Manager",
+      "id": "ADMIN-01",
+      "pass": true,
+      "durationMs": 1023.6943
+    },
+    {
+      "name": "ADMIN-02 Administrator.list selects public account fields only",
+      "id": "ADMIN-02",
+      "pass": true,
+      "durationMs": 0.65
+    },
+    {
+      "name": "EMAIL-01 OutboxDispatcher.deliver sends recorded invoice and transaction information",
+      "id": "EMAIL-01",
+      "pass": true,
+      "durationMs": 3561.4503
+    },
+    {
+      "name": "EMAIL-02 OutboxDispatcher.deliver routes a password reset notification",
+      "id": "EMAIL-02",
+      "pass": true,
+      "durationMs": 0.9128
+    },
+    {
+      "name": "EMAIL-REFUND OutboxDispatcher.deliver records uncertainty before calling refund provider",
+      "id": "EMAIL-REFUND",
+      "pass": true,
+      "durationMs": 1.4092
+    },
+    {
+      "name": "CALL-01 VietQRInboundAuth authenticates Basic and verifies its Bearer",
+      "id": "CALL-01",
+      "pass": true,
+      "durationMs": 23.9544
+    },
+    {
+      "name": "CALL-02 VietQRInboundAuth rejects invalid credentials",
+      "id": "CALL-02",
+      "pass": true,
+      "durationMs": 0.971
+    },
+    {
+      "name": "CALL-03 VietQRInboundAuth rejects an unrelated Bearer",
+      "id": "CALL-03",
+      "pass": true,
+      "durationMs": 0.4408
+    },
+    {
+      "name": "CALL-04 VietQRCallbackService rejects mismatching callback {\"amount\":1}",
+      "id": "CALL-04",
+      "pass": true,
+      "durationMs": 3.8904
+    },
+    {
+      "name": "CALL-05 VietQRCallbackService rejects mismatching callback {\"bankaccount\":\"other\"}",
+      "id": "CALL-05",
+      "pass": true,
+      "durationMs": 0.4852
+    },
+    {
+      "name": "CALL-06 VietQRCallbackService rejects mismatching callback {\"transType\":\"D\"}",
+      "id": "CALL-06",
+      "pass": true,
+      "durationMs": 0.3402
+    },
+    {
+      "name": "CALL-07 VietQRCallbackService rejects mismatching callback {\"content\":\"wrong\"}",
+      "id": "CALL-07",
+      "pass": true,
+      "durationMs": 0.3901
+    },
+    {
+      "name": "CALL-08 VietQRCallbackService rejects mismatching callback {\"orderId\":\"OTHER\"}",
+      "id": "CALL-08",
+      "pass": true,
+      "durationMs": 0.3724
+    },
+    {
+      "name": "CALL-09 VietQRCallbackService returns the persisted duplicate receipt",
+      "id": "CALL-09",
+      "pass": true,
+      "durationMs": 3.9153
+    },
+    {
+      "name": "PP-01 PayPalPaymentService.createPayment creates a sandbox order and approval link",
+      "id": "PP-01",
+      "pass": true,
+      "durationMs": 29.7285
+    },
+    {
+      "name": "PP-02 PayPalPaymentService.createPayment rejects VND",
+      "id": "PP-02",
+      "pass": true,
+      "durationMs": 1.4974
+    },
+    {
+      "name": "PP-03 PayPalPaymentService.capturePayment returns the capture ID as transaction ID",
+      "id": "PP-03",
+      "pass": true,
+      "durationMs": 1.9948
+    },
+    {
+      "name": "PP-04 PayPalPaymentService.capturePayment rejects unverified evidence",
+      "id": "PP-04",
+      "pass": true,
+      "durationMs": 0.9108
+    },
+    {
+      "name": "PP-05 PayPalPaymentService.capturePayment rejects unverified evidence",
+      "id": "PP-05",
+      "pass": true,
+      "durationMs": 0.8756
+    },
+    {
+      "name": "PP-06 PayPalPaymentService.capturePayment rejects unverified evidence",
+      "id": "PP-06",
+      "pass": true,
+      "durationMs": 0.5331
+    },
+    {
+      "name": "PP-07 PayPalPaymentService.capturePayment rejects unverified evidence",
+      "id": "PP-07",
+      "pass": true,
+      "durationMs": 0.5401
+    },
+    {
+      "name": "PP-08 PayPalPaymentService.refundPayment refunds original capture in full",
+      "id": "PP-08",
+      "pass": true,
+      "durationMs": 2.2398
+    },
+    {
+      "name": "PP-09 PayPalPaymentService.capturePayment maps INSTRUMENT_DECLINED",
+      "id": "PP-09",
+      "pass": true,
+      "durationMs": 1.1438
+    },
+    {
+      "name": "PP-10 PayPalPaymentService.capturePayment maps timeout to unknown",
+      "id": "PP-10",
+      "pass": true,
+      "durationMs": 0.9337
+    },
+    {
+      "name": "PP-11 PayPalPaymentService.readRefundPayment verifies the original refund",
+      "id": "PP-11",
+      "pass": true,
+      "durationMs": 0.735
+    },
+    {
+      "name": "PP-12 PayPalPaymentService.capturePayment treats ORDER_ALREADY_CAPTURED as unknown",
+      "id": "PP-12",
+      "pass": true,
+      "durationMs": 1.8833
+    },
+    {
+      "name": "ORD-01 Checkout.quote rejects an empty cart",
+      "id": "ORD-01",
+      "pass": true,
+      "durationMs": 13.764
+    },
+    {
+      "name": "ORD-02 Checkout.quote rejects insufficient stock",
+      "id": "ORD-02",
+      "pass": true,
+      "durationMs": 3.0488
+    },
+    {
+      "name": "ORD-03 Checkout.quote recalculates delivery fee for another province",
+      "id": "ORD-03",
+      "pass": true,
+      "durationMs": 2.8845
+    },
+    {
+      "name": "ORD-04 Checkout.pay delegates invoice payment with VietQR default",
+      "id": "ORD-04",
+      "pass": true,
+      "durationMs": 3.8934
+    },
+    {
+      "name": "ORD-05 Checkout.pay preserves cart on failed payment",
+      "id": "ORD-05",
+      "pass": true,
+      "durationMs": 0.6944
+    },
+    {
+      "name": "ORD-06 OrderFinalizer.finalizePayment creates paid-order side effects",
+      "id": "ORD-06",
+      "pass": true,
+      "durationMs": 7.5407
+    },
+    {
+      "name": "ORD-07 Checkout.quote rejects missing customer email before reading cart",
+      "id": "ORD-07",
+      "pass": true,
+      "durationMs": 1.6771
+    },
+    {
+      "name": "CUD-BOOK ProductManager.create accepts minimal BOOK and records history",
+      "id": "CUD-BOOK",
+      "pass": true,
+      "durationMs": 1982.0502
+    },
+    {
+      "name": "CUD-CD ProductManager.create accepts minimal CD and records history",
+      "id": "CUD-CD",
+      "pass": true,
+      "durationMs": 1.0362
+    },
+    {
+      "name": "CUD-DVD ProductManager.create accepts minimal DVD and records history",
+      "id": "CUD-DVD",
+      "pass": true,
+      "durationMs": 0.7651
+    },
+    {
+      "name": "CUD-NEWSPAPER ProductManager.create accepts minimal NEWSPAPER and records history",
+      "id": "CUD-NEWSPAPER",
+      "pass": true,
+      "durationMs": 0.6461
+    },
+    {
+      "name": "CUD-P59 ProductManager.create price 59999 rejected",
+      "id": "CUD-P59",
+      "pass": true,
+      "durationMs": 1.7782
+    },
+    {
+      "name": "CUD-P60 ProductManager.create price 60000 accepted",
+      "id": "CUD-P60",
+      "pass": true,
+      "durationMs": 0.7471
+    },
+    {
+      "name": "CUD-P120 ProductManager.create price 120000 accepted",
+      "id": "CUD-P120",
+      "pass": true,
+      "durationMs": 0.6414
+    },
+    {
+      "name": "CUD-P121 ProductManager.create price 120001 rejected",
+      "id": "CUD-P121",
+      "pass": true,
+      "durationMs": 0.4497
+    },
+    {
+      "name": "CUD-MISSING ProductManager.create rejects invalid product",
+      "id": "CUD-MISSING",
+      "pass": true,
+      "durationMs": 0.5892
+    },
+    {
+      "name": "CUD-DATE ProductManager.create rejects invalid product",
+      "id": "CUD-DATE",
+      "pass": true,
+      "durationMs": 0.5533
+    },
+    {
+      "name": "CUD-AUTHORS ProductManager.create rejects invalid product",
+      "id": "CUD-AUTHORS",
+      "pass": true,
+      "durationMs": 0.4796
+    },
+    {
+      "name": "CUD-WEIGHT ProductManager.create rejects invalid product",
+      "id": "CUD-WEIGHT",
+      "pass": true,
+      "durationMs": 0.2665
+    },
+    {
+      "name": "CUD-BATCH ProductManager.create rejects an array",
+      "id": "CUD-BATCH",
+      "pass": true,
+      "durationMs": 0.3417
+    },
+    {
+      "name": "CUD-DEL ProductManager.deleteMany deletes zero stock and deactivates stocked product",
+      "id": "CUD-DEL",
+      "pass": true,
+      "durationMs": 2.6123
+    },
+    {
+      "name": "CUD-L10 ProductManager.deleteMany accepts ten products",
+      "id": "CUD-L10",
+      "pass": true,
+      "durationMs": 0.7598
+    },
+    {
+      "name": "CUD-L11 ProductManager.deleteMany rejects eleven products",
+      "id": "CUD-L11",
+      "pass": true,
+      "durationMs": 0.495
+    },
+    {
+      "name": "CUD-D20 ProductManager.deleteMany permits the twentieth deletion",
+      "id": "CUD-D20",
+      "pass": true,
+      "durationMs": 0.5653
+    },
+    {
+      "name": "CUD-D21 ProductManager.deleteMany rejects the twenty-first deletion",
+      "id": "CUD-D21",
+      "pass": true,
+      "durationMs": 0.6052
+    },
+    {
+      "name": "CUD-STOCK ProductManager.adjustStock requires a reason",
+      "id": "CUD-STOCK",
+      "pass": true,
+      "durationMs": 0.6394
+    },
+    {
+      "name": "CUD-HELD ProductManager.adjustStock preserves held stock",
+      "id": "CUD-HELD",
+      "pass": true,
+      "durationMs": 0.6856
+    },
+    {
+      "name": "CUD-EDIT ProductManager.edit updates a valid single product and records history",
+      "id": "CUD-EDIT",
+      "pass": true,
+      "durationMs": 1.2473
+    },
+    {
+      "name": "CUD-HISTORY ProductManager.historyOf queries the immutable product ID snapshot",
+      "id": "CUD-HISTORY",
+      "pass": true,
+      "durationMs": 0.6229
+    },
+    {
+      "name": "AUTH-01 Passwords.hash creates distinct salted hashes and verifies the correct password",
+      "id": "AUTH-01",
+      "pass": true,
+      "durationMs": 1141.537
+    },
+    {
+      "name": "AUTH-02 Passwords.verify rejects malformed stored hash",
+      "id": "AUTH-02",
+      "pass": true,
+      "durationMs": 0.6217
+    },
+    {
+      "name": "AUTH-03 Passwords.hash rejects an empty password",
+      "id": "AUTH-03",
+      "pass": true,
+      "durationMs": 0.9742
+    },
+    {
+      "name": "AUTH-04 StaffAuth.login rejects blocked staff without issuing a session",
+      "id": "AUTH-04",
+      "pass": true,
+      "durationMs": 84.8491
+    },
+    {
+      "name": "AUTH-05 StaffGuard.requireRole rejects role escalation",
+      "id": "AUTH-05",
+      "pass": true,
+      "durationMs": 0.3381
+    },
+    {
+      "name": "VQR-01 VietQRPaymentService.generateQRCode uses Basic token and canonical QR response",
+      "id": "VQR-01",
+      "pass": true,
+      "durationMs": 17.1318
+    },
+    {
+      "name": "VQR-02 VietQRPaymentService.generateQRCode rejects invalid request {\"amountVnd\":0}",
+      "id": "VQR-02",
+      "pass": true,
+      "durationMs": 1.4521
+    },
+    {
+      "name": "VQR-03 VietQRPaymentService.generateQRCode rejects invalid request {\"amountVnd\":1.5}",
+      "id": "VQR-03",
+      "pass": true,
+      "durationMs": 0.3624
+    },
+    {
+      "name": "VQR-04 VietQRPaymentService.generateQRCode rejects invalid request {\"paymentReference\":\"xxxxxxxxxxxxxx\"}",
+      "id": "VQR-04",
+      "pass": true,
+      "durationMs": 0.289
+    },
+    {
+      "name": "VQR-05 VietQRPaymentService.generateQRCode rejects invalid request {\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "id": "VQR-05",
+      "pass": true,
+      "durationMs": 0.5403
+    },
+    {
+      "name": "VQR-06 VietQRPaymentService.generateQRCode rejects invalid request {\"content\":\"Nội dung!\"}",
+      "id": "VQR-06",
+      "pass": true,
+      "durationMs": 0.4131
+    },
+    {
+      "name": "VQR-07 VietQRPaymentService.generateQRCode rejects mismatching response {\"amount\":\"225501\"}",
+      "id": "VQR-07",
+      "pass": true,
+      "durationMs": 0.8701
+    },
+    {
+      "name": "VQR-08 VietQRPaymentService.generateQRCode rejects mismatching response {\"orderId\":\"OTHER\"}",
+      "id": "VQR-08",
+      "pass": true,
+      "durationMs": 0.5178
+    },
+    {
+      "name": "VQR-09 VietQRPaymentService.generateQRCode rejects mismatching response {\"transactionRefId\":\"\"}",
+      "id": "VQR-09",
+      "pass": true,
+      "durationMs": 0.5456
+    },
+    {
+      "name": "VQR-10 VietQRPaymentService.generateQRCode rejects mismatching response {\"bankAccount\":\"other-account\"}",
+      "id": "VQR-10",
+      "pass": true,
+      "durationMs": 0.9582
+    },
+    {
+      "name": "VQR-11 VietQRPaymentService.generateQRCode maps transport failure",
+      "id": "VQR-11",
+      "pass": true,
+      "durationMs": 1.0576
+    },
+    {
+      "name": "VQR-12 VietQRPaymentService.checkPaymentStatus reads local status",
+      "id": "VQR-12",
+      "pass": true,
+      "durationMs": 2.0263
+    },
+    {
+      "name": "VQR-13 VietQRPaymentService.generateQRCode maps invalid credentials",
+      "id": "VQR-13",
+      "pass": true,
+      "durationMs": 0.9638
+    }
+  ],
+  "sourceHashes": {
+    "Programming/apps/api/src/admin/accounts.ts": "2aca370d1254bba150751f8ba028433c97d7d05f3b519dd574834a72ca684ab7",
+    "Programming/apps/api/src/admin/admin.module.ts": "8596ca2780e989cb6337708f840c6db1c5b370747ecb2654edd490e2d216aa36",
+    "Programming/apps/api/src/app.ts": "4d8414050393a34aa06ce5162a13e918e66382938ee166626fa0244fcdee0bb4",
+    "Programming/apps/api/src/cart.ts": "2859c941413a88960a2377b6b75d94e7c4cd62109a0b4900a11053c5d09ff17c",
+    "Programming/apps/api/src/catalog.ts": "32be79857de817008d85a0e59e6ded24e828c4a7fbc3306db650a9747033aa76",
+    "Programming/apps/api/src/checkout.ts": "d7e010bd095b956482c8b3fc127c102811d916250cec355d16f80c1e063b5b59",
+    "Programming/apps/api/src/database.module.ts": "b04476894716d69ac060ff04c80e2fef50d54420225d7e454b653e58e5ec0e0a",
+    "Programming/apps/api/src/database.ts": "7d9b0fbbd249a88f7903209b7c4695b611d39356f0f5091013496a9c13a6b63a",
+    "Programming/apps/api/src/delivery-locations.ts": "85319ccc3b9470ed6aafac439188a373b2cbfdbfd6b3767508bff0a92b515db6",
+    "Programming/apps/api/src/dto.ts": "9102999ca72df09ed0a2851e5ea16f2ec3b62e3d35e1587c191164075683cb8b",
+    "Programming/apps/api/src/errors.filter.ts": "1c203921db74f492159961a67aa0a15d3b72fa58bd6b0b8b64cba9f86056f13b",
+    "Programming/apps/api/src/main.ts": "ed49ba447b408987a9b949ae699d41aadebc4221566a0490d8fd470fe7111570",
+    "Programming/apps/api/src/money.ts": "b158eb04c2454830a5a5c66eb62530aea9e9ccf0bd18f1e8f73a285f3b3dc58e",
+    "Programming/apps/api/src/notifications/email.ts": "975868ddb0b88c642c4eb4b62caf6f27280a18c0ac3ab3d06dfa90f5d2a7f812",
+    "Programming/apps/api/src/notifications/notifications.module.ts": "64cffc6b35a67e8ded06b267785fc8e0aba62c714347eabd318d932a6be3a1fa",
+    "Programming/apps/api/src/notifications/outbox.ts": "0a9fda18b68a59feddd6944c72a2779e9d225b593256e29470adc82d7cef4392",
+    "Programming/apps/api/src/orders/order-finalizer.ts": "f3155aca53a4c78a0eb62937b8522157c64e6c061f39ca933dc4d7db733c2359",
+    "Programming/apps/api/src/payments/aims-payment.service.ts": "150e25d2a772d4a1b612937e2174a91eca21336f13c43ef687585013e5dea07a",
+    "Programming/apps/api/src/payments/currency.ts": "f5342ee94cbc9cb3c3cbff96c0c6ac62b93a838e5b30122b6dd2c7560e5e5546",
+    "Programming/apps/api/src/payments/http-client.ts": "226ddaec96d761eabd445fa41aa450b16346de005fc6c38181695009310a5b4a",
+    "Programming/apps/api/src/payments/payment-application.ts": "a59ea6a7956f704a286e0f1ae04425ecfc5f1776f799cd06400b157d662bca6c",
+    "Programming/apps/api/src/payments/payment.exceptions.ts": "b52b998e7f41a5ffecf6888f0306d67c4027a394ae0f852922d31642824f161b",
+    "Programming/apps/api/src/payments/payment.port.ts": "d65c192e6a5e7d212e23e1e2da43df6c06abf622f9290287920fe0f27eb5ad6c",
+    "Programming/apps/api/src/payments/payment.types.ts": "e94019cb92a0966f0a5fb152f06282bef9de398cdddefab170b6f9e4366ed388",
+    "Programming/apps/api/src/payments/payments.module.ts": "a12d3803ecb68d71ce7d79012211614caf01fc0b2e22ef89a2993ef7757b42c5",
+    "Programming/apps/api/src/payments/paypal/paypal-payment.service.ts": "d7a463e4088775a90d8c32a2083f57045f67de2e4e873b65319a7cc640b2363a",
+    "Programming/apps/api/src/payments/providers.ts": "1210c26372f52b4b454ae88458bb96d5e851c7269cc7f3495a26a10b6b121f72",
+    "Programming/apps/api/src/payments/vietqr/callback.service.ts": "12ab13d40390a43bfd0e8a957e6e5a66b33d0ca84775f44e873c6f924f8237e0",
+    "Programming/apps/api/src/payments/vietqr/inbound-auth.ts": "733b44fba75d5be961d4a6bdbcd1e1de3377e6b1617d5035d5c8082f3dd04b26",
+    "Programming/apps/api/src/payments/vietqr/vietqr-payment.service.ts": "9b5f15b2e3bee63063be346e7fb3e963b8a3b55bb5e70b4048940f7a1ab41cc6",
+    "Programming/apps/api/src/product-manager/order-review.ts": "51c6fab7edff2476e0d88bed84e8f5023908ad0fd42d74ffca2af7f0db392f1b",
+    "Programming/apps/api/src/product-manager/product-manager.module.ts": "6c7c5e01135f5d3c386acbf2b6703f3d974daa9e2f8c7abbe633b5bc90a2751d",
+    "Programming/apps/api/src/product-manager/products.ts": "44898a539ecb5f235f4d52b76f04167f89320b4846e4de1508148cf350945d75",
+    "Programming/apps/api/src/session.ts": "b3a20b2bebfb29c283e3316280b48e5e10a9539b860cb130935db7bc895394a7",
+    "Programming/apps/api/src/staff/auth.ts": "cbe05520b76171377701ba815f68cfeff4c21418cd8e0381253533dda3c17c27",
+    "Programming/apps/api/src/staff/passwords.ts": "4ede40a34d6636e57708b83dcaa50646c9877c47090d3e3e955a136a13487ee1",
+    "Programming/apps/api/src/staff/staff.module.ts": "995d11de9ae795e6f0da7e06c133e9ba190da6942efa8a553e5eaac8afecec07",
+    "Programming/apps/api/test/cart.test.cjs": "45f6bd4ddc09e9875b5f99c1e661f10e3a0770b082b7b8efab1fc063851e1972",
+    "Programming/apps/api/test/catalog.test.cjs": "5b61a88281097496b0fee23e55c557fb0cb2a499667c3ae80231c060ae1abc21",
+    "Programming/apps/api/test/currency.test.cjs": "5c763255cf8368e28217cee3d63132ce8a799906722d8fc63bff7ba037669753",
+    "Programming/apps/api/test/delivery.test.cjs": "b5d80a268ea138bf912ac3aa9bbd51823839749a1b5497da92567b74db6dfeb9",
+    "Programming/apps/api/test/money.test.cjs": "ed5ed326c97ae4e3db3c549ecc786d15bfa56a06e74408f215926efab7311911",
+    "Programming/apps/api/test/order-review.test.cjs": "fd530151c8abfff146312de73ed690766718b9069fd179ac1430e542fb9e11b6",
+    "Programming/apps/api/test/outbox.test.cjs": "74c108ea16945536e2bc0eab883683e8e1cb47d42c8d427b9bc24b18f4870aaa",
+    "Programming/apps/api/test/payment-record.test.cjs": "f8efa3c7f3c2975e76c18b337d180a584bf4e2af15f69ab8d06e5f3bbee7fd6f",
+    "Programming/apps/api/test/paypal.test.cjs": "ccba1425704615281d993f488c82c1c09169d655ceaffc51106e23575fc54020",
+    "Programming/apps/api/test/place-order.test.cjs": "a457cc90a222d9f7114e6e36f9c7da48209871f46eb796777d72db5e5b6ea98a",
+    "Programming/apps/api/test/product-cud.test.cjs": "87ea6372ef33306b88ca1aa2d47e2bac2cbde1b8a65b7a8a47d6645896c6741a",
+    "Programming/apps/api/test/staff.test.cjs": "653981b21e2b03520ebf77aa59c970fb0a637b79434abf035c6a84e764f9e62f",
+    "Programming/apps/api/test/vietqr.test.cjs": "e1e00b10780c43cde7c34da0b3a46d411b1e130b73b644719ca47fd34a4ddd82",
+    "Programming/database/migrations/001_design_schema.sql": "6e6e57e024d40889f2fff97a4123e90a3ad28ca9c6cc61c78039370c34bc7f14",
+    "Programming/database/migrations/002_guest_checkout.sql": "1b492e5b9c895e27cc7ff7b706469ebc47dba7cea0cce8f6c9bc8d4a6058b615",
+    "Programming/database/migrations/003_product_integrity_and_history.sql": "bb2f7605aa0b2053b607be27c232beed3a536ac19e91670fb9120a522b5dc291",
+    "Programming/database/migrations/004_payment_reservations.sql": "2efa113c4ab27f4ff622c853b2cbdc24b656e851a370277db7d4ddf55ca39578",
+    "Programming/database/migrations/005_staff_security.sql": "ce5a00093283d07570fc044c880982d65a40075403bbf2081419b3ca1aaf218f",
+    "Programming/database/migrations/006_operational_safety.sql": "9296b826024d15d2504c611ad6bf5e687639c294e4e0d2a7c1224f827ef26ee5"
+  }
+}

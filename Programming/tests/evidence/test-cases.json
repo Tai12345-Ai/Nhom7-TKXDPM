@@ -1,0 +1,2283 @@
+[
+  {
+    "id": "CART-0",
+    "name": "Cart.set rejects invalid quantity before database access",
+    "description": "Kiểm tra hành vi quan sát được của Cart.set theo UC05.",
+    "unit": "Cart.set",
+    "input": "id=1; quantity=0; increment=true",
+    "expected": "BadRequestException; zero repository calls",
+    "actual": "PASS: các assertions xác nhận BadRequestException; zero repository calls",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": false,
+    "suite": "Cart",
+    "useCases": [
+      "UC05"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/cart.test.cjs",
+    "durationMs": 2.8323
+  },
+  {
+    "id": "CART--1",
+    "name": "Cart.set rejects invalid quantity before database access",
+    "description": "Kiểm tra hành vi quan sát được của Cart.set theo UC05.",
+    "unit": "Cart.set",
+    "input": "id=1; quantity=-1; increment=true",
+    "expected": "BadRequestException; zero repository calls",
+    "actual": "PASS: các assertions xác nhận BadRequestException; zero repository calls",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": false,
+    "suite": "Cart",
+    "useCases": [
+      "UC05"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/cart.test.cjs",
+    "durationMs": 0.4355
+  },
+  {
+    "id": "CART-1.5",
+    "name": "Cart.set rejects invalid quantity before database access",
+    "description": "Kiểm tra hành vi quan sát được của Cart.set theo UC05.",
+    "unit": "Cart.set",
+    "input": "id=1; quantity=1.5; increment=true",
+    "expected": "BadRequestException; zero repository calls",
+    "actual": "PASS: các assertions xác nhận BadRequestException; zero repository calls",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": false,
+    "suite": "Cart",
+    "useCases": [
+      "UC05"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/cart.test.cjs",
+    "durationMs": 0.3202
+  },
+  {
+    "id": "CART-NaN",
+    "name": "Cart.set rejects invalid quantity before database access",
+    "description": "Kiểm tra hành vi quan sát được của Cart.set theo UC05.",
+    "unit": "Cart.set",
+    "input": "id=1; quantity=NaN; increment=true",
+    "expected": "BadRequestException; zero repository calls",
+    "actual": "PASS: các assertions xác nhận BadRequestException; zero repository calls",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": false,
+    "suite": "Cart",
+    "useCases": [
+      "UC05"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/cart.test.cjs",
+    "durationMs": 0.2441
+  },
+  {
+    "id": "CART-HELD",
+    "name": "Cart.lines reports reservation-adjusted available stock",
+    "description": "Kiểm tra hành vi quan sát được của Cart.lines theo UC06.",
+    "unit": "Cart.lines",
+    "input": "stock=5; availableStockQuantity=1; requested=2",
+    "expected": "available=false",
+    "actual": "PASS: các assertions xác nhận available=false",
+    "pass": "Pass",
+    "technique": "Decision Table; Use Case",
+    "characterization": false,
+    "suite": "Cart",
+    "useCases": [
+      "UC06"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/cart.test.cjs",
+    "durationMs": 0.7855
+  },
+  {
+    "id": "CAT-01",
+    "name": "Catalog.list returns 20 initial products and numeric money",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.list theo UC01.",
+    "unit": "Catalog.list",
+    "input": "query defaults; mocked repository returns 20 of 24 products; prices are decimal strings",
+    "expected": "20 items; pageSize=20; total=24; currentPrice=100000 (number)",
+    "actual": "PASS: các assertions xác nhận 20 items; pageSize=20; total=24; currentPrice=100000 (number)",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": true,
+    "suite": "ProductSearch",
+    "useCases": [
+      "UC01"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 5.5295
+  },
+  {
+    "id": "CAT-02",
+    "name": "Catalog.list combines title/category search and inclusive equal prices",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.list theo UC02, UC03.",
+    "unit": "Catalog.list",
+    "input": "q=\" title \"; category=BOOK; minPrice=maxPrice=100000",
+    "expected": "one product; search pattern %title%; inclusive equal-price interval",
+    "actual": "PASS: các assertions xác nhận one product; search pattern %title%; inclusive equal-price interval",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "ProductSearch",
+    "useCases": [
+      "UC02",
+      "UC03"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 4.6577
+  },
+  {
+    "id": "CAT-03",
+    "name": "Catalog.list rejects inverted price bounds",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.list theo UC03.",
+    "unit": "Catalog.list",
+    "input": "minPrice=2; maxPrice=1",
+    "expected": "BadRequestException before repository access",
+    "actual": "PASS: các assertions xác nhận BadRequestException before repository access",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": true,
+    "suite": "ProductSearch",
+    "useCases": [
+      "UC03"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 3.0304
+  },
+  {
+    "id": "CAT-04",
+    "name": "Catalog.list returns an empty search result",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.list theo UC02.",
+    "unit": "Catalog.list",
+    "input": "q=absent; repository total=0 and rows=[]",
+    "expected": "items=[] without error",
+    "actual": "PASS: các assertions xác nhận items=[] without error",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": true,
+    "suite": "ProductSearch",
+    "useCases": [
+      "UC02"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 0.6886
+  },
+  {
+    "id": "DET-01",
+    "name": "Catalog.details reports a missing product",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.details theo UC04.",
+    "unit": "Catalog.details",
+    "input": "productId=999; repository returns no active product",
+    "expected": "NotFoundException",
+    "actual": "PASS: các assertions xác nhận NotFoundException",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": true,
+    "suite": "ProductDetail",
+    "useCases": [
+      "UC04"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 0.7315
+  },
+  {
+    "id": "DET-BOOK",
+    "name": "Catalog.details returns subtype details and all credits",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.details theo UC04.",
+    "unit": "Catalog.details",
+    "input": "category=BOOK; subtype/credit repository doubles",
+    "expected": "subtype fields and all supplied credit names returned; money normalized",
+    "actual": "PASS: các assertions xác nhận subtype fields and all supplied credit names returned; money normalized",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": true,
+    "suite": "ProductDetail",
+    "useCases": [
+      "UC04"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 0.553
+  },
+  {
+    "id": "DET-CD",
+    "name": "Catalog.details returns subtype details and all credits",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.details theo UC04.",
+    "unit": "Catalog.details",
+    "input": "category=CD; subtype/credit repository doubles",
+    "expected": "subtype fields and all supplied credit names returned; money normalized",
+    "actual": "PASS: các assertions xác nhận subtype fields and all supplied credit names returned; money normalized",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": true,
+    "suite": "ProductDetail",
+    "useCases": [
+      "UC04"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 1.4671
+  },
+  {
+    "id": "DET-DVD",
+    "name": "Catalog.details returns subtype details and all credits",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.details theo UC04.",
+    "unit": "Catalog.details",
+    "input": "category=DVD; subtype/credit repository doubles",
+    "expected": "subtype fields and all supplied credit names returned; money normalized",
+    "actual": "PASS: các assertions xác nhận subtype fields and all supplied credit names returned; money normalized",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": true,
+    "suite": "ProductDetail",
+    "useCases": [
+      "UC04"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 0.3563
+  },
+  {
+    "id": "DET-NEWSPAPER",
+    "name": "Catalog.details returns subtype details and all credits",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.details theo UC04.",
+    "unit": "Catalog.details",
+    "input": "category=NEWSPAPER; subtype/credit repository doubles",
+    "expected": "subtype fields and all supplied credit names returned; money normalized",
+    "actual": "PASS: các assertions xác nhận subtype fields and all supplied credit names returned; money normalized",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": true,
+    "suite": "ProductDetail",
+    "useCases": [
+      "UC04"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 0.4616
+  },
+  {
+    "id": "DET-SEC",
+    "name": "Catalog.details includes newspaper sections",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.details theo UC04.",
+    "unit": "Catalog.details",
+    "input": "NEWSPAPER; sections=[Culture,Sports]",
+    "expected": "sections=[Culture,Sports]",
+    "actual": "PASS: các assertions xác nhận sections=[Culture,Sports]",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "ProductDetail",
+    "useCases": [
+      "UC04"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 2.802
+  },
+  {
+    "id": "CAT-05",
+    "name": "Catalog.list escapes literal search wildcards",
+    "description": "Kiểm tra hành vi quan sát được của Catalog.list theo UC02.",
+    "unit": "Catalog.list",
+    "input": "q=100%_done",
+    "expected": "literal % and _ are escaped in the repository search pattern",
+    "actual": "PASS: các assertions xác nhận literal % and _ are escaped in the repository search pattern",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "ProductSearch",
+    "useCases": [
+      "UC02"
+    ],
+    "owner": "Đỗ Văn Tài - 20230062",
+    "source": "Programming/apps/api/test/catalog.test.cjs",
+    "durationMs": 1.291
+  },
+  {
+    "id": "FX-01",
+    "name": "usdQuote rejects a missing quote",
+    "description": "Kiểm tra hành vi quan sát được của usdQuote theo UC10.",
+    "unit": "usdQuote",
+    "input": "amountVnd=225500; quote=undefined; now=1000",
+    "expected": "PAYMENT_CONFIG; no invented exchange rate",
+    "actual": "PASS: các assertions xác nhận PAYMENT_CONFIG; no invented exchange rate",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/currency.test.cjs",
+    "durationMs": 22.481
+  },
+  {
+    "id": "FX-02",
+    "name": "usdQuote computes exact cents using the supplied quote",
+    "description": "Kiểm tra hành vi quan sát được của usdQuote theo UC10.",
+    "unit": "usdQuote",
+    "input": "225500 VND; synthetic rate=25000.00000000; source=SYNTHETIC_TEST_FIXTURE; quotedAt=500; expiry=2000; now=1000",
+    "expected": "providerAmount=9.02 USD; original source retained",
+    "actual": "PASS: các assertions xác nhận providerAmount=9.02 USD; original source retained",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/currency.test.cjs",
+    "durationMs": 2.1197
+  },
+  {
+    "id": "FX-03",
+    "name": "usdQuote rejects an expired quote",
+    "description": "Kiểm tra hành vi quan sát được của usdQuote theo UC10.",
+    "unit": "usdQuote",
+    "input": "rate=25000 (synthetic); expiry=1000; now=1000",
+    "expected": "expired quote rejected at expiry boundary",
+    "actual": "PASS: các assertions xác nhận expired quote rejected at expiry boundary",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/currency.test.cjs",
+    "durationMs": 0.5774
+  },
+  {
+    "id": "DEL-V1",
+    "name": "DeliveryInput accepts 0987654321",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=0987654321; other delivery fields valid",
+    "expected": "DTO errors=[]",
+    "actual": "PASS: các assertions xác nhận DTO errors=[]",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 13.1699
+  },
+  {
+    "id": "DEL-V2",
+    "name": "DeliveryInput accepts 0987 654 321",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=0987 654 321; other delivery fields valid",
+    "expected": "DTO errors=[]",
+    "actual": "PASS: các assertions xác nhận DTO errors=[]",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 1.5646
+  },
+  {
+    "id": "DEL-V3",
+    "name": "DeliveryInput accepts 0987.654.321",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=0987.654.321; other delivery fields valid",
+    "expected": "DTO errors=[]",
+    "actual": "PASS: các assertions xác nhận DTO errors=[]",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.393
+  },
+  {
+    "id": "DEL-V4",
+    "name": "DeliveryInput accepts 0987-654-321",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=0987-654-321; other delivery fields valid",
+    "expected": "DTO errors=[]",
+    "actual": "PASS: các assertions xác nhận DTO errors=[]",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.3427
+  },
+  {
+    "id": "DEL-V5",
+    "name": "DeliveryInput accepts 0 987 654 321",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=0 987 654 321; other delivery fields valid",
+    "expected": "DTO errors=[]",
+    "actual": "PASS: các assertions xác nhận DTO errors=[]",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": false,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.4036
+  },
+  {
+    "id": "DEL-I1",
+    "name": "DeliveryInput rejects \"\"",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=\"\"; other fields valid",
+    "expected": "phoneNumber validation error",
+    "actual": "PASS: các assertions xác nhận phoneNumber validation error",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 1.3836
+  },
+  {
+    "id": "DEL-I2",
+    "name": "DeliveryInput rejects \"9876543210\"",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=\"9876543210\"; other fields valid",
+    "expected": "phoneNumber validation error",
+    "actual": "PASS: các assertions xác nhận phoneNumber validation error",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 2.4672
+  },
+  {
+    "id": "DEL-I3",
+    "name": "DeliveryInput rejects \"098765432\"",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=\"098765432\"; other fields valid",
+    "expected": "phoneNumber validation error",
+    "actual": "PASS: các assertions xác nhận phoneNumber validation error",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 1.0559
+  },
+  {
+    "id": "DEL-I4",
+    "name": "DeliveryInput rejects \"09876543210\"",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=\"09876543210\"; other fields valid",
+    "expected": "phoneNumber validation error",
+    "actual": "PASS: các assertions xác nhận phoneNumber validation error",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 5.365
+  },
+  {
+    "id": "DEL-I5",
+    "name": "DeliveryInput rejects \"0987.654-321\"",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=\"0987.654-321\"; other fields valid",
+    "expected": "phoneNumber validation error",
+    "actual": "PASS: các assertions xác nhận phoneNumber validation error",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 1.1805
+  },
+  {
+    "id": "DEL-I6",
+    "name": "DeliveryInput rejects \"0987/654/321\"",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=\"0987/654/321\"; other fields valid",
+    "expected": "phoneNumber validation error",
+    "actual": "PASS: các assertions xác nhận phoneNumber validation error",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 1.0561
+  },
+  {
+    "id": "DEL-I7",
+    "name": "DeliveryInput rejects \"0987--654321\"",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=\"0987--654321\"; other fields valid",
+    "expected": "phoneNumber validation error",
+    "actual": "PASS: các assertions xác nhận phoneNumber validation error",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.5763
+  },
+  {
+    "id": "DEL-I8",
+    "name": "DeliveryInput rejects \"098765432x\"",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "phone=\"098765432x\"; other fields valid",
+    "expected": "phoneNumber validation error",
+    "actual": "PASS: các assertions xác nhận phoneNumber validation error",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.4996
+  },
+  {
+    "id": "DEL-R-receiverName",
+    "name": "DeliveryInput rejects blank receiverName",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "receiverName=\"  \"; other delivery fields valid",
+    "expected": "required-field error after trimming",
+    "actual": "PASS: các assertions xác nhận required-field error after trimming",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.8762
+  },
+  {
+    "id": "DEL-R-address",
+    "name": "DeliveryInput rejects blank address",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "address=\"  \"; other delivery fields valid",
+    "expected": "required-field error after trimming",
+    "actual": "PASS: các assertions xác nhận required-field error after trimming",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.4589
+  },
+  {
+    "id": "DEL-R-email",
+    "name": "DeliveryInput rejects blank email",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "email=\"  \"; other delivery fields valid",
+    "expected": "required-field error after trimming",
+    "actual": "PASS: các assertions xác nhận required-field error after trimming",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 1.1119
+  },
+  {
+    "id": "DEL-R-province",
+    "name": "DeliveryInput rejects blank province",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "province=\"  \"; other delivery fields valid",
+    "expected": "required-field error after trimming",
+    "actual": "PASS: các assertions xác nhận required-field error after trimming",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.6949
+  },
+  {
+    "id": "DEL-O1",
+    "name": "DeliveryInput permits omitted shipping instructions",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "valid delivery fixture; shippingInstructions omitted",
+    "expected": "DTO validation returns no errors",
+    "actual": "PASS: các assertions xác nhận DTO validation returns no errors",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.4104
+  },
+  {
+    "id": "DEL-S1",
+    "name": "Checkout.quote rejects mixed separators before reading cart",
+    "description": "Kiểm tra hành vi quan sát được của Checkout.quote theo UC08.",
+    "unit": "Checkout.quote",
+    "input": "phone=0987.654-321; valid other fields; cart double records reads",
+    "expected": "BadRequestException; zero cart reads",
+    "actual": "PASS: các assertions xác nhận BadRequestException; zero cart reads",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 2.5352
+  },
+  {
+    "id": "DEL-LOC",
+    "name": "DeliveryInput rejects an unsupported location",
+    "description": "Kiểm tra hành vi quan sát được của DeliveryInput validation theo UC08.",
+    "unit": "DeliveryInput validation",
+    "input": "province=Singapore; valid other delivery fields",
+    "expected": "validation error for unsupported province",
+    "actual": "PASS: các assertions xác nhận validation error for unsupported province",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/delivery.test.cjs",
+    "durationMs": 0.6089
+  },
+  {
+    "id": "MONEY-01",
+    "name": "review example: 205,000 + VAT, Hanoi shipping support = 225,500 VND",
+    "description": "Kiểm tra hành vi quan sát được của calculateTotals theo UC08.",
+    "unit": "calculateTotals",
+    "input": "lines=(120000,.7kg,1),(85000,.7kg,1); Hà Nội",
+    "expected": "subtotal=205000; VAT=20500; shipping=0; total=225500 VND",
+    "actual": "PASS: các assertions xác nhận subtotal=205000; VAT=20500; shipping=0; total=225500 VND",
+    "pass": "Pass",
+    "technique": "Use Case; EP",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/money.test.cjs",
+    "durationMs": 7.0707
+  },
+  {
+    "id": "MONEY-02",
+    "name": "metropolitan and provincial weight boundaries charge each started half kilogram",
+    "description": "Kiểm tra hành vi quan sát được của calculateTotals theo UC08.",
+    "unit": "calculateTotals",
+    "input": "price=100000; metro weights=3,3.01,3.5kg; other weights=1.5,1.51kg",
+    "expected": "base fees=22500,26000,26000; 40000,43500 VND under inherited ceil policy",
+    "actual": "PASS: các assertions xác nhận base fees=22500,26000,26000; 40000,43500 VND under inherited ceil policy",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/money.test.cjs",
+    "durationMs": 1.518
+  },
+  {
+    "id": "MONEY-03",
+    "name": "free shipping support requires strictly over 200,000 and caps at 25,000",
+    "description": "Kiểm tra hành vi quan sát được của calculateTotals theo UC08.",
+    "unit": "calculateTotals",
+    "input": "subtotal=200000,200001; VAT input=105",
+    "expected": "promotion=0 at 200000; cap=25000 above threshold; inherited VAT rounding gives 11",
+    "actual": "PASS: các assertions xác nhận promotion=0 at 200000; cap=25000 above threshold; inherited VAT rounding gives 11",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/money.test.cjs",
+    "durationMs": 0.4969
+  },
+  {
+    "id": "MONEY-04",
+    "name": "reject invalid and unsafe financial inputs",
+    "description": "Kiểm tra hành vi quan sát được của calculateTotals theo UC08.",
+    "unit": "calculateTotals",
+    "input": "empty lines; negative/fractional/unsafe price; zero/NaN weight; zero quantity; money=9007199254740992",
+    "expected": "invalid/unsafe inputs rejected; money(225500)=225500",
+    "actual": "PASS: các assertions xác nhận invalid/unsafe inputs rejected; money(225500)=225500",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/money.test.cjs",
+    "durationMs": 1.2198
+  },
+  {
+    "id": "MONEY-OVERFLOW",
+    "name": "calculateTotals rejects unsafe aggregated weight and fees",
+    "description": "Kiểm tra hành vi quan sát được của calculateTotals theo UC08.",
+    "unit": "calculateTotals",
+    "input": "weight=Number.MAX_VALUE, quantity=2; then unsafe integer quantity at zero price",
+    "expected": "reject non-finite aggregate or unsafe arithmetic; no Infinity totals",
+    "actual": "PASS: các assertions xác nhận reject non-finite aggregate or unsafe arithmetic; no Infinity totals",
+    "pass": "Pass",
+    "technique": "EP; Error",
+    "characterization": false,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/money.test.cjs",
+    "durationMs": 1.9043
+  },
+  {
+    "id": "MONEY-STORED",
+    "name": "money rejects malformed stored amounts",
+    "description": "Kiểm tra hành vi quan sát được của money theo UC08.",
+    "unit": "money",
+    "input": "stored values=\"\", \" \", \"0x10\", \"1e3\"",
+    "expected": "all malformed stored values rejected",
+    "actual": "PASS: các assertions xác nhận all malformed stored values rejected",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/money.test.cjs",
+    "durationMs": 0.4086
+  },
+  {
+    "id": "REVIEW-01",
+    "name": "OrderReview.pending rejects page zero",
+    "description": "Kiểm tra hành vi quan sát được của OrderReview.pending theo UC14.",
+    "unit": "OrderReview.pending",
+    "input": "PRODUCT_MANAGER; page=0",
+    "expected": "invalid page rejected",
+    "actual": "PASS: các assertions xác nhận invalid page rejected",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "OrderReview",
+    "useCases": [
+      "UC14"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/order-review.test.cjs",
+    "durationMs": 2334.654
+  },
+  {
+    "id": "REVIEW-02",
+    "name": "OrderReview.decide requires a rejection reason",
+    "description": "Kiểm tra hành vi quan sát được của OrderReview.decide theo UC17.",
+    "unit": "OrderReview.decide",
+    "input": "decision=REJECTED; reason=\" \"",
+    "expected": "missing rejection reason rejected",
+    "actual": "PASS: các assertions xác nhận missing rejection reason rejected",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "OrderReview",
+    "useCases": [
+      "UC17"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/order-review.test.cjs",
+    "durationMs": 0.9558
+  },
+  {
+    "id": "ADMIN-01",
+    "name": "Administrator.list denies Product Manager",
+    "description": "Kiểm tra hành vi quan sát được của Administrator.list theo UC19.",
+    "unit": "Administrator.list",
+    "input": "actor role=PRODUCT_MANAGER; list accounts",
+    "expected": "ForbiddenException",
+    "actual": "PASS: các assertions xác nhận ForbiddenException",
+    "pass": "Pass",
+    "technique": "Decision Table",
+    "characterization": false,
+    "suite": "Administration",
+    "useCases": [
+      "UC19"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/order-review.test.cjs",
+    "durationMs": 1023.6943
+  },
+  {
+    "id": "ADMIN-02",
+    "name": "Administrator.list selects public account fields only",
+    "description": "Kiểm tra hành vi quan sát được của Administrator.list theo UC19.",
+    "unit": "Administrator.list",
+    "input": "actor role=ADMIN; mocked account repository",
+    "expected": "only public account fields selected; no passwordHash",
+    "actual": "PASS: các assertions xác nhận only public account fields selected; no passwordHash",
+    "pass": "Pass",
+    "technique": "Use Case; EP",
+    "characterization": false,
+    "suite": "Administration",
+    "useCases": [
+      "UC19"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/order-review.test.cjs",
+    "durationMs": 0.65
+  },
+  {
+    "id": "EMAIL-01",
+    "name": "OutboxDispatcher.deliver sends recorded invoice and transaction information",
+    "description": "Kiểm tra hành vi quan sát được của OutboxDispatcher.deliver theo UC08.",
+    "unit": "OutboxDispatcher.deliver",
+    "input": "invoice=1; order=2; 132000 VND; TX1; email=test@example.com; email sender stub",
+    "expected": "invoice and transaction content sent to test@example.com via stub",
+    "actual": "PASS: các assertions xác nhận invoice and transaction content sent to test@example.com via stub",
+    "pass": "Pass",
+    "technique": "Use Case",
+    "characterization": false,
+    "suite": "Notifications",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/outbox.test.cjs",
+    "durationMs": 3561.4503
+  },
+  {
+    "id": "EMAIL-02",
+    "name": "OutboxDispatcher.deliver routes a password reset notification",
+    "description": "Kiểm tra hành vi quan sát được của OutboxDispatcher.deliver theo UC21.",
+    "unit": "OutboxDispatcher.deliver",
+    "input": "PASSWORD_RESET event; synthetic token; user@example.com; email sender stub",
+    "expected": "reset link routed to affected user via stub",
+    "actual": "PASS: các assertions xác nhận reset link routed to affected user via stub",
+    "pass": "Pass",
+    "technique": "Use Case",
+    "characterization": false,
+    "suite": "Notifications",
+    "useCases": [
+      "UC21"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/outbox.test.cjs",
+    "durationMs": 0.9128
+  },
+  {
+    "id": "EMAIL-REFUND",
+    "name": "OutboxDispatcher.deliver records uncertainty before calling refund provider",
+    "description": "Kiểm tra hành vi quan sát được của OutboxDispatcher.deliver theo UC18.",
+    "unit": "OutboxDispatcher.deliver",
+    "input": "pending full refund; CAPTURE1; USD 9.02; provider stub",
+    "expected": "durable UNKNOWN claim precedes external call, then result saved",
+    "actual": "PASS: các assertions xác nhận durable UNKNOWN claim precedes external call, then result saved",
+    "pass": "Pass",
+    "technique": "Use Case; Error",
+    "characterization": false,
+    "suite": "Notifications",
+    "useCases": [
+      "UC18"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/outbox.test.cjs",
+    "durationMs": 1.4092
+  },
+  {
+    "id": "CALL-01",
+    "name": "VietQRInboundAuth authenticates Basic and verifies its Bearer",
+    "description": "Kiểm tra hành vi quan sát được của VietQRInboundAuth theo UC09.",
+    "unit": "VietQRInboundAuth",
+    "input": "synthetic inbound Basic credentials; issued AIMS token",
+    "expected": "Bearer token issued; verifyBearer accepts it",
+    "actual": "PASS: các assertions xác nhận Bearer token issued; verifyBearer accepts it",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/payment-record.test.cjs",
+    "durationMs": 23.9544
+  },
+  {
+    "id": "CALL-02",
+    "name": "VietQRInboundAuth rejects invalid credentials",
+    "description": "Kiểm tra hành vi quan sát được của VietQRInboundAuth theo UC09.",
+    "unit": "VietQRInboundAuth",
+    "input": "synthetic inbound username with wrong password",
+    "expected": "authentication rejected",
+    "actual": "PASS: các assertions xác nhận authentication rejected",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/payment-record.test.cjs",
+    "durationMs": 0.971
+  },
+  {
+    "id": "CALL-03",
+    "name": "VietQRInboundAuth rejects an unrelated Bearer",
+    "description": "Kiểm tra hành vi quan sát được của VietQRInboundAuth theo UC09.",
+    "unit": "VietQRInboundAuth",
+    "input": "Bearer provider-token, not issued by AIMS",
+    "expected": "authentication rejected",
+    "actual": "PASS: các assertions xác nhận authentication rejected",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/payment-record.test.cjs",
+    "durationMs": 0.4408
+  },
+  {
+    "id": "CALL-04",
+    "name": "VietQRCallbackService rejects mismatching callback {\"amount\":1}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRCallbackService.transactionSync theo UC09.",
+    "unit": "VietQRCallbackService.transactionSync",
+    "input": "valid callback fixture with patch {\"amount\":1}",
+    "expected": "callback rejected; recordSuccessIfNew not called",
+    "actual": "PASS: các assertions xác nhận callback rejected; recordSuccessIfNew not called",
+    "pass": "Pass",
+    "technique": "Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/payment-record.test.cjs",
+    "durationMs": 3.8904
+  },
+  {
+    "id": "CALL-05",
+    "name": "VietQRCallbackService rejects mismatching callback {\"bankaccount\":\"other\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRCallbackService.transactionSync theo UC09.",
+    "unit": "VietQRCallbackService.transactionSync",
+    "input": "valid callback fixture with patch {\"bankaccount\":\"other\"}",
+    "expected": "callback rejected; recordSuccessIfNew not called",
+    "actual": "PASS: các assertions xác nhận callback rejected; recordSuccessIfNew not called",
+    "pass": "Pass",
+    "technique": "Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/payment-record.test.cjs",
+    "durationMs": 0.4852
+  },
+  {
+    "id": "CALL-06",
+    "name": "VietQRCallbackService rejects mismatching callback {\"transType\":\"D\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRCallbackService.transactionSync theo UC09.",
+    "unit": "VietQRCallbackService.transactionSync",
+    "input": "valid callback fixture with patch {\"transType\":\"D\"}",
+    "expected": "callback rejected; recordSuccessIfNew not called",
+    "actual": "PASS: các assertions xác nhận callback rejected; recordSuccessIfNew not called",
+    "pass": "Pass",
+    "technique": "Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/payment-record.test.cjs",
+    "durationMs": 0.3402
+  },
+  {
+    "id": "CALL-07",
+    "name": "VietQRCallbackService rejects mismatching callback {\"content\":\"wrong\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRCallbackService.transactionSync theo UC09.",
+    "unit": "VietQRCallbackService.transactionSync",
+    "input": "valid callback fixture with patch {\"content\":\"wrong\"}",
+    "expected": "callback rejected; recordSuccessIfNew not called",
+    "actual": "PASS: các assertions xác nhận callback rejected; recordSuccessIfNew not called",
+    "pass": "Pass",
+    "technique": "Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/payment-record.test.cjs",
+    "durationMs": 0.3901
+  },
+  {
+    "id": "CALL-08",
+    "name": "VietQRCallbackService rejects mismatching callback {\"orderId\":\"OTHER\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRCallbackService.transactionSync theo UC09.",
+    "unit": "VietQRCallbackService.transactionSync",
+    "input": "valid callback fixture with patch {\"orderId\":\"OTHER\"}",
+    "expected": "callback rejected; recordSuccessIfNew not called",
+    "actual": "PASS: các assertions xác nhận callback rejected; recordSuccessIfNew not called",
+    "pass": "Pass",
+    "technique": "Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/payment-record.test.cjs",
+    "durationMs": 0.3724
+  },
+  {
+    "id": "CALL-09",
+    "name": "VietQRCallbackService returns the persisted duplicate receipt",
+    "description": "Kiểm tra hành vi quan sát được của VietQRCallbackService.transactionSync theo UC09.",
+    "unit": "VietQRCallbackService.transactionSync",
+    "input": "100 VND; AIMS1; account=123; content=canonical; TX1; port outcome=ALREADY_RECORDED",
+    "expected": "error=false; stable receipt reftransactionid=TX1",
+    "actual": "PASS: các assertions xác nhận error=false; stable receipt reftransactionid=TX1",
+    "pass": "Pass",
+    "technique": "Decision Table; Use Case",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/payment-record.test.cjs",
+    "durationMs": 3.9153
+  },
+  {
+    "id": "PP-01",
+    "name": "PayPalPaymentService.createPayment creates a sandbox order and approval link",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.createPayment theo UC10.",
+    "unit": "PayPalPaymentService.createPayment",
+    "input": "USD 9.02; AIMS123; create-request; mock OAuth and CREATED order ORDER1",
+    "expected": "Sandbox-only OAuth/create; PENDING; ORDER1 and approval link; request ID retained",
+    "actual": "PASS: các assertions xác nhận Sandbox-only OAuth/create; PENDING; ORDER1 and approval link; request ID retained",
+    "pass": "Pass",
+    "technique": "Use Case; EP",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 29.7285
+  },
+  {
+    "id": "PP-02",
+    "name": "PayPalPaymentService.createPayment rejects VND",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.createPayment theo UC10.",
+    "unit": "PayPalPaymentService.createPayment",
+    "input": "VND 225500, no conversion quote in provider request",
+    "expected": "UNSUPPORTED_CURRENCY before network I/O",
+    "actual": "PASS: các assertions xác nhận UNSUPPORTED_CURRENCY before network I/O",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 1.4974
+  },
+  {
+    "id": "PP-03",
+    "name": "PayPalPaymentService.capturePayment returns the capture ID as transaction ID",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.capturePayment theo UC10.",
+    "unit": "PayPalPaymentService.capturePayment",
+    "input": "expected ORDER1; AIMS123; USD 9.02; MERCHANT1; completed CAPTURE1",
+    "expected": "transaction ID=CAPTURE1; providerOrderId=ORDER1",
+    "actual": "PASS: các assertions xác nhận transaction ID=CAPTURE1; providerOrderId=ORDER1",
+    "pass": "Pass",
+    "technique": "Use Case; Decision Table",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 1.9948
+  },
+  {
+    "id": "PP-04",
+    "name": "PayPalPaymentService.capturePayment rejects unverified evidence",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.capturePayment theo UC10.",
+    "unit": "PayPalPaymentService.capturePayment",
+    "input": "capture status=PENDING; otherwise valid fixture",
+    "expected": "PAYMENT_PENDING; cannot return success",
+    "actual": "PASS: các assertions xác nhận PAYMENT_PENDING; cannot return success",
+    "pass": "Pass",
+    "technique": "Decision Table",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 0.9108
+  },
+  {
+    "id": "PP-05",
+    "name": "PayPalPaymentService.capturePayment rejects unverified evidence",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.capturePayment theo UC10.",
+    "unit": "PayPalPaymentService.capturePayment",
+    "input": "completed capture amount=9.03 USD; expected 9.02",
+    "expected": "PAYMENT_UNKNOWN; retain discrepancy for reconciliation",
+    "actual": "PASS: các assertions xác nhận PAYMENT_UNKNOWN; retain discrepancy for reconciliation",
+    "pass": "Pass",
+    "technique": "Decision Table; Error",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 0.8756
+  },
+  {
+    "id": "PP-06",
+    "name": "PayPalPaymentService.capturePayment rejects unverified evidence",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.capturePayment theo UC10.",
+    "unit": "PayPalPaymentService.capturePayment",
+    "input": "completed capture payee=ATTACKER; expected MERCHANT1",
+    "expected": "PAYMENT_UNKNOWN; no verified success",
+    "actual": "PASS: các assertions xác nhận PAYMENT_UNKNOWN; no verified success",
+    "pass": "Pass",
+    "technique": "Decision Table; Error",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 0.5331
+  },
+  {
+    "id": "PP-07",
+    "name": "PayPalPaymentService.capturePayment rejects unverified evidence",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.capturePayment theo UC10.",
+    "unit": "PayPalPaymentService.capturePayment",
+    "input": "response order=OTHER; expected ORDER1",
+    "expected": "PAYMENT_UNKNOWN; no verified success",
+    "actual": "PASS: các assertions xác nhận PAYMENT_UNKNOWN; no verified success",
+    "pass": "Pass",
+    "technique": "Decision Table; Error",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 0.5401
+  },
+  {
+    "id": "PP-08",
+    "name": "PayPalPaymentService.refundPayment refunds original capture in full",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.refundPayment theo UC18.",
+    "unit": "PayPalPaymentService.refundPayment",
+    "input": "CAPTURE1; original USD 9.02; refund-request",
+    "expected": "full refund body={}; capture refund URL; REFUND1",
+    "actual": "PASS: các assertions xác nhận full refund body={}; capture refund URL; REFUND1",
+    "pass": "Pass",
+    "technique": "Use Case",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC18"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 2.2398
+  },
+  {
+    "id": "PP-09",
+    "name": "PayPalPaymentService.capturePayment maps INSTRUMENT_DECLINED",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.capturePayment theo UC10.",
+    "unit": "PayPalPaymentService.capturePayment",
+    "input": "provider HTTP 422; INSTRUMENT_DECLINED",
+    "expected": "PAYMENT_DECLINED; provider text not exposed",
+    "actual": "PASS: các assertions xác nhận PAYMENT_DECLINED; provider text not exposed",
+    "pass": "Pass",
+    "technique": "EP; Error",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 1.1438
+  },
+  {
+    "id": "PP-10",
+    "name": "PayPalPaymentService.capturePayment maps timeout to unknown",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.capturePayment theo UC10.",
+    "unit": "PayPalPaymentService.capturePayment",
+    "input": "network timeout during capture",
+    "expected": "PAYMENT_UNKNOWN; no automatic new capture",
+    "actual": "PASS: các assertions xác nhận PAYMENT_UNKNOWN; no automatic new capture",
+    "pass": "Pass",
+    "technique": "Error; Use Case",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 0.9337
+  },
+  {
+    "id": "PP-11",
+    "name": "PayPalPaymentService.readRefundPayment verifies the original refund",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.readRefundPayment theo UC18.",
+    "unit": "PayPalPaymentService.readRefundPayment",
+    "input": "refundId=REFUND1; original USD 9.02; completed refund response",
+    "expected": "GET refunds/REFUND1; state=SUCCESS",
+    "actual": "PASS: các assertions xác nhận GET refunds/REFUND1; state=SUCCESS",
+    "pass": "Pass",
+    "technique": "Use Case",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC18"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 0.735
+  },
+  {
+    "id": "PP-12",
+    "name": "PayPalPaymentService.capturePayment treats ORDER_ALREADY_CAPTURED as unknown",
+    "description": "Kiểm tra hành vi quan sát được của PayPalPaymentService.capturePayment theo UC10.",
+    "unit": "PayPalPaymentService.capturePayment",
+    "input": "provider HTTP 422; ORDER_ALREADY_CAPTURED",
+    "expected": "PAYMENT_UNKNOWN for read-only reconciliation",
+    "actual": "PASS: các assertions xác nhận PAYMENT_UNKNOWN for read-only reconciliation",
+    "pass": "Pass",
+    "technique": "Decision Table; Error",
+    "characterization": false,
+    "suite": "PayPal",
+    "useCases": [
+      "UC10"
+    ],
+    "owner": "Ngô Vũ Minh - 20230084",
+    "source": "Programming/apps/api/test/paypal.test.cjs",
+    "durationMs": 1.8833
+  },
+  {
+    "id": "ORD-01",
+    "name": "Checkout.quote rejects an empty cart",
+    "description": "Kiểm tra hành vi quan sát được của Checkout.quote theo UC08.",
+    "unit": "Checkout.quote",
+    "input": "valid delivery; cart=[]",
+    "expected": "empty-cart error",
+    "actual": "PASS: các assertions xác nhận empty-cart error",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/place-order.test.cjs",
+    "durationMs": 13.764
+  },
+  {
+    "id": "ORD-02",
+    "name": "Checkout.quote rejects insufficient stock",
+    "description": "Kiểm tra hành vi quan sát được của Checkout.quote theo UC08.",
+    "unit": "Checkout.quote",
+    "input": "cart line available=false",
+    "expected": "stock ConflictException",
+    "actual": "PASS: các assertions xác nhận stock ConflictException",
+    "pass": "Pass",
+    "technique": "Decision Table; Use Case",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/place-order.test.cjs",
+    "durationMs": 3.0488
+  },
+  {
+    "id": "ORD-03",
+    "name": "Checkout.quote recalculates delivery fee for another province",
+    "description": "Kiểm tra hành vi quan sát được của Checkout.quote theo UC08.",
+    "unit": "Checkout.quote",
+    "input": "price=100000; qty=1; weight=1kg; delivery changes Hà Nội to Đà Nẵng",
+    "expected": "fee changes from 22500 to 40000 VND",
+    "actual": "PASS: các assertions xác nhận fee changes from 22500 to 40000 VND",
+    "pass": "Pass",
+    "technique": "Use Case",
+    "characterization": true,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/place-order.test.cjs",
+    "durationMs": 2.8845
+  },
+  {
+    "id": "ORD-04",
+    "name": "Checkout.pay delegates invoice payment with VietQR default",
+    "description": "Kiểm tra hành vi quan sát được của Checkout.pay theo UC08.",
+    "unit": "Checkout.pay",
+    "input": "session=session; invoiceId=1; gateway omitted; mocked payment application",
+    "expected": "delegates (session,1,VIETQR); returns PENDING",
+    "actual": "PASS: các assertions xác nhận delegates (session,1,VIETQR); returns PENDING",
+    "pass": "Pass",
+    "technique": "Use Case",
+    "characterization": false,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/place-order.test.cjs",
+    "durationMs": 3.8934
+  },
+  {
+    "id": "ORD-05",
+    "name": "Checkout.pay preserves cart on failed payment",
+    "description": "Kiểm tra hành vi quan sát được của Checkout.pay theo UC08.",
+    "unit": "Checkout.pay",
+    "input": "gateway=PAYPAL; mocked application throws payment failed; cart has 1 line",
+    "expected": "error propagated; cart retains 1 line",
+    "actual": "PASS: các assertions xác nhận error propagated; cart retains 1 line",
+    "pass": "Pass",
+    "technique": "Use Case; Error",
+    "characterization": false,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/place-order.test.cjs",
+    "durationMs": 0.6944
+  },
+  {
+    "id": "ORD-06",
+    "name": "OrderFinalizer.finalizePayment creates paid-order side effects",
+    "description": "Kiểm tra hành vi quan sát được của OrderFinalizer.finalizePayment theo UC08.",
+    "unit": "OrderFinalizer.finalizePayment",
+    "input": "verified invoiceId=1; attemptId=2; one reserved item; mocked transaction client",
+    "expected": "orderId=10; invoice Paid; reservation consumed; INVOICE_EMAIL queued",
+    "actual": "PASS: các assertions xác nhận orderId=10; invoice Paid; reservation consumed; INVOICE_EMAIL queued",
+    "pass": "Pass",
+    "technique": "Use Case; Decision Table",
+    "characterization": false,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/place-order.test.cjs",
+    "durationMs": 7.5407
+  },
+  {
+    "id": "ORD-07",
+    "name": "Checkout.quote rejects missing customer email before reading cart",
+    "description": "Kiểm tra hành vi quan sát được của Checkout.quote theo UC08.",
+    "unit": "Checkout.quote",
+    "input": "valid delivery except email=\"\"; cart read spy",
+    "expected": "reject before reading cart",
+    "actual": "PASS: các assertions xác nhận reject before reading cart",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "PlaceOrder",
+    "useCases": [
+      "UC08"
+    ],
+    "owner": "Dương Thanh Minh - 20230047",
+    "source": "Programming/apps/api/test/place-order.test.cjs",
+    "durationMs": 1.6771
+  },
+  {
+    "id": "CUD-BOOK",
+    "name": "ProductManager.create accepts minimal BOOK and records history",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "valid minimal BOOK fixture; optional subtype fields omitted; multiple authors/artists when relevant",
+    "expected": "created productId=100 and ProductHistory ADD record",
+    "actual": "PASS: các assertions xác nhận created productId=100 and ProductHistory ADD record",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 1982.0502
+  },
+  {
+    "id": "CUD-CD",
+    "name": "ProductManager.create accepts minimal CD and records history",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "valid minimal CD fixture; optional subtype fields omitted; multiple authors/artists when relevant",
+    "expected": "created productId=100 and ProductHistory ADD record",
+    "actual": "PASS: các assertions xác nhận created productId=100 and ProductHistory ADD record",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 1.0362
+  },
+  {
+    "id": "CUD-DVD",
+    "name": "ProductManager.create accepts minimal DVD and records history",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "valid minimal DVD fixture; optional subtype fields omitted; multiple authors/artists when relevant",
+    "expected": "created productId=100 and ProductHistory ADD record",
+    "actual": "PASS: các assertions xác nhận created productId=100 and ProductHistory ADD record",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.7651
+  },
+  {
+    "id": "CUD-NEWSPAPER",
+    "name": "ProductManager.create accepts minimal NEWSPAPER and records history",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "valid minimal NEWSPAPER fixture; optional subtype fields omitted; multiple authors/artists when relevant",
+    "expected": "created productId=100 and ProductHistory ADD record",
+    "actual": "PASS: các assertions xác nhận created productId=100 and ProductHistory ADD record",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.6461
+  },
+  {
+    "id": "CUD-P59",
+    "name": "ProductManager.create price 59999 rejected",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "originalValue=100000; currentPrice=59999; other product fields valid",
+    "expected": "price rejected before I/O",
+    "actual": "PASS: các assertions xác nhận price rejected before I/O",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 1.7782
+  },
+  {
+    "id": "CUD-P60",
+    "name": "ProductManager.create price 60000 accepted",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "originalValue=100000; currentPrice=60000; other product fields valid",
+    "expected": "price accepted",
+    "actual": "PASS: các assertions xác nhận price accepted",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.7471
+  },
+  {
+    "id": "CUD-P120",
+    "name": "ProductManager.create price 120000 accepted",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "originalValue=100000; currentPrice=120000; other product fields valid",
+    "expected": "price accepted",
+    "actual": "PASS: các assertions xác nhận price accepted",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.6414
+  },
+  {
+    "id": "CUD-P121",
+    "name": "ProductManager.create price 120001 rejected",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "originalValue=100000; currentPrice=120001; other product fields valid",
+    "expected": "price rejected before I/O",
+    "actual": "PASS: các assertions xác nhận price rejected before I/O",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.4497
+  },
+  {
+    "id": "CUD-MISSING",
+    "name": "ProductManager.create rejects invalid product",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "valid product fixture except description=\"\"",
+    "expected": "required-field rejection",
+    "actual": "PASS: các assertions xác nhận required-field rejection",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.5892
+  },
+  {
+    "id": "CUD-DATE",
+    "name": "ProductManager.create rejects invalid product",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "publicationDate=2026-02-30",
+    "expected": "invalid calendar date rejected",
+    "actual": "PASS: các assertions xác nhận invalid calendar date rejected",
+    "pass": "Pass",
+    "technique": "EP; BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.5533
+  },
+  {
+    "id": "CUD-AUTHORS",
+    "name": "ProductManager.create rejects invalid product",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "BOOK with authors=[]",
+    "expected": "mandatory author list rejected",
+    "actual": "PASS: các assertions xác nhận mandatory author list rejected",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.4796
+  },
+  {
+    "id": "CUD-WEIGHT",
+    "name": "ProductManager.create rejects invalid product",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "weight=0kg",
+    "expected": "nonpositive physical measure rejected",
+    "actual": "PASS: các assertions xác nhận nonpositive physical measure rejected",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.2665
+  },
+  {
+    "id": "CUD-BATCH",
+    "name": "ProductManager.create rejects an array",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.create theo UC11.",
+    "unit": "ProductManager.create",
+    "input": "create input is [product] array",
+    "expected": "batch add rejected; one product per add/edit",
+    "actual": "PASS: các assertions xác nhận batch add rejected; one product per add/edit",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.3417
+  },
+  {
+    "id": "CUD-DEL",
+    "name": "ProductManager.deleteMany deletes zero stock and deactivates stocked product",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.deleteMany theo UC11.",
+    "unit": "ProductManager.deleteMany",
+    "input": "IDs=[1,2]; stock quantities=[0,2]",
+    "expected": "deleted=[1]; deactivated=[2]; both operations recorded",
+    "actual": "PASS: các assertions xác nhận deleted=[1]; deactivated=[2]; both operations recorded",
+    "pass": "Pass",
+    "technique": "Decision Table; Use Case",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 2.6123
+  },
+  {
+    "id": "CUD-L10",
+    "name": "ProductManager.deleteMany accepts ten products",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.deleteMany theo UC11.",
+    "unit": "ProductManager.deleteMany",
+    "input": "10 distinct zero-stock product IDs; quota unused",
+    "expected": "all 10 physically deleted",
+    "actual": "PASS: các assertions xác nhận all 10 physically deleted",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.7598
+  },
+  {
+    "id": "CUD-L11",
+    "name": "ProductManager.deleteMany rejects eleven products",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.deleteMany theo UC11.",
+    "unit": "ProductManager.deleteMany",
+    "input": "11 distinct product IDs",
+    "expected": "reject before repository I/O",
+    "actual": "PASS: các assertions xác nhận reject before repository I/O",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.495
+  },
+  {
+    "id": "CUD-D20",
+    "name": "ProductManager.deleteMany permits the twentieth deletion",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.deleteMany theo UC11.",
+    "unit": "ProductManager.deleteMany",
+    "input": "usedToday=19; deleting 1 zero-stock product",
+    "expected": "twentieth deletion permitted",
+    "actual": "PASS: các assertions xác nhận twentieth deletion permitted",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.5653
+  },
+  {
+    "id": "CUD-D21",
+    "name": "ProductManager.deleteMany rejects the twenty-first deletion",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.deleteMany theo UC11.",
+    "unit": "ProductManager.deleteMany",
+    "input": "usedToday=20; deleting 1 product",
+    "expected": "rejected; no product delete issued",
+    "actual": "PASS: các assertions xác nhận rejected; no product delete issued",
+    "pass": "Pass",
+    "technique": "BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.6052
+  },
+  {
+    "id": "CUD-STOCK",
+    "name": "ProductManager.adjustStock requires a reason",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.adjustStock theo UC12.",
+    "unit": "ProductManager.adjustStock",
+    "input": "change=+2; reason=\" \"",
+    "expected": "blank reason rejected before I/O",
+    "actual": "PASS: các assertions xác nhận blank reason rejected before I/O",
+    "pass": "Pass",
+    "technique": "EP",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC12"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.6394
+  },
+  {
+    "id": "CUD-HELD",
+    "name": "ProductManager.adjustStock preserves held stock",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.adjustStock theo UC12.",
+    "unit": "ProductManager.adjustStock",
+    "input": "stock=5; held=4; manual change=-2; reason=Damaged",
+    "expected": "conflict; cannot consume held stock",
+    "actual": "PASS: các assertions xác nhận conflict; cannot consume held stock",
+    "pass": "Pass",
+    "technique": "Decision Table; BVA",
+    "characterization": false,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC12"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.6856
+  },
+  {
+    "id": "CUD-EDIT",
+    "name": "ProductManager.edit updates a valid single product and records history",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.edit theo UC11.",
+    "unit": "ProductManager.edit",
+    "input": "one existing zero-stock product; title changes Old title to New title; other subtype fields valid",
+    "expected": "productId=1; product updated; EDIT before/after history recorded",
+    "actual": "PASS: các assertions xác nhận productId=1; product updated; EDIT before/after history recorded",
+    "pass": "Pass",
+    "technique": "Use Case; EP",
+    "characterization": true,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC11"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 1.2473
+  },
+  {
+    "id": "CUD-HISTORY",
+    "name": "ProductManager.historyOf queries the immutable product ID snapshot",
+    "description": "Kiểm tra hành vi quan sát được của ProductManager.historyOf theo UC13.",
+    "unit": "ProductManager.historyOf",
+    "input": "productIdSnapshot=1; live productId=NULL; persisted DELETE history",
+    "expected": "historical operation returned after physical deletion",
+    "actual": "PASS: các assertions xác nhận historical operation returned after physical deletion",
+    "pass": "Pass",
+    "technique": "Use Case; EP",
+    "characterization": true,
+    "suite": "ProductCUD",
+    "useCases": [
+      "UC13"
+    ],
+    "owner": "Vũ Tuấn Minh - 20230053",
+    "source": "Programming/apps/api/test/product-cud.test.cjs",
+    "durationMs": 0.6229
+  },
+  {
+    "id": "AUTH-01",
+    "name": "Passwords.hash creates distinct salted hashes and verifies the correct password",
+    "description": "Kiểm tra hành vi quan sát được của Passwords theo UC22.",
+    "unit": "Passwords",
+    "input": "same synthetic password hashed twice; correct and incorrect verify inputs",
+    "expected": "distinct salted hashes; correct=true; incorrect=false",
+    "actual": "PASS: các assertions xác nhận distinct salted hashes; correct=true; incorrect=false",
+    "pass": "Pass",
+    "technique": "EP; Use Case",
+    "characterization": false,
+    "suite": "StaffAccess",
+    "useCases": [
+      "UC22"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/staff.test.cjs",
+    "durationMs": 1141.537
+  },
+  {
+    "id": "AUTH-02",
+    "name": "Passwords.verify rejects malformed stored hash",
+    "description": "Kiểm tra hành vi quan sát được của Passwords theo UC22.",
+    "unit": "Passwords",
+    "input": "stored hash=legacy-invalid-hash",
+    "expected": "verify=false, fail closed",
+    "actual": "PASS: các assertions xác nhận verify=false, fail closed",
+    "pass": "Pass",
+    "technique": "EP; Error",
+    "characterization": false,
+    "suite": "StaffAccess",
+    "useCases": [
+      "UC22"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/staff.test.cjs",
+    "durationMs": 0.6217
+  },
+  {
+    "id": "AUTH-03",
+    "name": "Passwords.hash rejects an empty password",
+    "description": "Kiểm tra hành vi quan sát được của Passwords theo UC23.",
+    "unit": "Passwords",
+    "input": "new password=\"\"",
+    "expected": "policy validation error",
+    "actual": "PASS: các assertions xác nhận policy validation error",
+    "pass": "Pass",
+    "technique": "BVA; EP",
+    "characterization": false,
+    "suite": "StaffAccess",
+    "useCases": [
+      "UC23"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/staff.test.cjs",
+    "durationMs": 0.9742
+  },
+  {
+    "id": "AUTH-04",
+    "name": "StaffAuth.login rejects blocked staff without issuing a session",
+    "description": "Kiểm tra hành vi quan sát được của StaffAuth.login theo UC22.",
+    "unit": "StaffAuth.login",
+    "input": "account BLOCKED; correct-password verification stub",
+    "expected": "login rejected; no session writes",
+    "actual": "PASS: các assertions xác nhận login rejected; no session writes",
+    "pass": "Pass",
+    "technique": "Decision Table",
+    "characterization": false,
+    "suite": "StaffAccess",
+    "useCases": [
+      "UC22"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/staff.test.cjs",
+    "durationMs": 84.8491
+  },
+  {
+    "id": "AUTH-05",
+    "name": "StaffGuard.requireRole rejects role escalation",
+    "description": "Kiểm tra hành vi quan sát được của requireRole theo UC22.",
+    "unit": "requireRole",
+    "input": "PRODUCT_MANAGER requests ADMIN permission",
+    "expected": "ForbiddenException",
+    "actual": "PASS: các assertions xác nhận ForbiddenException",
+    "pass": "Pass",
+    "technique": "Decision Table",
+    "characterization": false,
+    "suite": "StaffAccess",
+    "useCases": [
+      "UC22"
+    ],
+    "owner": "Shared team units",
+    "source": "Programming/apps/api/test/staff.test.cjs",
+    "durationMs": 0.3381
+  },
+  {
+    "id": "VQR-01",
+    "name": "VietQRPaymentService.generateQRCode uses Basic token and canonical QR response",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "225500 VND; AIMS123; valid token; canonical content=VQR AIMS123; empty creation transactionId",
+    "expected": "PENDING; QR ref=qr-ref; no success transaction ID; qrType=0",
+    "actual": "PASS: các assertions xác nhận PENDING; QR ref=qr-ref; no success transaction ID; qrType=0",
+    "pass": "Pass",
+    "technique": "Use Case; EP",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 17.1318
+  },
+  {
+    "id": "VQR-02",
+    "name": "VietQRPaymentService.generateQRCode rejects invalid request {\"amountVnd\":0}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "valid QR fixture with patch {\"amountVnd\":0}",
+    "expected": "INVALID_PAYMENT before outbound I/O",
+    "actual": "PASS: các assertions xác nhận INVALID_PAYMENT before outbound I/O",
+    "pass": "Pass",
+    "technique": "EP; BVA; Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 1.4521
+  },
+  {
+    "id": "VQR-03",
+    "name": "VietQRPaymentService.generateQRCode rejects invalid request {\"amountVnd\":1.5}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "valid QR fixture with patch {\"amountVnd\":1.5}",
+    "expected": "INVALID_PAYMENT before outbound I/O",
+    "actual": "PASS: các assertions xác nhận INVALID_PAYMENT before outbound I/O",
+    "pass": "Pass",
+    "technique": "EP; BVA; Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 0.3624
+  },
+  {
+    "id": "VQR-04",
+    "name": "VietQRPaymentService.generateQRCode rejects invalid request {\"paymentReference\":\"xxxxxxxxxxxxxx\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "valid QR fixture with patch {\"paymentReference\":\"xxxxxxxxxxxxxx\"}",
+    "expected": "INVALID_PAYMENT before outbound I/O",
+    "actual": "PASS: các assertions xác nhận INVALID_PAYMENT before outbound I/O",
+    "pass": "Pass",
+    "technique": "EP; BVA; Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 0.289
+  },
+  {
+    "id": "VQR-05",
+    "name": "VietQRPaymentService.generateQRCode rejects invalid request {\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "valid QR fixture with patch {\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "expected": "INVALID_PAYMENT before outbound I/O",
+    "actual": "PASS: các assertions xác nhận INVALID_PAYMENT before outbound I/O",
+    "pass": "Pass",
+    "technique": "EP; BVA; Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 0.5403
+  },
+  {
+    "id": "VQR-06",
+    "name": "VietQRPaymentService.generateQRCode rejects invalid request {\"content\":\"Nội dung!\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "valid QR fixture with patch {\"content\":\"Nội dung!\"}",
+    "expected": "INVALID_PAYMENT before outbound I/O",
+    "actual": "PASS: các assertions xác nhận INVALID_PAYMENT before outbound I/O",
+    "pass": "Pass",
+    "technique": "EP; BVA; Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 0.4131
+  },
+  {
+    "id": "VQR-07",
+    "name": "VietQRPaymentService.generateQRCode rejects mismatching response {\"amount\":\"225501\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "valid QR fixture with patch {\"amount\":\"225501\"}",
+    "expected": "INVALID_PAYMENT; mismatching/incomplete provider response rejected",
+    "actual": "PASS: các assertions xác nhận INVALID_PAYMENT; mismatching/incomplete provider response rejected",
+    "pass": "Pass",
+    "technique": "EP; BVA; Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 0.8701
+  },
+  {
+    "id": "VQR-08",
+    "name": "VietQRPaymentService.generateQRCode rejects mismatching response {\"orderId\":\"OTHER\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "valid QR fixture with patch {\"orderId\":\"OTHER\"}",
+    "expected": "INVALID_PAYMENT; mismatching/incomplete provider response rejected",
+    "actual": "PASS: các assertions xác nhận INVALID_PAYMENT; mismatching/incomplete provider response rejected",
+    "pass": "Pass",
+    "technique": "EP; BVA; Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 0.5178
+  },
+  {
+    "id": "VQR-09",
+    "name": "VietQRPaymentService.generateQRCode rejects mismatching response {\"transactionRefId\":\"\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "valid QR fixture with patch {\"transactionRefId\":\"\"}",
+    "expected": "INVALID_PAYMENT; mismatching/incomplete provider response rejected",
+    "actual": "PASS: các assertions xác nhận INVALID_PAYMENT; mismatching/incomplete provider response rejected",
+    "pass": "Pass",
+    "technique": "EP; BVA; Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 0.5456
+  },
+  {
+    "id": "VQR-10",
+    "name": "VietQRPaymentService.generateQRCode rejects mismatching response {\"bankAccount\":\"other-account\"}",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "valid QR fixture with patch {\"bankAccount\":\"other-account\"}",
+    "expected": "INVALID_PAYMENT; mismatching/incomplete provider response rejected",
+    "actual": "PASS: các assertions xác nhận INVALID_PAYMENT; mismatching/incomplete provider response rejected",
+    "pass": "Pass",
+    "technique": "EP; BVA; Decision Table",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 0.9582
+  },
+  {
+    "id": "VQR-11",
+    "name": "VietQRPaymentService.generateQRCode maps transport failure",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "transport throws network error",
+    "expected": "PAYMENT_UNKNOWN",
+    "actual": "PASS: các assertions xác nhận PAYMENT_UNKNOWN",
+    "pass": "Pass",
+    "technique": "Error",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 1.0576
+  },
+  {
+    "id": "VQR-12",
+    "name": "VietQRPaymentService.checkPaymentStatus reads local status",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.checkPaymentStatus theo UC09.",
+    "unit": "VietQRPaymentService.checkPaymentStatus",
+    "input": "invoiceId=1; session=session; local record port PENDING",
+    "expected": "local PENDING; zero outbound provider calls",
+    "actual": "PASS: các assertions xác nhận local PENDING; zero outbound provider calls",
+    "pass": "Pass",
+    "technique": "Use Case",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 2.0263
+  },
+  {
+    "id": "VQR-13",
+    "name": "VietQRPaymentService.generateQRCode maps invalid credentials",
+    "description": "Kiểm tra hành vi quan sát được của VietQRPaymentService.generateQRCode theo UC09.",
+    "unit": "VietQRPaymentService.generateQRCode",
+    "input": "token HTTP 401 with sensitive raw provider text",
+    "expected": "PAYMENT_AUTH; no raw secret in error message",
+    "actual": "PASS: các assertions xác nhận PAYMENT_AUTH; no raw secret in error message",
+    "pass": "Pass",
+    "technique": "EP; Error",
+    "characterization": false,
+    "suite": "VietQR",
+    "useCases": [
+      "UC09"
+    ],
+    "owner": "Trần Hoài Nam - 20230054",
+    "source": "Programming/apps/api/test/vietqr.test.cjs",
+    "durationMs": 0.9638
+  }
+]

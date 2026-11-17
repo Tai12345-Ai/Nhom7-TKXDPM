@@ -8,7 +8,7 @@ import { Api, message } from './api';
   </div></header>
   @if (api.notice()) { <div class="toast" role="status">{{ api.notice() }}<button type="button" (click)="api.notice.set('')" aria-label="Đóng thông báo">×</button></div> }
   <main class="container"><router-outlet /></main>
-  <footer class="site-footer">AIMS · Sách, âm nhạc, điện ảnh và báo chí.</footer>` })
+  <footer class="site-footer">AIMS · Sách, âm nhạc, điện ảnh và báo chí. <a routerLink="/staff">Nhân viên</a></footer>` })
 export class AppComponent {
   readonly api = inject(Api);
   constructor() { void this.api.refreshCart().catch(error => this.api.notice.set(message(error))); }
