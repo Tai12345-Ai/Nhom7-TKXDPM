@@ -1,5 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+/*
+ * Testing strategy (black-box: EP + BVA + Use Case) - Catalog.list / Catalog.details
+ * list.query: blank/absent | ordinary text | text containing LIKE wildcards (% _) | no match.
+ * list.category: absent | one supported category.   list.price: absent | min only | max only | min<max | min=max | min>max.
+ * list.result: 20 items on a page | empty page.   details.product: missing | each subtype BOOK, CD, DVD, NEWSPAPER (with credits/sections).
+ * Invalid price interval must fail with BadRequestException before repository access; missing product -> NotFoundException.
+ */
 const { Catalog } = require('../dist/catalog');
 const { CatalogQuery } = require('../dist/dto');
 const base = (category = 'BOOK') => ({ productId: 1, category, currentPrice: '100000', originalValue: '100000', title: 'A title' });

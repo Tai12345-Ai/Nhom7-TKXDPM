@@ -1,5 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+/*
+ * Testing strategy (black-box: Use Case + EP) - OutboxDispatcher.deliver
+ * eventType: INVOICE_EMAIL | PASSWORD_RESET | PAYPAL_REFUND. Email transport and refund provider are stubs.
+ * Ordering rule for refunds: the uncertain state is persisted BEFORE the provider is called.
+ */
 // UC08/REL-04: SMTP errors propagate for retry; paid state is not rolled back by the notification unit.
 test('EMAIL-01 OutboxDispatcher.deliver sends recorded invoice and transaction information', async () => {
   const { OutboxDispatcher } = require('../dist/notifications/outbox'); const sent = [];

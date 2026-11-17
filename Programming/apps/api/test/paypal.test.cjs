@@ -1,5 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+/*
+ * Testing strategy (black-box: EP + Decision Table + Use Case) - PayPalPaymentService
+ * createPayment: USD valid | VND (unsupported, rejected before any request).
+ * capturePayment decision table: capture COMPLETED and all fields match | capture PENDING | wrong amount | wrong merchant |
+ *   wrong order id | provider decline | already captured | timeout. Anything unverified is PAYMENT_UNKNOWN, never success.
+ * refund: full refund of original capture | read refund by id (reconciliation).
+ */
 const config = () => ({ clientId: 'test-client', clientSecret: 'test-secret', merchantId: 'MERCHANT1', returnUrl: 'http://localhost:4200/payment-return', cancelUrl: 'http://localhost:4200/cart' });
 const request = () => ({ paymentReference: 'AIMS123', amount: { value: '9.02', currency: 'USD' }, requestId: 'create-request', returnState: 'random-state' });
 const capture = () => ({ id: 'ORDER1', status: 'COMPLETED', purchase_units: [{ reference_id: 'AIMS123', payee: { merchant_id: 'MERCHANT1' }, payments: { captures: [{ id: 'CAPTURE1', status: 'COMPLETED', amount: { value: '9.02', currency_code: 'USD' }, final_capture: true, create_time: '2026-11-16T12:00:00Z' }] } }] });

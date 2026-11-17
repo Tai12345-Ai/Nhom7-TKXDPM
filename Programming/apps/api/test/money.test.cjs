@@ -1,5 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+/*
+ * Testing strategy (black-box: EP + BVA + Use Case) - calculateTotals / money
+ * lines: empty | negative, fractional or unsafe price | zero/NaN weight | zero quantity | overflowing aggregates | valid.
+ * province: metropolitan (Ha Noi, Ho Chi Minh) | other.  weight BVA: 3 / 3.01 / 3.5 kg (metro), 1.5 / 1.51 kg (other).
+ * subtotal BVA: 200000 (no support) | 200001 (support capped at 25000).  stored money: digits | malformed text.
+ * Rounding/ceil rules are inherited assumptions, so those tests are characterization.
+ */
 const { calculateTotals, money } = require('../dist/money');
 const line = (price, weight = 1, quantity = 1) => ({ unitPriceExVAT: price, weight, quantity });
 // Characterization; UC08 valid invoice example, VAT on items only and metropolitan promotion.

@@ -1,5 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+/*
+ * Testing strategy (black-box: EP + BVA + Decision Table) - VietQRPaymentService
+ * request: amount 0 | 1.5 | positive integer; paymentReference length <=13 | 14; content <=23 ASCII chars | 24 | non-ASCII.
+ * provider response decision table: all correlation fields match | amount | orderId | transactionRefId | bankAccount mismatching.
+ * errors: transport failure (PAYMENT_UNKNOWN) | HTTP 401 (PAYMENT_AUTH, no secret in message). Status check reads local records only.
+ */
 const config = () => ({ username: 'test-user', password: 'test-secret', bankCode: 'MB', bankAccount: '123456789', userBankName: 'AIMS TEST' });
 const request = () => ({ paymentReference: 'AIMS123', amountVnd: 225500, content: 'AIMS123' });
 const qr = () => ({ bankAccount: '123456789', amount: '225500', content: 'VQR AIMS123', orderId: 'AIMS123', qrCode: 'qr-wire-payload', qrLink: 'https://pro.vietqr.vn/qr-generated?token=test', transactionRefId: 'qr-ref', transactionId: '' });
