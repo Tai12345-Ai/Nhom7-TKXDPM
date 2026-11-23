@@ -2,6 +2,15 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 const derive = promisify(scrypt);
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. StaffAuth và Administrator đưa mật khẩu, kèm hash đã lưu khi verify.
+ * - External. Dùng scrypt, randomBytes, timingSafeEqual và promisify của Node.js.
+ *
+ * Cohesion - Functional. Băm và xác minh theo định dạng scrypt có salt do cùng lớp sở hữu.
+ */
 @Injectable()
 export class Passwords {
   async hash(password: string) {

@@ -14,14 +14,63 @@ import { PayPalPaymentService } from './paypal/paypal-payment.service';
 import { VietQRPaymentService } from './vietqr/vietqr-payment.service';
 import { VietQRInboundAuth } from './vietqr/inbound-auth';
 import { VietQRCallbackService } from './vietqr/callback.service';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. gateway đã xác thực được PaymentController chuyển sang AIMSPaymentService để chọn
+ *   provider.
+ * - External. IsIn của class-validator kiểm tra body.
+ *
+ * Cohesion - Functional. Ràng buộc giá trị Gateway của body tạo attempt.
+ */
 class InitiateInput { @IsIn(['VIETQR', 'PAYPAL']) gateway: Gateway = 'VIETQR'; }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. PaymentController dùng cả hai trường để gọi capture.
+ * - External. class-validator kiểm tra kiểu và độ dài.
+ *
+ * Cohesion - Functional. Ràng buộc providerOrderId và state cho callback PayPal của trình duyệt.
+ */
 class CaptureInput { @IsString() @Length(1, 100) providerOrderId!: string; @IsString() @Length(1, 200) state!: string; }
 const sandboxTestEnabled = () => process.env.NODE_ENV !== 'production' && process.env.VIETQR_TEST_CALLBACK_ENABLED === 'true';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. sandboxTestEnabled đọc NODE_ENV và VIETQR_TEST_CALLBACK_ENABLED, dùng chung với
+ *   PaymentController.
+ * - Data. Gọi AIMSPaymentService.capabilities và trả thông tin phương thức cho Api.methods.
+ * - External. Phụ thuộc route NestJS và hợp đồng JSON công bố phương thức.
+ *
+ * Cohesion - Functional. Công bố khả năng sử dụng các phương thức thanh toán và trạng thái chế độ
+ * mô phỏng.
+ */
 @Controller('payments')
 class PaymentMethodsController {
   constructor(private readonly payments: AIMSPaymentService) {}
   @Get('methods') methods() { return { ...this.payments.capabilities(), sandboxTestCallback: sandboxTestEnabled() }; }
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. sandboxTestEnabled và cấu hình mô phỏng đọc process.env cùng
+ *   PaymentsModule/PaymentMethodsController.
+ * - Control. InitiateInput.gateway chuyển lựa chọn provider tới AIMSPaymentService.initiate.
+ *   simulate phụ thuộc cờ sandbox và state của attempt.
+ * - Stamp. CustomerRequest chỉ cung cấp sessionId. simulate chỉ đọc vài trường của payment status
+ *   và attempt.
+ * - Data. Gọi readStatus với invoiceId/sessionId, capture với
+ *   invoiceId/sessionId/providerOrderId/state lấy từ CaptureInput.
+ * - External. simulate dựng PaymentHttpClient và FetchTransport theo hợp đồng VietQR. Route sử dụng
+ *   CustomerGuard và decorator NestJS.
+ *
+ * Cohesion - Logical. Gom các endpoint liên quan attempt thanh toán. Hành vi mô phỏng VietQR dùng
+ * cấu hình và đường gọi riêng so với initiate, capture và status.
+ */
 @Controller('payments/invoices')
 @UseGuards(CustomerGuard)
 class PaymentController {
@@ -39,6 +88,17 @@ class PaymentController {
     return { requested: true, state: 'PENDING' }; // The outbound test response never finalizes payment.
   }
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. PaymentException.code ánh xạ phản hồi callback 401, 400 hoặc 503.
+ * - Data. Chuyển header authorization sang VietQRInboundAuth rồi chuyển body sang
+ *   VietQRCallbackService để xác thực và ghi nhận.
+ * - External. Phải khớp route, header và body do VietQR yêu cầu, cùng API Response của Express.
+ *
+ * Cohesion - Functional. Cung cấp điểm vào HTTP cho cấp token và nhận giao dịch VietQR.
+ */
 @Controller()
 class VietQRCallbackController {
   constructor(private readonly auth: VietQRInboundAuth, private readonly callbacks: VietQRCallbackService) {}
@@ -53,6 +113,23 @@ class VietQRCallbackController {
     }
   }
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Factory đọc process.env. Status port trong factory đọc Invoice, InvoiceAccess và
+ *   PaymentAttempt dùng chung với Checkout và AIMSPaymentService.
+ * - Stamp. PaymentProviders đóng gói qr/card/config cho AIMSPaymentService và OutboxDispatcher,
+ *   trong đó OutboxDispatcher chỉ dùng card.
+ * - External. Database.pool truy vấn PostgreSQL cho status port, factory ánh xạ cấu hình sandbox
+ *   của các nhà cung cấp.
+ * - DI / phụ thuộc kiểu. Đăng ký Sessions, CustomerGuard, OrderFinalizer, AIMSPaymentService và ba
+ *   controller payment. Bind PAYMENT_APPLICATION, PAYMENT_PROVIDERS, FetchTransport,
+ *   PayPalPaymentService, VietQRPaymentService, VietQRInboundAuth và VietQRCallbackService.
+ *
+ * Cohesion - Temporal. Lắp ghép service, adapter, bản ghi thanh toán và xác thực callback khi
+ * NestJS nạp module.
+ */
 @Module({
   controllers: [PaymentMethodsController, PaymentController, VietQRCallbackController],
   providers: [Sessions, CustomerGuard, OrderFinalizer, AIMSPaymentService,

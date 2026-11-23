@@ -15,6 +15,25 @@ const sameHash = (value: string, expected: string) => typeof value === 'string' 
 const numericAmount = (value: string, currency: string) => currency === 'USD' ? /^\d+\.\d{2}$/.test(value) ? BigInt(value.replace('.', '')) : -1n : /^\d+$/.test(value) ? BigInt(value) * 100n : -1n;
 
 /** AIMS application service, outside both provider subsystems. Owns durable correlation, idempotency and state. */
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Chia sẻ Invoice, InvoiceAccess, InvoiceItem, CheckoutSession, MediaProduct,
+ *   StockReservation, PaymentAttempt, PaymentTransaction, Order và OutboxEvent với các luồng khác.
+ * - Control. Gateway từ PaymentController/PaymentApplication chọn nhánh VietQR hoặc PayPal.
+ *   PaymentException.uncertain ảnh hưởng giữ hay nhả reservation.
+ * - Stamp. PaymentProviders gồm cả cấu hình và hai adapter. Một lần initiate chỉ dùng nhánh tương
+ *   ứng. findPending trả cả PaymentAttempt dù VietQR chỉ đối chiếu một số trường.
+ * - Data. Dùng request QR gồm reference, amount và content. CardPaymentRequest tạo đơn PayPal.
+ *   VerifiedPayment cung cấp bằng chứng đối chiếu. Gọi OrderFinalizer với client và ba ID.
+ *   money/usdQuote xử lý giá.
+ * - External. Database.transaction và PoolClient thực thi khóa, savepoint và truy vấn PostgreSQL.
+ *   Phân loại cấu hình, lỗi dữ liệu và kết quả không rõ bằng các lớp lỗi thanh toán.
+ *
+ * Cohesion - Sequential. Chuẩn bị attempt và giữ tồn, gọi adapter, ghi bằng chứng rồi chốt đơn. Các
+ * bước dùng dữ liệu hoặc trạng thái đã được tạo từ bước trước.
+ */
 @Injectable()
 export class AIMSPaymentService implements PaymentApplication, PaymentRecordPort {
   constructor(private readonly db: Database, @Inject(PAYMENT_PROVIDERS) private readonly providers: PaymentProviders, private readonly finalizer: OrderFinalizer) {}

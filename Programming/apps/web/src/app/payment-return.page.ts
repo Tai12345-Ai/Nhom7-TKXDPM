@@ -1,6 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api, message } from './api';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. Chuyển đúng invoiceId, token/order ID và state cho Api.capturePayment. message chuẩn hóa
+ *   lỗi.
+ * - External. Dựa trên query string trả về của PayPal và Angular Router.
+ *
+ * Cohesion - Procedural. Kiểm tra tham số quay về, chờ capture hoàn tất rồi điều hướng về hóa đơn.
+ */
 @Component({ standalone: true, imports: [RouterLink], template: `
   <section class="panel"><h1>Xác nhận thanh toán PayPal</h1>
   @if (busy()) { <p role="status">Đang xác nhận giao dịch với PayPal…</p> }

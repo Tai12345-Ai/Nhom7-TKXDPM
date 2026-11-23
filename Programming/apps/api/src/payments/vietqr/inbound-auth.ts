@@ -2,6 +2,17 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { PaymentAuthenticationException, PaymentConfigurationException } from '../payment.exceptions';
 export interface InboundAuthConfig { username: string; password: string; signingKey: string }
 const same = (a: string, b: string) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. VietQRCallbackController gửi giá trị header. InboundAuthConfig cung cấp username,
+ *   password, signingKey. Hai lỗi payment phân biệt thiếu cấu hình và xác thực không đạt.
+ * - External. Phụ thuộc Basic/Bearer và API crypto của Node.js.
+ *
+ * Cohesion - Functional. Cấp và xác minh token callback theo cùng chính sách định danh, chữ ký và
+ * thời hạn.
+ */
 export class VietQRInboundAuth {
   constructor(private readonly config: InboundAuthConfig, private readonly now = Date.now) {}
   private configured() {

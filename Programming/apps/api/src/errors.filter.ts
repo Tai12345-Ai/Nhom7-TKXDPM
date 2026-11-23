@@ -1,6 +1,19 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
 import { Response } from 'express';
 import { PaymentException } from './payments/payment.exceptions';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. Mã PaymentException.code quyết định HTTP status và lỗi SQLSTATE cũng được ánh xạ theo
+ *   code.
+ * - Data. Đọc code, message và uncertain từ PaymentException để tạo JSON.
+ * - External. Dựa vào ArgumentsHost/HttpException của NestJS, Express Response và mã lỗi
+ *   PostgreSQL.
+ *
+ * Cohesion - Functional. Chuyển lỗi ứng dụng, thanh toán và lưu trữ thành một phản hồi HTTP nhất
+ * quán.
+ */
 @Catch()
 export class ApplicationErrorFilter implements ExceptionFilter {
   catch(error: any, host: ArgumentsHost) {

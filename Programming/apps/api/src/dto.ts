@@ -4,6 +4,16 @@ import { DELIVERY_LOCATIONS } from './delivery-locations';
 const trim = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
 // SRS UC08 Table 7: exactly ten digits, leading zero, at most one separator type.
 export const PHONE_PATTERN = /^(?=(?:[ .-]*\d){10}$)0\d*(?:([ .-])\d+(?:\1\d+)*)?$/;
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. sort là giá trị được Catalog.list dùng để chọn cách sắp xếp.
+ * - Data. PublicController nhận DTO và Catalog dùng bộ lọc, trang, sort và sample tương ứng.
+ * - External. NestJS dùng class-validator/class-transformer để kiểm tra và chuyển kiểu tham số.
+ *
+ * Cohesion - Functional. Ràng buộc duy nhất cho yêu cầu tìm và phân trang danh mục.
+ */
 export class CatalogQuery {
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   @IsOptional() @IsIn(['BOOK', 'CD', 'DVD', 'NEWSPAPER']) category?: string;
@@ -13,8 +23,36 @@ export class CatalogQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10000) page: number = 1;
   @IsOptional() @IsString() @Length(1, 64) sample: string = 'aims';
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. CartController lấy đủ productId và quantity từ DTO.
+ * - External. class-validator thực thi ràng buộc số nguyên và khoảng.
+ *
+ * Cohesion - Functional. Ràng buộc productId và số lượng của yêu cầu thêm hàng.
+ */
 export class AddItem { @IsInt() @Min(1) productId!: number; @IsInt() @Min(1) @Max(99) quantity!: number; }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. CartController lấy quantity. Mã sản phẩm đến từ route.
+ * - External. class-validator thực thi ràng buộc số nguyên và khoảng.
+ *
+ * Cohesion - Functional. Ràng buộc số lượng mới khi cập nhật dòng giỏ.
+ */
 export class UpdateItem { @IsInt() @Min(1) @Max(99) quantity!: number; }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. CheckoutController và Checkout dùng các trường giao hàng. Quy tắc PHONE_PATTERN, trim và
+ *   DELIVERY_LOCATIONS giới hạn giá trị.
+ * - External. Các decorator dựa trên class-validator và class-transformer.
+ *
+ * Cohesion - Functional. Kiểm tra và chuẩn hóa dữ liệu đầu vào của biểu mẫu giao hàng.
+ */
 export class DeliveryInput {
   @Transform(trim) @IsString() @Length(1, 100) receiverName!: string;
   @Transform(trim) @IsString() @Matches(PHONE_PATTERN, { message: 'Số điện thoại không đúng định dạng.' }) @MaxLength(20) phoneNumber!: string;

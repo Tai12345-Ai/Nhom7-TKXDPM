@@ -1,5 +1,14 @@
 import { Component, ElementRef, Input, ViewChild, inject } from '@angular/core';
 import { Router } from '@angular/router';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. DeliveryPage và InvoicePage nhúng dialog, truyền label khi cần.
+ * - External. Dùng Angular Router và HTMLDialogElement.
+ *
+ * Cohesion - Functional. Hiển thị xác nhận và điều hướng khi người dùng rời checkout.
+ */
 @Component({ selector: 'aims-exit-checkout', standalone: true, template: `
   <button class="text-button" type="button" (click)="dialog.showModal()">Thoát đặt hàng</button>
   <dialog #dialog aria-labelledby="exit-title"><div class="dialog-heading"><h2 id="exit-title">Thoát đặt hàng?</h2><button type="button" class="icon-button" aria-label="Đóng xác nhận" (click)="dialog.close()">×</button></div>

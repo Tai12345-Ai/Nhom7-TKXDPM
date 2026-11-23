@@ -2,6 +2,16 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, message } from './api';
 import { Vnd } from './shared';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Stamp. Template và update dùng tập con của CartLine/CartData mà Api trả.
+ * - Data. Gọi Api.refreshCart/update/remove bằng ID và số lượng. Vnd nhận giá trị tiền.
+ * - External. Dùng routing, sự kiện input HTML và Angular template.
+ *
+ * Cohesion - Communicational. Hiển thị, sửa và xóa trên các dòng giỏ hàng của cùng phiên.
+ */
 @Component({ standalone: true, imports: [RouterLink, Vnd], template: `
   <p class="eyebrow">GIỎ HÀNG → GIAO HÀNG → HÓA ĐƠN</p><h1>Giỏ hàng của bạn</h1>
   @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }

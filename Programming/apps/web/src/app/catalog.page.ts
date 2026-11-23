@@ -3,6 +3,20 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, Product, message } from './api';
 import { Vnd } from './shared';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. sort từ trang ảnh hưởng cách Catalog.list sắp xếp qua Api.
+ * - Stamp. open(product) chỉ dùng productId từ Product. add dùng productId và title để gửi yêu cầu
+ *   và hiển thị thông báo.
+ * - Data. Gọi Api.catalog với bộ lọc, Api.details/add với ID và số lượng, Api.setNotice với text.
+ *   Vnd định dạng tiền.
+ * - External. Dùng sessionStorage cho mẫu xáo trộn, form Angular và dialog DOM.
+ *
+ * Cohesion - Communicational. Tìm kiếm, phân trang, xem chi tiết và thêm hàng dựa trên dữ liệu danh
+ * mục được hiển thị.
+ */
 @Component({ standalone: true, imports: [FormsModule, RouterLink, Vnd], template: `
   <section class="page-heading"><div><p class="eyebrow">BỘ SƯU TẬP AIMS</p><h1>Khám phá thế giới media</h1><p class="muted">Một cuốn sách hay, một album yêu thích, một bộ phim đáng nhớ.</p></div></section>
   <div class="catalog-layout">
@@ -58,7 +72,7 @@ export class CatalogPage {
   apply() { this.page.set(1); void this.load(); }
   reset() { this.q = ''; this.category = ''; this.price = ''; this.sort = 'random'; this.apply(); }
   changePage(delta: number) { this.page.update(value => value + delta); void this.load(); }
-  async open(product: Product) { try { this.selected.set(await this.api.details(product.productId)); this.quantity = 1; setTimeout(() => this.dialog.nativeElement.showModal()); } catch (error) { this.api.notice.set(message(error)); } }
+  async open(product: Product) { try { this.selected.set(await this.api.details(product.productId)); this.quantity = 1; setTimeout(() => this.dialog.nativeElement.showModal()); } catch (error) { this.api.setNotice(message(error)); } }
   closeOutside(event: MouseEvent) { if (event.target === this.dialog.nativeElement) this.dialog.nativeElement.close(); }
-  async add(product: Product, quantity = 1) { this.busy.set(true); try { await this.api.add(product.productId, Number(quantity)); this.api.notice.set('Đã thêm '+product.title+' vào giỏ hàng.'); } catch (error) { this.api.notice.set(message(error)); } finally { this.busy.set(false); } }
+  async add(product: Product, quantity = 1) { this.busy.set(true); try { await this.api.add(product.productId, Number(quantity)); this.api.setNotice('Đã thêm '+product.title+' vào giỏ hàng.'); } catch (error) { this.api.setNotice(message(error)); } finally { this.busy.set(false); } }
 }

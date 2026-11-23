@@ -2,6 +2,22 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { randomUUID } from 'node:crypto';
 import { Database } from '../database';
 import { requireRole, StaffUser } from '../staff/auth';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Dùng Order, Invoice, InvoiceItem, PaymentTransaction, MediaProduct, RefundTransaction,
+ *   OutboxEvent và UserAccount/Role với các luồng xử lý mua hàng, tồn kho, nhân viên và outbox.
+ * - Control. decision chọn có hoàn tồn và phát sinh refund hay không. Gateway trên giao dịch chọn
+ *   việc tạo refund PayPal.
+ * - Stamp. Nhận StaffUser từ OrderReviewController. requireRole chỉ cần roleName, decide còn dùng
+ *   userId.
+ * - Data. Nhận page/orderId/reason và dùng định danh để tải thông tin.
+ * - External. Gọi Database.pool/transaction và SQL theo schema PostgreSQL.
+ *
+ * Cohesion - Communicational. pending, details và decide dùng chung đơn hàng, hóa đơn và dữ liệu
+ * thanh toán của đơn.
+ */
 @Injectable()
 export class OrderReview {
   constructor(private readonly db: Database) {}

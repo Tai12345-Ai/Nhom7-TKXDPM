@@ -5,6 +5,23 @@ import { PoolClient } from 'pg';
 import { Database } from '../database';
 import { Passwords } from '../staff/passwords';
 import { requireRole, StaffUser } from '../staff/auth';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Dùng UserAccount, Role, StaffSession, PasswordReset, AuditLog và OutboxEvent với
+ *   StaffAuth, ProductManager, OrderReview và OutboxDispatcher. Đọc APP_ORIGIN để dựng liên kết
+ *   reset.
+ * - Stamp. Actor StaffUser còn email nhưng authorize/list/create/update/triggerReset chỉ cần
+ *   roleName hoặc thêm userId. requireRole chỉ đọc roleName.
+ * - Data. Passwords.hash nhận mật khẩu. Các thao tác nhận userId, page, create input hoặc patch
+ *   tương ứng.
+ * - External. Database.pool/transaction và PoolClient dùng SQL với khóa recheck quyền. Dùng
+ *   class-validator và node:crypto.
+ *
+ * Cohesion - Communicational. Quản lý cùng tài khoản nhân viên, gồm thay email/vai trò/trạng thái
+ * và yêu cầu đặt lại mật khẩu.
+ */
 @Injectable()
 export class Administrator {
   constructor(private readonly db: Database, private readonly passwords: Passwords) {}
