@@ -5,6 +5,21 @@ import { toDataURL } from 'qrcode';
 import { Api, Gateway, Invoice, message, PaymentMethods, PaymentStatus } from './api';
 import { TotalsCard, Vnd } from './shared';
 import { ExitCheckout } from './exit-checkout';
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. pay gửi Gateway qua Api. refresh(showError) quyết định hiển thị lỗi khi polling và
+ *   phân nhánh theo trạng thái trả về.
+ * - Stamp. Dùng một phần PaymentMethods, PaymentStatus/PaymentAttempt, Invoice và truyền Totals cho
+ *   TotalsCard.
+ * - Data. Api.invoice/paymentStatus/testVietQR nhận invoiceId. Vnd, TotalsCard và ExitCheckout nhận
+ *   dữ liệu hiển thị.
+ * - External. Dùng form route của Angular, timer, URL duyệt PayPal và thư viện qrcode.
+ *
+ * Cohesion - Procedural. Tải hóa đơn và phương thức, kiểm tra trạng thái định kỳ, sau đó cập nhật
+ * QR, hóa đơn và giỏ tùy kết quả.
+ */
 @Component({ standalone: true, imports: [RouterLink, TotalsCard, Vnd, DatePipe, ExitCheckout], template: `
   <p class="eyebrow">GIỎ HÀNG → GIAO HÀNG → <strong>HÓA ĐƠN</strong></p>
   @if (loading()) { <p role="status">Đang tải hóa đơn…</p> }

@@ -21,23 +21,54 @@ export function message(error: unknown): string {
   }
   return 'Không thể hoàn tất thao tác. Vui lòng thử lại.';
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. initiatePayment truyền Gateway. staff(method,path,body) chuyển method/path quyết định
+ *   tác vụ HTTP.
+ * - Stamp. cart() cung cấp CartData đầy đủ cả khi AppComponent chỉ cần totalQuantity và
+ *   DeliveryPage chỉ hiển thị một số trường.
+ * - Data. Nhận ID/số lượng/thông tin form cho endpoint tương ứng. setNotice nhận text.
+ *   getDeliveryDraft/saveDeliveryDraft trao đổi bản sao dữ liệu form.
+ * - External. HttpClient, signals và contract REST của các controller. Lớp cập nhật
+ *   cartState/noticeState nội bộ và mở signal chỉ đọc.
+ *
+ * Cohesion - Logical. Gom REST cho catalog, giỏ, checkout, thanh toán và nhân viên cùng trạng thái
+ * giao diện. Các nhóm chức năng có thể tiến hóa độc lập.
+ */
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
   private session: Promise<unknown> | undefined;
-  readonly cart = signal<CartData>({ items: [], subtotalExVAT: 0, totalQuantity: 0, hasStockIssue: false });
-  readonly notice = signal('');
-  draft: Partial<Delivery> = {};
+  private readonly cartState = signal<CartData>({ items: [], subtotalExVAT: 0, totalQuantity: 0, hasStockIssue: false });
+  private readonly noticeState = signal('');
+  private deliveryDraft: Partial<Delivery> = {};
+  readonly cart = this.cartState.asReadonly();
+  readonly notice = this.noticeState.asReadonly();
+
+  setNotice(text: string) {
+    this.noticeState.set(text);
+  }
+
+  getDeliveryDraft(): Partial<Delivery> {
+    return { ...this.deliveryDraft };
+  }
+
+  saveDeliveryDraft(draft: Delivery) {
+    this.deliveryDraft = { ...draft };
+  }
+
   private async ready() {
     if (!this.session) this.session = firstValueFrom(this.http.post('/api/session', {})).catch(error => { this.session = undefined; throw error; });
     await this.session;
   }
   catalog(query: Record<string, string | number>) { return firstValueFrom(this.http.get<{ items: Product[]; total: number; page: number; pageSize: number }>('/api/products', { params: new HttpParams({ fromObject: query }) })); }
   details(id: number) { return firstValueFrom(this.http.get<Product>('/api/products/' + id)); }
-  async refreshCart() { await this.ready(); const cart = await firstValueFrom(this.http.get<CartData>('/api/cart')); this.cart.set(cart); return cart; }
-  async add(id: number, quantity = 1) { await this.ready(); const cart = await firstValueFrom(this.http.post<CartData>('/api/cart/items', { productId: id, quantity })); this.cart.set(cart); }
-  async update(id: number, quantity: number) { await this.ready(); this.cart.set(await firstValueFrom(this.http.patch<CartData>('/api/cart/items/' + id, { quantity }))); }
-  async remove(id: number) { await this.ready(); this.cart.set(await firstValueFrom(this.http.delete<CartData>('/api/cart/items/' + id))); }
+  async refreshCart() { await this.ready(); const cart = await firstValueFrom(this.http.get<CartData>('/api/cart')); this.cartState.set(cart); return cart; }
+  async add(id: number, quantity = 1) { await this.ready(); const cart = await firstValueFrom(this.http.post<CartData>('/api/cart/items', { productId: id, quantity })); this.cartState.set(cart); }
+  async update(id: number, quantity: number) { await this.ready(); this.cartState.set(await firstValueFrom(this.http.patch<CartData>('/api/cart/items/' + id, { quantity }))); }
+  async remove(id: number) { await this.ready(); this.cartState.set(await firstValueFrom(this.http.delete<CartData>('/api/cart/items/' + id))); }
   async quote(delivery: Delivery) { await this.ready(); return firstValueFrom(this.http.post<Totals>('/api/checkout/quote', delivery)); }
   async createInvoice(delivery: Delivery, key: string) { await this.ready(); return firstValueFrom(this.http.post<Invoice>('/api/checkout/invoices', delivery, { headers: { 'Idempotency-Key': key } })); }
   async invoice(id: number) { await this.ready(); return firstValueFrom(this.http.get<Invoice>('/api/checkout/invoices/' + id)); }

@@ -11,6 +11,20 @@ const subtypeFields: Record<string, { key: string; label: string; type?: string;
   NEWSPAPER: [{ key: 'editorInChief', label: 'Tổng biên tập', required: true }, { key: 'publisher', label: 'Nhà xuất bản', required: true }, { key: 'publicationDate', label: 'Ngày xuất bản', type: 'date', required: true }, { key: 'issueNumber', label: 'Số kỳ' }, { key: 'publicationFrequency', label: 'Tần suất xuất bản' }, { key: 'ISSN', label: 'ISSN' }, { key: 'language', label: 'Ngôn ngữ' }],
 };
 const blankProduct = () => ({ title: '', category: 'BOOK', description: '', height: 0, width: 0, length: 0, weight: 0, barcode: '', originalValue: 0, currentPrice: 0, stockQuantity: 0, details: {} as Record<string, any>, authors: '', artists: '', sections: '', tracks: [{ title: '', length: 0 }] });
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. Api.staff(method,path,body) chọn endpoint theo action. OrderDecision.decision và vai
+ *   trò từ API chọn quy trình hoặc nhánh hiển thị.
+ * - Stamp. Nhận thực thể sản phẩm/đơn/tài khoản qua response rộng, một số luồng chỉ dùng một phần.
+ * - Data. Gửi form, định danh và khối dữ liệu tương ứng qua Api.staff. Dùng message và Vnd để hiển
+ *   thị.
+ * - External. Dựa vào forms, route, template Angular và đường dẫn REST cho staff/admin.
+ *
+ * Cohesion - Logical. Gom đăng nhập/reset, quản lý sản phẩm, duyệt đơn và quản trị tài khoản. Role
+ * hoặc route quyết định nhóm thao tác.
+ */
 @Component({ standalone: true, imports: [FormsModule, DatePipe, Vnd], template: `
   <h1>Khu vực nhân viên</h1>
   @if (error()) { <p role="alert" class="alert">{{ error() }}</p> } @if (notice()) { <p role="status" class="panel">{{ notice() }}</p> }
