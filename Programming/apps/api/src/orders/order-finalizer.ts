@@ -3,6 +3,20 @@ import { PoolClient } from 'pg';
 import { InvalidPaymentException } from '../payments/payment.exceptions';
 
 /** Called inside the payment-record transaction, after session/invoice/attempt locks and evidence validation. */
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Cập nhật MediaProduct, CartLine, CheckoutSession, StockReservation, Invoice, Order và
+ *   OutboxEvent do nhiều luồng sử dụng.
+ * - Data. AIMSPaymentService truyền invoiceId, attemptId và sessionId, cả ba đều được dùng.
+ *   InvalidPaymentException báo lỗi khi cập nhật tồn kho thất bại.
+ * - External. Dùng query của PoolClient. Hợp đồng gọi yêu cầu client đang trong transaction với
+ *   khóa đã được AIMSPaymentService lấy.
+ *
+ * Cohesion - Functional. Hoàn tất đúng một đơn sau khi có bằng chứng thanh toán hợp lệ trong cùng
+ * giao dịch với bản ghi thanh toán.
+ */
 @Injectable()
 export class OrderFinalizer {
   async finalizePayment(client: PoolClient, payment: { invoiceId: number; attemptId: number; sessionId: string }) {

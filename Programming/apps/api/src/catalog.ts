@@ -3,6 +3,20 @@ import { Database } from './database';
 import { CatalogQuery } from './dto';
 import { money } from './money';
 export function product(row: any) { return { ...row, currentPrice: money(row.currentPrice), originalValue: money(row.originalValue) }; }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Đọc MediaProduct và dữ liệu loại sản phẩm do ProductManager ghi. Trạng thái tồn kho
+ *   cũng đổi qua OrderFinalizer và OrderReview.
+ * - Control. CatalogQuery.sort chọn ORDER BY và includeInactive do ProductManagerController truyền
+ *   đổi bộ lọc trạng thái.
+ * - Data. details nhận productId. product chuyển giá hiện tại và giá gốc qua money.
+ * - External. Dùng Database.pool và tên bảng, cột, phép sắp xếp của PostgreSQL.
+ *
+ * Cohesion - Communicational. list và details đều đọc danh mục MediaProduct và chuẩn hóa giá.
+ * details ghép thêm dữ liệu theo loại sản phẩm.
+ */
 @Injectable()
 export class Catalog {
   constructor(private readonly db: Database) {}

@@ -3,6 +3,16 @@ import { InvalidPaymentException, mapProviderError, PaymentConfigurationExceptio
 export interface TransportRequest { method: string; headers: Record<string, string>; body?: string }
 export interface TransportResponse { status: number; body: any }
 export interface HttpTransport { send(url: string, init: TransportRequest): Promise<TransportResponse> }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. Gửi URL cùng TransportRequest. Trả status và body theo TransportResponse.
+ * - External. Dùng fetch, AbortSignal và định dạng JSON của peer HTTP.
+ *
+ * Cohesion - Functional. Chuyển yêu cầu của HttpTransport thành fetch có giới hạn thời gian, rồi
+ * trả status và JSON.
+ */
 export class FetchTransport implements HttpTransport {
   async send(url: string, init: TransportRequest): Promise<TransportResponse> {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000), redirect: 'error' });
@@ -13,6 +23,20 @@ export class FetchTransport implements HttpTransport {
 interface ClientOptions { baseUrl: string; tokenPath: string; username: string; password: string; formToken: boolean }
 
 /** Shared HTTP mechanism; no invoice, stock, order or refund orchestration belongs here. */
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. ClientOptions.formToken do adapter cung cấp chọn encoding token. method/requestId điều
+ *   chỉnh request gửi HttpTransport.
+ * - Stamp. mapProviderError đọc details[0].issue từ body phản hồi provider và dùng HTTP status.
+ * - Data. Chuyển URL và TransportRequest có method, headers, body khi cần. mapProviderError nhận
+ *   status và body, rồi client ném lỗi payment tương ứng.
+ * - External. Phụ thuộc token OAuth/Basic/Bearer, JSON và một số header idempotency của PayPal.
+ *
+ * Cohesion - Functional. Thực hiện yêu cầu HTTP có token, quản lý cache và xử lý vòng lặp làm mới
+ * token.
+ */
 export class PaymentHttpClient {
   private token?: { value: string; expiresAt: number };
   private obtaining?: Promise<string>;

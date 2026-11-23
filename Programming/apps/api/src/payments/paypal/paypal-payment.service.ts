@@ -8,6 +8,25 @@ function validateAmount(amount: ProviderAmount) {
   if (amount?.currency !== 'USD') throw new UnsupportedCurrencyException();
   if (typeof amount.value !== 'string' || !/^(0|[1-9]\d{0,11})\.\d{2}$/.test(amount.value) || Number(amount.value) <= 0) throw new InvalidPaymentException();
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. formToken=true chọn form OAuth. Các lệnh GET/POST chọn HTTP method trong
+ *   PaymentHttpClient.
+ * - Stamp. capturePayment/readPayment nhận expected kiểu CardPaymentRequest nhưng chỉ so
+ *   paymentReference và amount. requestId của lệnh capture truyền riêng.
+ * - Data. createPayment dùng CardPaymentRequest. Refund/readRefund nhận captureId hoặc refundId và
+ *   ProviderAmount theo từng hợp đồng.
+ * - External. Phụ thuộc contract OAuth, order, capture và refund của PayPal sandbox. Outcome trả về
+ *   qua VerifiedPayment hoặc kết quả refund.
+ * - DI / phụ thuộc kiểu. Dựng PaymentHttpClient từ PayPalConfig và HttpTransport. Dùng lỗi
+ *   InvalidPaymentException, PaymentConfigurationException, PaymentOutcomeUnknownException,
+ *   PaymentPendingException và UnsupportedCurrencyException.
+ *
+ * Cohesion - Functional. Triển khai các thao tác PayPal thuộc ICardPayment, tất cả dùng chung
+ * client và kiểm tra định danh, số tiền, merchant.
+ */
 export class PayPalPaymentService implements ICardPayment {
   private readonly client: PaymentHttpClient;
   constructor(private readonly config: PayPalConfig, transport: HttpTransport) {

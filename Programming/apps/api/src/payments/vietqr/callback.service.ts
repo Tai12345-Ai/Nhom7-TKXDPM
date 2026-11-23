@@ -6,6 +6,20 @@ export interface PaymentEvidencePort {
   recordSuccessIfNew(payment: VerifiedPayment): Promise<{ outcome: 'RECORDED' | 'ALREADY_RECORDED' | 'REJECTED'; receipt: string }>;
   recordRejected?(payload: unknown, reason: string): Promise<void>;
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Stamp. AIMSPaymentService.findPending trả PaymentAttempt rộng hơn hợp đồng ExpectedQRPayment.
+ *   Callback kiểm tra gateway, reference, amount, bank account, content.
+ * - Data. Qua PaymentEvidencePort, findPending nhận reference và recordSuccessIfNew nhận bằng chứng
+ *   đã chuẩn hóa. InvalidPaymentException báo payload lệch hoặc bị từ chối.
+ * - External. transactionSync nhận JSON tên trường và kiểu thời gian theo VietQR. Định dạng
+ *   callback dừng tại adapter.
+ *
+ * Cohesion - Sequential. Lấy kỳ vọng theo mã tham chiếu, đối chiếu giao dịch, chuyển sang
+ * VerifiedPayment và dùng receipt để tạo phản hồi.
+ */
 export class VietQRCallbackService {
   constructor(private readonly records: PaymentEvidencePort) {}
   async transactionSync(payload: any) {

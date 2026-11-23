@@ -3,6 +3,20 @@ import { InvalidPaymentException, PaymentConfigurationException } from '../payme
 import { IPaymentQRCode, PaymentRecordPort, QRCode, QRPaymentRequest } from '../payment.types';
 
 export interface VietQRConfig { username: string; password: string; bankCode: string; bankAccount: string; userBankName: string }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Control. Cấu hình formToken=false chọn dạng JSON của PaymentHttpClient.
+ * - Data. Dùng đủ paymentReference, amountVnd, content trong QRPaymentRequest. Status gọi
+ *   PaymentRecordPort bằng invoiceId và sessionId.
+ * - External. Adapter phụ thuộc route QR/token, mã tài khoản và các trường JSON từ VietQR.
+ * - DI / phụ thuộc kiểu. Tạo PaymentHttpClient với VietQRConfig và HttpTransport. Dùng
+ *   InvalidPaymentException và PaymentConfigurationException để báo lỗi.
+ *
+ * Cohesion - Functional. Triển khai IPaymentQRCode để tạo QR theo hợp đồng VietQR và đọc trạng thái
+ * ghi nhận qua port.
+ */
 export class VietQRPaymentService implements IPaymentQRCode {
   private readonly client: PaymentHttpClient;
   constructor(private readonly config: VietQRConfig, transport: HttpTransport, private readonly records: PaymentRecordPort) {

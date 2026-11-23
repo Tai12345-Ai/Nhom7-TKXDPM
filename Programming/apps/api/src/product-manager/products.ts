@@ -44,6 +44,21 @@ export function validateProduct(input: ProductInput): void {
   if (input.sections !== undefined && (!Array.isArray(input.sections) || input.sections.some(s => !text(s, 100)))) throw new BadRequestException('Mục báo không hợp lệ.');
 }
 
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Sửa MediaProduct và bảng subtype mà Catalog đọc. Dùng tồn kho cùng Cart,
+ *   AIMSPaymentService, OrderReview và OrderFinalizer. Quyền đọc từ UserAccount/Role.
+ * - Control. ProductInput.category chọn bộ ràng buộc và lưu dữ liệu subtype.
+ * - Data. Nhận userId, productId, ID xóa nhiều, số lượng và lý do. validateProduct dùng dữ liệu
+ *   chung và chi tiết phù hợp ProductInput.
+ * - External. Dùng Database.transaction/PoolClient và schema PostgreSQL để thực hiện quota, khóa và
+ *   lịch sử.
+ *
+ * Cohesion - Communicational. Các thao tác CUD, điều chỉnh và lịch sử đều dựa trên cùng dữ liệu sản
+ * phẩm và tồn kho.
+ */
 @Injectable()
 export class ProductManager {
   constructor(private readonly db: Database) {}

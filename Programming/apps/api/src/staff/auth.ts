@@ -9,6 +9,22 @@ const digest = (token: string) => createHash('sha256').update(token).digest('hex
 export function requireRole(user: StaffUser, role: 'ADMIN' | 'PRODUCT_MANAGER') {
   if (!user || user.roleName !== role) throw new ForbiddenException('Không có quyền thực hiện thao tác.');
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Dùng UserAccount, Role, StaffSession, PasswordReset, AuditLog và OutboxEvent với
+ *   Administrator, ProductManager, OrderReview và OutboxDispatcher.
+ * - Stamp. find/logout nhận toàn bộ Request để đọc một cookie. changePassword chỉ dùng userId từ
+ *   StaffUser.
+ * - Data. Passwords.hash/verify nhận mật khẩu và hash cần thiết. login và reset nhận các chuỗi xác
+ *   thực tương ứng.
+ * - External. Dùng Database.pool/transaction và schema PostgreSQL. Token và digest phụ thuộc
+ *   node:crypto.
+ *
+ * Cohesion - Communicational. Thao tác xác thực, phiên và mật khẩu cùng dùng dữ liệu nhân viên và
+ * thông tin định danh.
+ */
 @Injectable()
 export class StaffAuth {
   constructor(private readonly db: Database, private readonly passwords: Passwords) {}
@@ -71,6 +87,18 @@ export class StaffAuth {
     return { changed: true };
   }
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Stamp. Đưa StaffRequest cho StaffAuth.find dù hàm chỉ đọc cookie.
+ * - Data. StaffUser trả từ StaffAuth là hợp đồng truyền tới StaffController,
+ *   ProductManagerController, OrderReviewController và AdministratorController.
+ * - External. Lấy request từ ExecutionContext của NestJS.
+ *
+ * Cohesion - Functional. Xác thực phiên nhân viên và gắn StaffUser lên StaffRequest cho các route
+ * được bảo vệ.
+ */
 @Injectable()
 export class StaffGuard implements CanActivate {
   constructor(private readonly auth: StaffAuth) {}

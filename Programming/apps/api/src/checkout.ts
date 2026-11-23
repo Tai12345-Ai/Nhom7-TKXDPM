@@ -9,6 +9,25 @@ import { calculateTotals, money } from './money';
 import { PAYMENT_APPLICATION, PaymentApplication } from './payments/payment-application';
 import { Gateway } from './payments/payment.types';
 
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. SQL trên CheckoutSession, Invoice, InvoiceAccess, InvoiceItem, DeliveryInfo và
+ *   PaymentAttempt nối trạng thái với Cart, Sessions, AIMSPaymentService, OrderFinalizer,
+ *   OrderReview và OutboxDispatcher.
+ * - Control. Truyền lock=true cho Cart.lines trong create. pay chuyển Gateway tới
+ *   PaymentApplication.initiate để chọn phương thức.
+ * - Stamp. Cart.lines trả toàn hàng sản phẩm và dữ liệu giỏ. Checkout chỉ dùng các trường để tính
+ *   phí và tạo snapshot. totals nội bộ chỉ dùng province từ DeliveryInput.
+ * - Data. Dùng các trường DeliveryInput để xác thực/chuẩn hóa. calculateTotals nhận giá, số lượng,
+ *   cân nặng và tỉnh. money nhận từng giá trị tiền.
+ * - External. Giữ giao dịch SQL qua Database.transaction. Các thao tác đọc dùng Database.pool. DTO
+ *   được chuyển và kiểm tra qua class-transformer/class-validator.
+ *
+ * Cohesion - Sequential. create chuẩn hóa thông tin giao hàng, lấy dòng giỏ, tính tổng, lưu
+ * snapshot và dùng invoiceId để đọc lại. quote tính trước và pay chuyển hóa đơn đã có sang cổng.
+ */
 @Injectable()
 export class Checkout {
   constructor(private readonly db: Database, private readonly cart: Cart,

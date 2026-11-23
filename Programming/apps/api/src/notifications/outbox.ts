@@ -6,6 +6,25 @@ import { PAYMENT_PROVIDERS, PaymentProviders } from '../payments/providers';
 import { PaymentException, PaymentOutcomeUnknownException } from '../payments/payment.exceptions';
 import { EMAIL_SENDER, EmailSender } from './email';
 
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. OutboxEvent, RefundTransaction, Order, Invoice, InvoiceItem, DeliveryInfo,
+ *   PaymentTransaction được đọc/cập nhật cùng OrderFinalizer, OrderReview, Checkout,
+ *   AIMSPaymentService, Administrator và StaffAuth.
+ * - Control. eventType do producer ghi quyết định handler tại deliver. Kết quả và
+ *   PaymentException.uncertain quyết định trạng thái refund/retry.
+ * - Stamp. Constructor nhận cả PaymentProviders nhưng chỉ lưu card. Handler thường chỉ dùng một
+ *   phần của OutboxEvent.
+ * - Data. Dùng EmailSender với EmailMessage và ICardPayment với ID + ProviderAmount +
+ *   refundRequestId khi cần.
+ * - External. Database.transaction và PostgreSQL thực thi SKIP LOCKED, lease và SQL cập nhật trạng
+ *   thái.
+ *
+ * Cohesion - Logical. runOnce quản lý lease/retry. deliver nhóm gửi các loại email và trả tiền
+ * PayPal theo eventType dù các xử lý này đổi vì các lý do khác nhau.
+ */
 @Injectable()
 export class OutboxDispatcher {
   private readonly card: ICardPayment;

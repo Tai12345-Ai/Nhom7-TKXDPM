@@ -4,6 +4,19 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Database } from './database';
 export type CustomerRequest = Request & { sessionId: string };
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Ghi CheckoutSession để Cart, Checkout, AIMSPaymentService và OrderFinalizer dùng cùng
+ *   phiên. Đọc NODE_ENV để cấu hình cookie.
+ * - Stamp. find nhận Express Request nhưng đọc aims_session. resume dùng response.cookie để gửi
+ *   token.
+ * - External. Database.pool dùng bảng CheckoutSession. API cookie phụ thuộc Express và digest/token
+ *   dùng node:crypto.
+ *
+ * Cohesion - Functional. Tìm hoặc tạo phiên khách theo cookie, token hash và hạn phiên.
+ */
 @Injectable()
 export class Sessions {
   constructor(private readonly db: Database) {}
@@ -21,6 +34,18 @@ export class Sessions {
     return { ready: true };
   }
 }
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Stamp. Chuyển CustomerRequest cho Sessions.find dù hàm chỉ cần cookie.
+ * - Data. Dùng sessionId từ Sessions và truyền qua hợp đồng CustomerRequest cho CartController,
+ *   CheckoutController và PaymentController.
+ * - External. Đọc request và chấp nhận/từ chối qua ExecutionContext của NestJS.
+ *
+ * Cohesion - Functional. Chặn yêu cầu thiếu phiên khách hợp lệ và gắn sessionId cho các controller
+ * tiếp theo.
+ */
 @Injectable()
 export class CustomerGuard implements CanActivate {
   constructor(private readonly sessions: Sessions) {}

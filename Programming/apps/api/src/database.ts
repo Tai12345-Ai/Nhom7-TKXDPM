@@ -1,6 +1,17 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Lấy DATABASE_URL từ process.env khi tạo pool.
+ * - External. Dùng Pool và PoolClient của pg. pool công khai cho các caller query nên bề mặt phụ
+ *   thuộc bao gồm cả API quản lý kết nối.
+ *
+ * Cohesion - Functional. Quản lý kết nối PostgreSQL và vòng đời transaction, bao gồm commit,
+ * rollback và trả client về pool.
+ */
 @Injectable()
 export class Database implements OnModuleDestroy {
   readonly pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });

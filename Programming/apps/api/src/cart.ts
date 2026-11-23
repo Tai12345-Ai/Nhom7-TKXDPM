@@ -3,6 +3,23 @@ import { PoolClient } from 'pg';
 import { Database } from './database';
 import { money } from './money';
 
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Common. Dùng CheckoutSession, CartLine, MediaProduct và StockReservation trực tiếp cùng
+ *   Checkout, AIMSPaymentService, ProductManager, OrderFinalizer và OrderReview theo bảng dùng
+ *   chung.
+ * - Control. Nhận increment từ CartController để cộng hoặc thay số lượng. Tham số lock của lines
+ *   chọn FOR SHARE OF p khi Checkout tạo hóa đơn.
+ * - Data. Nhận sessionId, productId và quantity qua các lời gọi. money nhận giá cần chuyển đổi.
+ *   lines cần đúng năng lực query của client được truyền.
+ * - External. Database.pool/transaction và câu SQL phụ thuộc node-postgres/PostgreSQL. lines trả
+ *   dòng ghép từ schema sản phẩm và giỏ.
+ *
+ * Cohesion - Communicational. Đọc, thêm, cập nhật và xóa trên CartLine của một phiên. Phần tính
+ * tổng và khả dụng dựa trên cùng các dòng giỏ.
+ */
 @Injectable()
 export class Cart {
   constructor(private readonly db: Database) {}
