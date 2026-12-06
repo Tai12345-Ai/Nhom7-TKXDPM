@@ -57,14 +57,14 @@ const NOT_BLANK = /\S/;
             </div>
             <div class="field">
               <label for="phoneNumber">Số điện thoại <span class="req">*</span></label>
-              <input id="phoneNumber" formControlName="phoneNumber" autocomplete="shipping tel" inputmode="tel" maxlength="20"
+              <input id="phoneNumber" formControlName="phoneNumber" autocomplete="shipping tel" inputmode="tel" spellcheck="false" maxlength="20"
                      placeholder="0987 654 321" [attr.aria-invalid]="invalid('phoneNumber')" aria-describedby="phoneNumber-err">
               @if (invalid('phoneNumber')) { <p id="phoneNumber-err" class="field-error">Gồm 10 chữ số, bắt đầu bằng 0; có thể cách nhóm bằng một loại dấu (khoảng trắng, “.” hoặc “-”).</p> }
             </div>
           </div>
           <div class="field">
             <label for="email">Email nhận hóa đơn <span class="req">*</span></label>
-            <input id="email" type="email" formControlName="email" autocomplete="email" maxlength="254"
+            <input id="email" type="email" formControlName="email" autocomplete="email" spellcheck="false" maxlength="254"
                    placeholder="ban@example.com" [attr.aria-invalid]="invalid('email')" aria-describedby="email-err">
             @if (invalid('email')) { <p id="email-err" class="field-error">Nhập email hợp lệ, ví dụ ban&#64;example.com.</p> }
           </div>
