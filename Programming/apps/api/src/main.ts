@@ -5,8 +5,9 @@ import { NestFactory } from '@nestjs/core';
 import { RequestMethod, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import { Request, Response, NextFunction } from 'express';
-import { AppModule } from './app';
-import { ApplicationErrorFilter } from './errors.filter';
+import { AppModule } from './app.module';
+import { ApplicationErrorFilter } from './exceptions/application-error.filter';
+import { loadConfig } from './infrastructure/config';
 config({ path: resolve(__dirname, '../../../.env'), quiet: true });
 export function allowedAppOrigins(origin: string, environment: string | undefined): string[] {
   const origins = new Set([origin]);
@@ -23,7 +24,7 @@ export async function createApp() {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn', 'log'] });
   app.setGlobalPrefix('api', { exclude: [{ path: 'bank/api/transaction-sync', method: RequestMethod.POST }] });
   app.use(cookieParser());
-  const origin = process.env.APP_ORIGIN ?? 'http://localhost:4200';
+  const origin = loadConfig().appOrigin;
   const allowedOrigins = allowedAppOrigins(origin, process.env.NODE_ENV);
   app.enableCors({ origin: allowedOrigins, credentials: true });
   app.use((request: Request, response: Response, next: NextFunction) => {

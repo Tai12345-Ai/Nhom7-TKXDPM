@@ -1,0 +1,141 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Database, Queryable } from '../infrastructure/database';
+import { InvalidInputException, InvalidOrderStateException, ResourceNotFoundException } from '../exceptions/aims.exceptions';
+import { enqueueOutboxEvent } from '../notifications/outbox-events';
+import { PaymentException, PaymentOutcomeUnknownException, RefundFailedException } from '../payments/payment.exceptions';
+import { PAYMENT_CARD } from '../payments/payment.ports';
+import { IPaymentCard } from '../payments/payment.types';
+import { requireActiveRole, requireRole, StaffUser } from '../staff/staff-authorization';
+
+type Decision = 'APPROVED' | 'REJECTED';
+
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling
+ * - Data. approve nhận actor và orderId; reject nhận thêm lý do; retryRefund nhận
+ *   paymentTransactionId; retryRefundForOrder nhận actor và orderId. Đã bỏ decide(decision) —
+ *   control coupling qua cờ APPROVED/REJECTED — bằng hai operation approve/reject như class design.
+ * - DI. Hoàn tiền qua interface IPaymentCard (refundCapture/getRefundStatus); không biết PayPal.
+ *   Trước đây hoàn tiền nằm trong OutboxDispatcher (module notifications phụ thuộc payments).
+ * - Common. Order, InvoiceItem, MediaProduct, PaymentTransaction, RefundTransaction theo schema;
+ *   sự kiện qua enqueueOutboxEvent.
+ *
+ * Cohesion - Functional. Ra quyết định cho đơn đang chờ (UC17/UC18) và hoàn tất hoàn tiền của đơn
+ * bị từ chối.
+ */
+@Injectable()
+export class OrderReviewService {
+  constructor(private readonly db: Database, @Inject(PAYMENT_CARD) private readonly card: IPaymentCard) {}
+
+  async approve(actor: StaffUser, orderId: number) { return this.decide(actor, orderId, 'APPROVED', null); }
+
+  /** UC17: a reason is mandatory; restores logical stock once and queues a full PayPal refund when paid by card. */
+  async reject(actor: StaffUser, orderId: number, reason: string) {
+    requireRole(actor, 'PRODUCT_MANAGER');
+    if (typeof reason !== 'string' || !reason.trim() || reason.length > 255) throw new InvalidInputException('Từ chối đơn hàng cần lý do hợp lệ.');
+    return this.decide(actor, orderId, 'REJECTED', reason.trim());
+  }
+
+  private async decide(actor: StaffUser, orderId: number, decision: Decision, reason: string | null) {
+    requireRole(actor, 'PRODUCT_MANAGER');
+    return this.db.transaction(async client => {
+      await requireActiveRole(client, actor.userId, 'PRODUCT_MANAGER');
+      const order = (await client.query('SELECT * FROM "Order" WHERE "orderId"=$1 FOR UPDATE', [orderId])).rows[0];
+      if (!order) throw new ResourceNotFoundException('Không tìm thấy đơn hàng.');
+      if (order.status === decision) return { orderId, status: decision };
+      if (order.status !== 'PENDING') throw new InvalidOrderStateException('Đơn hàng đã được xử lý.');
+      await client.query('UPDATE "Order" SET "status"=$2,"userId"=$3,"reviewedAt"=CURRENT_TIMESTAMP,"rejectionReason"=$4 WHERE "orderId"=$1', [orderId, decision, actor.userId, reason]);
+      if (decision === 'REJECTED') await this.compensateRejected(client, order.invoiceId);
+      await enqueueOutboxEvent(client, 'order-decision:' + orderId, 'ORDER_DECISION', orderId, { decision, reason: reason ?? '' });
+      return { orderId, status: decision };
+    });
+  }
+
+  private async compensateRejected(client: Queryable, invoiceId: number) {
+    const items = (await client.query('SELECT * FROM "InvoiceItem" WHERE "invoiceId"=$1 ORDER BY "productId"', [invoiceId])).rows;
+    for (const item of items) {
+      // A rejected, unfulfilled sale restores logical stock once. Missing/damaged physical stock uses UC12.
+      if (item.productId !== null) await client.query('UPDATE "MediaProduct" SET "stockQuantity"="stockQuantity"+$2,"status"=CASE WHEN "status"=\'OUT_OF_STOCK\' THEN \'AVAILABLE\' ELSE "status" END WHERE "productId"=$1', [item.productId, item.quantity]);
+    }
+    const paid = (await client.query('SELECT * FROM "PaymentTransaction" WHERE "invoiceId"=$1', [invoiceId])).rows[0];
+    if (paid?.gateway === 'PAYPAL') {
+      await client.query(`INSERT INTO "RefundTransaction" ("paymentTransactionId","refundRequestId","amount","providerAmount","currency") VALUES ($1,$2,$3,$4,$5) ON CONFLICT ("paymentTransactionId") DO NOTHING`, [paid.paymentTransactionId, randomUUID(), paid.amount, paid.providerAmount, paid.currency]);
+      await enqueueOutboxEvent(client, 'refund:' + paid.paymentTransactionId, 'PAYPAL_REFUND', paid.paymentTransactionId, { paymentTransactionId: paid.paymentTransactionId });
+    }
+  }
+
+  /**
+   * Manual retry by Product Manager from OrderDetailScreen (OrderStateMachine RefundFailed -> RefundPending).
+   */
+  async retryRefundForOrder(actor: StaffUser, orderId: number) {
+    requireRole(actor, 'PRODUCT_MANAGER');
+    const row = await this.db.transaction(async client => {
+      await requireActiveRole(client, actor.userId, 'PRODUCT_MANAGER');
+      return (await client.query(`SELECT o."orderId",o."status" AS "orderStatus",t."paymentTransactionId",t."gateway",r."status" AS "refundStatus"
+        FROM "Order" o
+        LEFT JOIN "PaymentTransaction" t USING ("invoiceId")
+        LEFT JOIN "RefundTransaction" r USING ("paymentTransactionId")
+        WHERE o."orderId"=$1`, [orderId])).rows[0];
+    });
+    if (!row) throw new ResourceNotFoundException('Không tìm thấy đơn hàng.');
+    if (row.orderStatus !== 'REJECTED' || row.gateway !== 'PAYPAL' || !row.paymentTransactionId) {
+      throw new InvalidOrderStateException('Đơn hàng không có giao dịch hoàn tiền PayPal.');
+    }
+    if (row.refundStatus === 'SUCCESS') return { orderId, status: 'SUCCESS' };
+    await this.retryRefund(row.paymentTransactionId);
+    return { orderId, status: 'SUCCESS' };
+  }
+
+  /**
+   * SD RefundPayPalCapture. Runs from the outbox or manual PM retry until SUCCESS.
+   * The uncertain state is persisted BEFORE the provider call, so a crash can never blindly issue a
+   * second refund; known refund ids are only read.
+   */
+  async retryRefund(paymentTransactionId: number) {
+    const row = (await this.db.query(`SELECT r.*,t."attemptId",t."invoiceId",t."captureId",t."gateway",o."orderId",o."userId" AS "reviewerUserId"
+      FROM "RefundTransaction" r
+      JOIN "PaymentTransaction" t USING ("paymentTransactionId")
+      LEFT JOIN "Order" o ON o."invoiceId"=t."invoiceId"
+      WHERE r."paymentTransactionId"=$1`, [paymentTransactionId])).rows[0];
+    if (!row || row.gateway !== 'PAYPAL' || !row.captureId) throw new RefundFailedException();
+    if (row.status === 'SUCCESS') return;
+    if (row.status === 'UNKNOWN' && !row.providerRefundId) throw new PaymentOutcomeUnknownException();
+    try {
+      const amount = { value: Number(row.providerAmount).toFixed(2), currency: 'USD' as const };
+      let result;
+      if (row.providerRefundId) result = await this.card.getRefundStatus(row.providerRefundId, amount);
+      else {
+        const claimed = await this.db.query('UPDATE "RefundTransaction" SET "status"=\'UNKNOWN\' WHERE "refundTransactionId"=$1 AND "status" IN (\'PENDING\',\'FAILED\') RETURNING "refundTransactionId"', [row.refundTransactionId]);
+        if (!claimed.rowCount) throw new PaymentOutcomeUnknownException();
+        result = await this.card.refundCapture(row.captureId, amount, row.refundRequestId);
+      }
+      await this.db.query('UPDATE "RefundTransaction" SET "providerRefundId"=$2,"status"=$3::varchar,"refundDateTime"=CASE WHEN $3::varchar=\'SUCCESS\' THEN NOW() ELSE NULL END WHERE "refundTransactionId"=$1', [row.refundTransactionId, result.providerRefundId, result.state]);
+      if (result.state !== 'SUCCESS') throw new PaymentOutcomeUnknownException();
+      await enqueueOutboxEvent(
+        this.db,
+        `refund-completed:${paymentTransactionId}`,
+        'REFUND_COMPLETED',
+        row.orderId ?? paymentTransactionId,
+        { paymentTransactionId, orderId: row.orderId ?? null, providerRefundId: result.providerRefundId, providerAmount: amount.value, currency: amount.currency },
+      );
+    } catch (error) {
+      const uncertain = !(error instanceof PaymentException) || error.uncertain;
+      const nextStatus = uncertain ? 'UNKNOWN' : 'FAILED';
+      await this.db.query('UPDATE "RefundTransaction" SET "status"=$2 WHERE "refundTransactionId"=$1 AND "status"<>\'SUCCESS\'', [row.refundTransactionId, nextStatus]);
+      await this.db.query(
+        `INSERT INTO "ReconciliationCase" ("attemptId","evidenceKey","reason","financialEvidence") VALUES ($1,$2,$3,$4) ON CONFLICT ("evidenceKey") DO NOTHING`,
+        [row.attemptId ?? null, `refund-failed:${paymentTransactionId}:${nextStatus}`, `REFUND_${nextStatus}`, { paymentTransactionId, orderId: row.orderId ?? null, refundTransactionId: row.refundTransactionId, status: nextStatus }],
+      );
+      await enqueueOutboxEvent(
+        this.db,
+        `refund-alert:${paymentTransactionId}:${nextStatus}`,
+        'REFUND_FAILED_ALERT',
+        row.orderId ?? paymentTransactionId,
+        { orderId: row.orderId ?? null, paymentTransactionId, reviewerUserId: row.reviewerUserId ?? null, status: nextStatus },
+      );
+      throw error;
+    }
+  }
+}

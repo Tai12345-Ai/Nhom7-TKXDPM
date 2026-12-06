@@ -1,34 +1,47 @@
+import { AIMSException } from '../exceptions/aims.exceptions';
 /** Provider-neutral domain errors. Raw responses/credentials must never enter messages. */
 /**
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
- * - Control. uncertain được AIMSPaymentService và OutboxDispatcher dùng khi chọn chuyển trạng thái.
+ * - Control. uncertain được AIMSPaymentService, PayOrderController và OrderReviewService dùng khi chọn chuyển trạng thái.
  *   code tham gia ánh xạ HTTP.
- * - Data. Các lớp con cung cấp code/message. ApplicationErrorFilter, VietQRCallbackController,
- *   AIMSPaymentService và OutboxDispatcher đọc hợp đồng lỗi.
- * - DI / phụ thuộc kiểu. Kế thừa Error của runtime.
+ * - Data. Các lớp con cung cấp code/message. ApplicationErrorFilter, VietQRCallbackApi,
+ *   AIMSPaymentService, PayOrderController, OrderReviewService đọc hợp đồng lỗi.
+ * - DI / phụ thuộc kiểu. Kế thừa AIMSException (nhánh PaymentException trong ExceptionHierarchy / PaymentExceptions).
  *
  * Cohesion - Functional. Chuẩn hóa mã lỗi, thông điệp và trạng thái kết quả chưa xác định của thanh
  * toán.
  */
-export class PaymentException extends Error {
-  constructor(readonly code: string, message: string, readonly uncertain = false) {
-    super(message); this.name = new.target.name;
-  }
+export class PaymentException extends AIMSException {
+  constructor(readonly code: string, message: string, readonly uncertain = false) { super(message); }
 }
+
+export class InvalidPaymentRequestException extends PaymentException {
+  constructor(code = 'INVALID_PAYMENT', message = 'Thông tin thanh toán không hợp lệ.') { super(code, message); }
+}
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
  * - Data. Truyền mã và thông điệp cụ thể cho constructor PaymentException.
- * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của PaymentException.
+ * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của InvalidPaymentRequestException.
  *
  * Cohesion - Functional. Biểu diễn mã lỗi yêu cầu/bằng chứng thanh toán không hợp lệ.
  */
-export class InvalidPaymentException extends PaymentException {
+export class InvalidPaymentException extends InvalidPaymentRequestException {
   constructor() { super('INVALID_PAYMENT', 'Thông tin thanh toán không hợp lệ.'); }
 }
+
+export class InvalidProviderResponseException extends InvalidPaymentRequestException {
+  constructor() { super('INVALID_PAYMENT', 'Phản hồi từ cổng thanh toán không khớp yêu cầu.'); }
+}
+
+export class ExchangeQuoteExpiredException extends InvalidPaymentRequestException {
+  constructor() { super('EXCHANGE_QUOTE_EXPIRED', 'Tỷ giá quy đổi USD đã hết hạn; vui lòng thử lại sau khi cập nhật tỷ giá.'); }
+}
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
@@ -41,18 +54,22 @@ export class InvalidPaymentException extends PaymentException {
 export class PaymentConfigurationException extends PaymentException {
   constructor() { super('PAYMENT_CONFIG', 'Phương thức thanh toán chưa được cấu hình đầy đủ.'); }
 }
+
+export class ProviderAuthenticationException extends PaymentException {
+  constructor() { super('PAYMENT_AUTH', 'Không thể xác thực dịch vụ thanh toán.'); }
+}
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
  * - Data. Truyền mã và thông điệp cụ thể cho constructor PaymentException.
- * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của PaymentException.
+ * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của ProviderAuthenticationException.
  *
  * Cohesion - Functional. Biểu diễn mã lỗi xác thực provider/callback.
  */
-export class PaymentAuthenticationException extends PaymentException {
-  constructor() { super('PAYMENT_AUTH', 'Không thể xác thực dịch vụ thanh toán.'); }
-}
+export class PaymentAuthenticationException extends ProviderAuthenticationException {}
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
@@ -65,6 +82,7 @@ export class PaymentAuthenticationException extends PaymentException {
 export class PaymentDeclinedException extends PaymentException {
   constructor() { super('PAYMENT_DECLINED', 'Thanh toán bị từ chối.'); }
 }
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
@@ -77,18 +95,20 @@ export class PaymentDeclinedException extends PaymentException {
 export class InsufficientBalanceException extends PaymentException {
   constructor() { super('INSUFFICIENT_BALANCE', 'Số dư không đủ.'); }
 }
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
  * - Data. Truyền mã và thông điệp cụ thể cho constructor PaymentException.
- * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của PaymentException.
+ * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của InvalidPaymentRequestException.
  *
  * Cohesion - Functional. Biểu diễn mã lỗi adapter PayPal nhận loại tiền chưa hỗ trợ.
  */
-export class UnsupportedCurrencyException extends PaymentException {
+export class UnsupportedCurrencyException extends InvalidPaymentRequestException {
   constructor() { super('UNSUPPORTED_CURRENCY', 'Adapter PayPal hiện chỉ hỗ trợ USD; cần báo giá chuyển đổi rõ ràng cho hóa đơn VND.'); }
 }
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
@@ -102,18 +122,31 @@ export class UnsupportedCurrencyException extends PaymentException {
 export class PaymentPendingException extends PaymentException {
   constructor() { super('PAYMENT_PENDING', 'Thanh toán đang chờ xác nhận.', true); }
 }
+
+export class ProviderUnavailableException extends PaymentException {
+  constructor(message = 'Chưa xác định được kết quả thanh toán; cần đối soát.') { super('PAYMENT_UNKNOWN', message, true); }
+}
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
  * - Control. Đặt uncertain=true để bên xử lý giữ trạng thái cần đối soát.
  * - Data. Truyền mã và thông điệp cụ thể cho constructor PaymentException.
- * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của PaymentException.
+ * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của ProviderUnavailableException.
  *
  * Cohesion - Functional. Biểu diễn mã lỗi kết quả cần đối soát và bằng chứng tài chính tùy chọn.
  */
-export class PaymentOutcomeUnknownException extends PaymentException {
-  constructor(readonly financialEvidence?: unknown) { super('PAYMENT_UNKNOWN', 'Chưa xác định được kết quả thanh toán; cần đối soát.', true); }
+export class PaymentOutcomeUnknownException extends ProviderUnavailableException {
+  constructor(readonly financialEvidence?: unknown) { super(); }
+}
+
+export class PaymentPersistenceException extends PaymentException {
+  constructor() { super('PAYMENT_STORAGE', 'Không thể lưu trạng thái giao dịch thanh toán.', true); }
+}
+
+export class RefundFailedException extends PaymentException {
+  constructor() { super('REFUND_FAILED', 'Hoàn tiền PayPal thất bại; đã ghi nhận để quản lý xử lý.'); }
 }
 
 export function mapProviderError(status: number, body: unknown): PaymentException {

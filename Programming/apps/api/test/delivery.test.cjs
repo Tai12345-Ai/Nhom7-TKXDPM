@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 /*
- * Testing strategy (black-box: EP + BVA) - DeliveryInput / Checkout.quote, SRS UC08 Table 7
+ * Testing strategy (black-box: EP + BVA) - DeliveryInput / PlaceOrderController.calculateDeliveryFee, SRS UC08 Table 7
  * phoneNumber: valid = exactly 10 digits, leading 0, at most one separator kind (space, dot, hyphen) | invalid = empty,
  *   wrong prefix, 9 digits, 11 digits (BVA on length), mixed separators, unsupported separator (/), repeated separator, letters.
  * receiverName/address/email/province: valid | blank after trimming.   province: in published list | outside list.
@@ -10,8 +10,8 @@ const assert = require('node:assert/strict');
 require('reflect-metadata');
 const { plainToInstance } = require('class-transformer');
 const { validate } = require('class-validator');
-const { DeliveryInput } = require('../dist/dto');
-const { Checkout } = require('../dist/checkout');
+const { DeliveryInput } = require('../dist/customer/customer.dto');
+const { PlaceOrderController } = require('../dist/customer/place-order.controller');
 const valid = () => ({ receiverName: 'Nguyễn An', phoneNumber: '0987654321', province: 'Hà Nội', address: '1 Đại Cồ Việt', email: 'an@example.com' });
 
 // UC08 Table 7: EP valid phones (plain, space, dot, hyphen), including a one-digit first group.
@@ -41,10 +41,10 @@ test('DEL-O1 DeliveryInput permits omitted shipping instructions', async () => {
   assert.deepEqual(await validate(plainToInstance(DeliveryInput, valid())), []);
 });
 // Use case UC08 A02: service boundary must reject mixed separators even when invoked outside HTTP validation.
-test('DEL-S1 Checkout.quote rejects mixed separators before reading cart', async () => {
+test('DEL-S1 PlaceOrderController.calculateDeliveryFee rejects mixed separators before reading cart', async () => {
   let calls = 0;
-  const checkout = new Checkout({ pool: {} }, { lines: async () => { calls++; return [{ currentPrice: 100000, quantity: 1, weight: 1, available: true }]; } });
-  await assert.rejects(() => checkout.quote('session', { ...valid(), phoneNumber: '0987.654-321' }), /điện thoại/);
+  const checkout = new PlaceOrderController({}, { readLines: async () => { calls++; return [{ currentPrice: 100000, quantity: 1, weight: 1, available: true }]; }, checkStock: lines => lines.every(l => l.available) });
+  await assert.rejects(() => checkout.calculateDeliveryFee('session', { ...valid(), phoneNumber: '0987.654-321' }), /điện thoại/);
   assert.equal(calls, 0);
 });
 // UC08 Table 7: province must be selected from AIMS's published delivery-location list.

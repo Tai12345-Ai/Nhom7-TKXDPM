@@ -9,26 +9,33 @@ let admin, pool, db;
 before(async () => {
   admin = new Pool({ connectionString: process.env.DATABASE_URL }); await admin.query(`CREATE SCHEMA "${schema}"`);
   pool = new Pool({ connectionString: process.env.DATABASE_URL, options: '-c search_path=' + schema }); await migrate(pool); await seed(pool);
-  db = { pool, transaction: async work => { const c = await pool.connect(); try { await c.query('BEGIN'); const value = await work(c); await c.query('COMMIT'); return value; } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); } } };
+  db = { query: (sql, params) => pool.query(sql, params), transaction: async work => { const c = await pool.connect(); try { await c.query('BEGIN'); const value = await work(c); await c.query('COMMIT'); return value; } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); } } };
 });
 after(async () => { if (pool) await pool.end(); if (admin) { assert.match(schema, /^aims_payment_[a-f0-9]{32}$/); await admin.query(`DROP SCHEMA "${schema}" CASCADE`); await admin.end(); } });
 async function fixture() {
   const { AIMSPaymentService } = require('../dist/payments/aims-payment.service');
-  const { OrderFinalizer } = require('../dist/orders/order-finalizer');
-  const { Cart } = require('../dist/cart'); const { Checkout } = require('../dist/checkout');
+  const { PayOrderController } = require('../dist/payments/pay-order.controller');
+  const { CartController } = require('../dist/customer/cart.controller'); const { PlaceOrderController } = require('../dist/customer/place-order.controller');
   const session = (await pool.query('INSERT INTO "CheckoutSession" ("tokenHash") VALUES ($1) RETURNING "sessionId"', [randomUUID()])).rows[0].sessionId;
   const product = (await pool.query(`INSERT INTO "MediaProduct" (title,category,description,height,width,length,weight,barcode,"originalValue","currentPrice","stockQuantity",status)
     SELECT title,category,description,height,width,length,weight,$1,"originalValue","currentPrice",20,status FROM "MediaProduct" WHERE "barcode"='AIMS-DEMO-001' RETURNING *`, [randomUUID()])).rows[0];
   await pool.query('INSERT INTO "Book" ("productId","coverType","publisher","publicationDate") VALUES ($1,\'paperback\',\'P\',\'2026-01-01\')', [product.productId]);
   const author = (await pool.query('INSERT INTO "Author" ("name") VALUES (\'Fixture author\') RETURNING "authorId"')).rows[0];
   await pool.query('INSERT INTO "BookAuthor" VALUES ($1,$2)', [product.productId, author.authorId]);
-  const cart = new Cart(db); await cart.set(session, product.productId, 1, true);
+  const cart = new CartController(db); await cart.addItem(session, product.productId, 1);
   let qrCalls = 0, captureCalls = 0, state;
-  const providers = { config: { qrEnabled: true, cardEnabled: true, bankAccount: '123', merchantId: 'MERCHANT1', quote: { vndPerUsd: '25000', source: 'SYNTHETIC_TEST_FIXTURE', quotedAt: Date.now() - 1000, expiresAt: Date.now() + 3600000 } },
+  const settings = { qrEnabled: true, cardEnabled: true, bankAccount: '123', merchantId: 'MERCHANT1', sandboxCallbackEnabled: false, quote: { vndPerUsd: '25000', source: 'SYNTHETIC_TEST_FIXTURE', quotedAt: Date.now() - 1000, expiresAt: Date.now() + 3600000 } };
+  const providers = {
     qr: { generateQRCode: async r => { qrCalls++; return { state: 'PENDING', qrCode: 'qr-data', qrReference: 'qr-' + r.paymentReference, content: 'VQR ' + r.paymentReference, bankAccount: '123', amountVnd: r.amountVnd, paymentReference: r.paymentReference }; } },
-    card: { createPayment: async r => { state = r.returnState; return { state: 'PENDING', providerOrderId: 'P' + r.paymentReference, approvalUrl: 'https://www.sandbox.paypal.com/checkoutnow?state=' + r.returnState }; }, capturePayment: async (id, r) => { captureCalls++; return { gateway: 'PAYPAL', providerOrderId: id, captureId: 'C' + r.paymentReference, providerTransactionId: 'C' + r.paymentReference, paymentReference: r.paymentReference, amount: r.amount.value, currency: 'USD', content: r.paymentReference, transactionDateTime: new Date().toISOString() }; } } };
-  const sut = new AIMSPaymentService(db, providers, new OrderFinalizer()); const checkout = new Checkout(db, cart, sut);
-  const invoice = await checkout.create(session, { receiverName: 'Test', phoneNumber: '0901234567', province: 'Hà Nội', address: 'Test address', email: 'test@example.com' }, randomUUID());
+    card: { createOrder: async r => { state = r.returnState; return { state: 'PENDING', providerOrderId: 'P' + r.paymentReference, approvalUrl: 'https://www.sandbox.paypal.com/checkoutnow?state=' + r.returnState }; }, captureOrder: async (id, r) => { captureCalls++; return { gateway: 'PAYPAL', providerOrderId: id, captureId: 'C' + r.paymentReference, providerTransactionId: 'C' + r.paymentReference, paymentReference: r.paymentReference, amount: r.amount.value, currency: 'USD', content: r.paymentReference, transactionDateTime: new Date().toISOString() }; } } };
+  const checkout = new PlaceOrderController(db, cart);
+  const records = new AIMSPaymentService(db, checkout);
+  const payOrder = new PayOrderController(records, providers.qr, providers.card, {}, settings);
+  // Facade keeps each test focused on the flow: records for evidence/status, PayOrderController for gateways.
+  const sut = { initiate: (s, i, gateway) => gateway === 'PAYPAL' ? payOrder.startPayPalPayment(s, i) : payOrder.generateQRCode(s, i),
+    capture: (s, i, orderId, state) => payOrder.confirmPayPalPayment(s, i, orderId, state),
+    recordSuccessIfNew: p => records.recordSuccessIfNew(p), readStatus: (i, s) => records.readStatus(i, s) };
+  const invoice = await checkout.prepareInvoice(session, { receiverName: 'Test', phoneNumber: '0901234567', province: 'Hà Nội', address: 'Test address', email: 'test@example.com' }, randomUUID());
   return { sut, cart, session, invoice, product, providers, counts: () => ({ qrCalls, captureCalls }), state: () => state };
 }
 function callback(attempt, invoice) { return { gateway: 'VIETQR', paymentReference: attempt.paymentReference, providerTransactionId: 'TX' + attempt.paymentReference, amount: String(invoice.totals.totalAmount), currency: 'VND', content: 'VQR ' + attempt.paymentReference, transactionDateTime: '2026-11-16T12:00:00.000Z', referenceNumber: 'REF' + attempt.paymentReference }; }
@@ -46,7 +53,7 @@ test('PAY-02 repeated successful callback records one transaction, order, stock 
   assert.deepEqual(results.map(r => r.outcome).sort(), ['ALREADY_RECORDED', 'RECORDED']);
   assert.equal((await pool.query('SELECT "status" FROM "Invoice" WHERE "invoiceId"=$1', [f.invoice.invoiceId])).rows[0].status, 'PAID');
   assert.equal((await pool.query('SELECT "status" FROM "Order" WHERE "invoiceId"=$1', [f.invoice.invoiceId])).rows[0].status, 'PENDING');
-  assert.equal((await f.cart.get(f.session)).items.length, 0);
+  assert.equal((await f.cart.getCart(f.session)).items.length, 0);
   assert.equal((await pool.query('SELECT "stockQuantity" FROM "MediaProduct" WHERE "productId"=$1', [f.product.productId])).rows[0].stockQuantity, beforeStock - 1);
   assert.equal((await pool.query('SELECT 1 FROM "OutboxEvent" WHERE "dedupKey"=$1', ['invoice-email:' + f.invoice.invoiceId])).rowCount, 1);
 });
@@ -92,12 +99,14 @@ test('PAY-08 rejecting a PayPal-paid order queues and executes exactly one full 
   const order = (await f.sut.readStatus(f.invoice.invoiceId, f.session)).order;
   const role = (await pool.query('SELECT "roleId" FROM "Role" WHERE "roleName"=\'PRODUCT_MANAGER\'')).rows[0];
   const user = (await pool.query('INSERT INTO "UserAccount" ("roleId","email","passwordHash") VALUES ($1,$2,\'test-only\') RETURNING "userId"', [role.roleId, randomUUID() + '@example.com'])).rows[0];
-  const { OrderReview } = require('../dist/product-manager/order-review'), actor = { ...user, roleName: 'PRODUCT_MANAGER' }, reviews = new OrderReview(db);
-  await reviews.decide(actor, order.orderId, 'REJECTED', 'Unable to deliver');
-  await reviews.decide(actor, order.orderId, 'REJECTED', 'Unable to deliver');
+  const { OrderReviewService } = require('../dist/manager/order-review.service'), actor = { ...user, roleName: 'PRODUCT_MANAGER' }; let refundCalls = 0;
+  const card = { refundCapture: async (id, amount) => { refundCalls++; assert.ok(id.startsWith('C')); assert.notEqual(id, attempt.providerOrderId); assert.equal(amount.currency, 'USD'); return { state: 'SUCCESS', providerRefundId: 'R' + attempt.paymentReference }; } };
+  const reviews = new OrderReviewService(db, card);
+  await reviews.reject(actor, order.orderId, 'Unable to deliver');
+  await reviews.reject(actor, order.orderId, 'Unable to deliver');
   const event = (await pool.query('SELECT * FROM "OutboxEvent" WHERE "eventType"=\'PAYPAL_REFUND\' AND "aggregateId"=(SELECT "paymentTransactionId" FROM "PaymentTransaction" WHERE "invoiceId"=$1)', [f.invoice.invoiceId])).rows[0];
-  const { OutboxDispatcher } = require('../dist/notifications/outbox'); let refundCalls = 0;
-  const dispatcher = new OutboxDispatcher(db, {}, { card: { refundPayment: async (id, amount) => { refundCalls++; assert.ok(id.startsWith('C')); assert.notEqual(id, attempt.providerOrderId); assert.equal(amount.currency, 'USD'); return { state: 'SUCCESS', providerRefundId: 'R' + attempt.paymentReference }; } } });
+  const { OutboxDispatcher } = require('../dist/notifications/outbox');
+  const dispatcher = new OutboxDispatcher(db); dispatcher.register('PAYPAL_REFUND', e => reviews.retryRefund(Number(e.aggregateId)));
   await dispatcher.deliver(event); await dispatcher.deliver(event);
   assert.equal(refundCalls, 1);
   assert.equal((await pool.query('SELECT "status" FROM "RefundTransaction" WHERE "paymentTransactionId"=$1', [event.aggregateId])).rows[0].status, 'SUCCESS');
@@ -105,7 +114,7 @@ test('PAY-08 rejecting a PayPal-paid order queues and executes exactly one full 
 test('PAY-09 a crashed in-progress capture is reconciled by read-only lookup after its local lease', async () => {
   const f = await fixture(), attempt = await f.sut.initiate(f.session, f.invoice.invoiceId, 'PAYPAL'); let reads = 0;
   await pool.query('UPDATE "PaymentAttempt" SET "captureState"=\'IN_PROGRESS\',"captureStartedAt"=NOW()-INTERVAL \'2 minutes\' WHERE "paymentReference"=$1', [attempt.paymentReference]);
-  f.providers.card.readPayment = async (id, r) => { reads++; return { gateway: 'PAYPAL', providerOrderId: id, captureId: 'C' + r.paymentReference, providerTransactionId: 'C' + r.paymentReference, paymentReference: r.paymentReference, amount: r.amount.value, currency: 'USD', content: r.paymentReference, transactionDateTime: new Date().toISOString() }; };
+  f.providers.card.reconcileOrder = async (id, r) => { reads++; return { gateway: 'PAYPAL', providerOrderId: id, captureId: 'C' + r.paymentReference, providerTransactionId: 'C' + r.paymentReference, paymentReference: r.paymentReference, amount: r.amount.value, currency: 'USD', content: r.paymentReference, transactionDateTime: new Date().toISOString() }; };
   await f.sut.capture(f.session, f.invoice.invoiceId, attempt.providerOrderId, f.state());
   assert.equal(reads, 1); assert.equal(f.counts().captureCalls, 0); assert.equal((await f.sut.readStatus(f.invoice.invoiceId, f.session)).invoiceStatus, 'PAID');
 });

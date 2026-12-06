@@ -3,7 +3,7 @@ process.env.OUTBOX_AUTO_DELIVERY = 'false';
 const { NestFactory } = require('@nestjs/core');
 const { setTimeout: delay } = require('node:timers/promises');
 require('../apps/api/dist/main'); // Resolve project .env before building the application context.
-const { AppModule } = require('../apps/api/dist/app');
+const { AppModule } = require('../apps/api/dist/app.module');
 const { OutboxDispatcher } = require('../apps/api/dist/notifications/outbox');
 async function main() {
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] });

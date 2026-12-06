@@ -10,7 +10,7 @@
           { "type": "initial", "maximumWarning": "700kB", "maximumError": "1MB" },
           { "type": "anyComponentStyle", "maximumWarning": "8kB", "maximumError": "12kB" }
         ]
-      }, "configurations": { "development": { "optimization": false, "sourceMap": true }, "production": { "outputHashing": "all" } }, "defaultConfiguration": "production" },
+      }, "configurations": { "development": { "optimization": false, "sourceMap": true }, "production": { "outputHashing": "all", "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": true }, "fonts": false } } }, "defaultConfiguration": "production" },
       "serve": { "builder": "@angular/build:dev-server", "options": { "buildTarget": "aims:build:development" } }
     }
   } }

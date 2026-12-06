@@ -19,5 +19,7 @@ test('FX-02 usdQuote computes exact cents using the supplied quote', () => {
 // BVA at expiry: quote is no longer valid, so no provider request may be initiated.
 test('FX-03 usdQuote rejects an expired quote', () => {
   const { usdQuote } = require('../dist/payments/currency');
-  assert.throws(() => usdQuote(100000, { vndPerUsd: '25000', source: 'TEST', quotedAt: 500, expiresAt: 1000 }, 1000));
+  const { ExchangeQuoteExpiredException } = require('../dist/payments/payment.exceptions');
+  assert.throws(() => usdQuote(100000, { vndPerUsd: '25000', source: 'TEST', quotedAt: 500, expiresAt: 1000 }, 1000),
+    e => e instanceof ExchangeQuoteExpiredException && e.code === 'EXCHANGE_QUOTE_EXPIRED');
 });
