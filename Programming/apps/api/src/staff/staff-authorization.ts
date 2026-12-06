@@ -1,0 +1,27 @@
+import { Request } from 'express';
+import { Queryable } from '../infrastructure/database';
+import { AuthorizationException } from '../exceptions/aims.exceptions';
+
+export type StaffRole = 'ADMIN' | 'PRODUCT_MANAGER';
+export interface StaffUser { userId: number; roleName: string; email: string }
+export type StaffRequest = Request & { staff: StaffUser };
+
+/**
+ * Lab 11 - Coupling và Cohesion
+ *
+ * Coupling - Data. requireRole nhận người dùng đã xác thực và role yêu cầu; requireActiveRole nhận
+ * client transaction, userId và role. Trước đây ProductManager, OrderReview và Administrator mỗi
+ * lớp tự viết một bản authorize (cùng câu SQL khóa UserAccount) — nay dùng chung.
+ *
+ * Cohesion - Functional. Phân quyền theo role (Q11: mỗi tài khoản một role).
+ */
+export function requireRole(user: Pick<StaffUser, 'roleName'> | undefined, role: StaffRole) {
+  if (!user || user.roleName !== role) throw new AuthorizationException('Không có quyền thực hiện thao tác.');
+}
+
+/** Re-checks role and ACTIVE status inside the transaction and locks the actor row (serializes per actor). */
+export async function requireActiveRole(client: Queryable, userId: number, role: StaffRole) {
+  const row = (await client.query('SELECT u."userId",u."status",r."roleName" FROM "UserAccount" u JOIN "Role" r USING ("roleId") WHERE u."userId"=$1 FOR UPDATE OF u', [userId])).rows[0];
+  if (!row || row.status !== 'ACTIVE') throw new AuthorizationException('Tài khoản không còn hoạt động.');
+  requireRole(row, role);
+}

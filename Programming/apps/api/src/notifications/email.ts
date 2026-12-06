@@ -1,30 +1,31 @@
 import nodemailer from 'nodemailer';
-import { PaymentConfigurationException } from '../payments/payment.exceptions';
+import { SmtpSettings } from '../infrastructure/config';
 export interface EmailMessage { to: string; subject: string; text: string; messageId: string }
 export interface EmailSender { send(message: EmailMessage): Promise<void> }
 export const EMAIL_SENDER = Symbol('EMAIL_SENDER');
+export class EmailConfigurationException extends Error {
+  constructor() { super('SMTP chưa được cấu hình.'); this.name = 'EmailConfigurationException'; }
+}
 /**
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
- * - Common. Đọc SMTP_* và NODE_ENV từ process.env tại lần gửi.
- * - Data. OutboxDispatcher truyền to, subject, text, messageId qua EmailSender. Adapter dùng đủ các
- *   trường.
- * - External. Dùng nodemailer/SMTP. Hiện tái sử dụng PaymentConfigurationException khi thiếu cấu
- *   hình email.
+ * - Data. Nhận SmtpSettings qua constructor và EmailMessage khi gửi. Trước đây đọc process.env trực
+ *   tiếp (common) và ném PaymentConfigurationException (phụ thuộc sai sang module payments).
+ * - External. nodemailer/SMTP.
  *
- * Cohesion - Functional. Chuyển EmailMessage thành một lần gửi qua SMTP và kiểm tra phản hồi chấp
- * nhận.
+ * Cohesion - Functional. Gửi một email qua SMTP.
  */
 export class SmtpEmailSender implements EmailSender {
+  constructor(private readonly smtp: SmtpSettings, private readonly requireTLS: boolean) {}
   async send(message: EmailMessage) {
-    if (!process.env.SMTP_HOST || !process.env.SMTP_FROM) throw new PaymentConfigurationException();
+    const { host, port, secure, user, password, from } = this.smtp;
+    if (!host || !from) throw new EmailConfigurationException();
     const transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT ?? 587), secure: process.env.SMTP_SECURE === 'true',
-      ...(process.env.SMTP_USER ? { auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } } : {}),
-      requireTLS: process.env.NODE_ENV === 'production', connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000,
+      host, port, secure, ...(user ? { auth: { user, pass: password } } : {}),
+      requireTLS: this.requireTLS, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000,
     });
-    const result = await transport.sendMail({ from: process.env.SMTP_FROM, ...message });
+    const result = await transport.sendMail({ from, ...message });
     if (result.rejected?.length || !result.accepted?.length) throw new Error('EMAIL_REJECTED');
   }
 }

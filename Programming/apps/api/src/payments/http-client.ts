@@ -16,26 +16,34 @@ export interface HttpTransport { send(url: string, init: TransportRequest): Prom
 export class FetchTransport implements HttpTransport {
   async send(url: string, init: TransportRequest): Promise<TransportResponse> {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000), redirect: 'error' });
-    const body = await response.json();
+    const text = await response.text();
+    let body: any = null;
+    if (text) {
+      try { body = JSON.parse(text); }
+      catch { body = { raw: text.slice(0, 500) }; }
+    }
     return { status: response.status, body };
   }
 }
-interface ClientOptions { baseUrl: string; tokenPath: string; username: string; password: string; formToken: boolean }
+/** How a provider wants its OAuth token requested (content type and body), supplied as data by each subsystem. */
+export interface TokenRequestFormat { contentType: string; body: string }
+export const FORM_CLIENT_CREDENTIALS: TokenRequestFormat = { contentType: 'application/x-www-form-urlencoded', body: 'grant_type=client_credentials' };
+export const JSON_EMPTY_BODY: TokenRequestFormat = { contentType: 'application/json', body: '{}' };
+export interface ClientOptions { baseUrl: string; tokenPath: string; username: string; password: string; tokenFormat: TokenRequestFormat }
+export interface RequestOptions { method?: 'GET' | 'POST'; body?: unknown; headers?: Record<string, string> }
 
 /** Shared HTTP mechanism; no invoice, stock, order or refund orchestration belongs here. */
 /**
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
- * - Control. ClientOptions.formToken do adapter cung cấp chọn encoding token. method/requestId điều
- *   chỉnh request gửi HttpTransport.
+ * - Data. ClientOptions.tokenFormat là dữ liệu (content type + body) do từng subsystem cung cấp, thay
+ *   cho cờ formToken (control coupling). RequestOptions.headers do caller truyền nên header riêng của
+ *   PayPal (PayPal-Request-Id, Prefer) không còn nằm trong client dùng chung.
  * - Stamp. mapProviderError đọc details[0].issue từ body phản hồi provider và dùng HTTP status.
- * - Data. Chuyển URL và TransportRequest có method, headers, body khi cần. mapProviderError nhận
- *   status và body, rồi client ném lỗi payment tương ứng.
- * - External. Phụ thuộc token OAuth/Basic/Bearer, JSON và một số header idempotency của PayPal.
+ * - External. Phụ thuộc OAuth client_credentials (Basic → Bearer) và JSON.
  *
- * Cohesion - Functional. Thực hiện yêu cầu HTTP có token, quản lý cache và xử lý vòng lặp làm mới
- * token.
+ * Cohesion - Functional. Thực hiện yêu cầu HTTP có token, quản lý cache và làm mới token khi 401.
  */
 export class PaymentHttpClient {
   private token?: { value: string; expiresAt: number };
@@ -46,32 +54,31 @@ export class PaymentHttpClient {
     catch (error) { if (error instanceof PaymentException) throw error; throw new PaymentOutcomeUnknownException(); }
   }
   private async obtainToken(): Promise<string> {
-    const { username, password, tokenPath, formToken } = this.options;
+    const { username, password, tokenPath, tokenFormat } = this.options;
     if (!username || !password) throw new PaymentConfigurationException();
     const response = await this.send(tokenPath, {
-      method: 'POST', headers: {
-        Authorization: 'Basic ' + Buffer.from(username + ':' + password).toString('base64'),
-        'Content-Type': formToken ? 'application/x-www-form-urlencoded' : 'application/json',
-      }, body: formToken ? 'grant_type=client_credentials' : '{}',
+      method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(username + ':' + password).toString('base64'), 'Content-Type': tokenFormat.contentType },
+      body: tokenFormat.body,
     });
     if (response.status < 200 || response.status >= 300) throw mapProviderError(response.status, response.body);
     const data = response.body;
-    if (typeof data?.access_token !== 'string' || !data.access_token || data.token_type?.toLowerCase() !== 'bearer' || !Number.isFinite(data.expires_in) || data.expires_in <= 0) throw new InvalidPaymentException();
-    this.token = { value: data.access_token, expiresAt: this.now() + Math.max(0, data.expires_in - 5) * 1000 };
+    const expiresIn = Number(data?.expires_in);
+    if (typeof data?.access_token !== 'string' || !data.access_token || data.token_type?.toLowerCase() !== 'bearer' || !Number.isFinite(expiresIn) || expiresIn <= 0) throw new InvalidPaymentException();
+    this.token = { value: data.access_token, expiresAt: this.now() + Math.max(0, expiresIn - 5) * 1000 };
     return this.token.value;
   }
-  private async accessToken() {
-    if (this.token && this.now() < this.token.expiresAt) return this.token.value;
+  /** Design op obtainAccessToken / getAccessToken: cached until shortly before expiry, single flight. */
+  obtainAccessToken() {
+    if (this.token && this.now() < this.token.expiresAt) return Promise.resolve(this.token.value);
     this.obtaining ??= this.obtainToken().finally(() => { this.obtaining = undefined; });
     return this.obtaining;
   }
-  async request(path: string, body?: unknown, requestId?: string, method = 'POST'): Promise<any> {
+  async request(path: string, options: RequestOptions = {}): Promise<any> {
+    const { method = 'POST', body, headers = {} } = options;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const token = await this.accessToken();
-      const response = await this.send(path, { method, headers: {
-        Authorization: 'Bearer ' + token, 'Content-Type': 'application/json',
-        ...(requestId ? { 'PayPal-Request-Id': requestId, Prefer: 'return=representation' } : {}),
-      }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      const token = await this.obtainAccessToken();
+      const response = await this.send(path, { method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...headers },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
       if (response.status === 401 && attempt === 0) { this.token = undefined; continue; }
       if (response.status < 200 || response.status >= 300) throw mapProviderError(response.status, response.body);
       return response.body;

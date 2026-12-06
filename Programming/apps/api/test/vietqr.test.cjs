@@ -56,3 +56,28 @@ test('VQR-13 VietQRPaymentService.generateQRCode maps invalid credentials', asyn
   const { sut } = fixture([{ status: 401, body: { message: 'must not leak test-secret' } }]);
   await assert.rejects(() => sut.generateQRCode(request()), e => e.code === 'PAYMENT_AUTH' && !e.message.includes('test-secret'));
 });
+// PAY-07: VietQR orderId allows uppercase letters and digits only (lowercase rejected before HTTP).
+test('VQR-14 VietQRPaymentService.generateQRCode rejects lowercase paymentReference with InvalidPaymentRequestException', async () => {
+  const { InvalidPaymentRequestException } = require('../dist/payments/payment.exceptions');
+  const { sut, calls } = fixture([]);
+  await assert.rejects(() => sut.generateQRCode({ ...request(), paymentReference: 'aims123' }),
+    e => e instanceof InvalidPaymentRequestException && e.code === 'INVALID_PAYMENT');
+  assert.equal(calls.length, 0);
+});
+// Decision table: response correlation mismatch throws InvalidProviderResponseException.
+test('VQR-15 VietQRPaymentService.generateQRCode throws InvalidProviderResponseException on mismatch', async () => {
+  const { InvalidProviderResponseException } = require('../dist/payments/payment.exceptions');
+  const { sut } = fixture([token(), { status: 200, body: { ...qr(), orderId: 'OTHER' } }]);
+  await assert.rejects(() => sut.generateQRCode(request()),
+    e => e instanceof InvalidProviderResponseException && e.code === 'INVALID_PAYMENT');
+});
+// Real sandbox compatibility: PaymentHttpClient accepts string expires_in ("300") from token_generate.
+test('VQR-16 VietQRPaymentService.generateQRCode accepts string expires_in in token response', async () => {
+  const { sut } = fixture([
+    { status: 200, body: { access_token: 'test-token', token_type: 'Bearer', expires_in: '300' } },
+    { status: 200, body: qr() },
+  ]);
+  const result = await sut.generateQRCode(request());
+  assert.equal(result.state, 'PENDING');
+  assert.equal(result.qrReference, 'qr-ref');
+});

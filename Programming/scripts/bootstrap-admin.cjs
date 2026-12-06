@@ -5,7 +5,7 @@ require('dotenv').config({ path: resolve(__dirname, '../.env'), quiet: true });
 async function main() {
   const email = process.env.AIMS_ADMIN_EMAIL, password = process.env.AIMS_ADMIN_PASSWORD;
   if (!email || !isEmail(email) || !password) throw new Error('Set AIMS_ADMIN_EMAIL and AIMS_ADMIN_PASSWORD explicitly; credentials are never logged.');
-  const { Database } = require('../apps/api/dist/database'), { Passwords } = require('../apps/api/dist/staff/passwords');
+  const { Database } = require('../apps/api/dist/infrastructure/database'), { Passwords } = require('../apps/api/dist/staff/passwords');
   const db = new Database();
   try {
     const hash = await new Passwords().hash(password);

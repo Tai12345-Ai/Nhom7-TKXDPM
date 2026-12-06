@@ -1,13 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 /*
- * Testing strategy (black-box: EP + BVA + Use Case) - calculateTotals / money
+ * Testing strategy (black-box: EP + BVA + Use Case) - calculateInvoiceTotals (delivery fee activity) / money
  * lines: empty | negative, fractional or unsafe price | zero/NaN weight | zero quantity | overflowing aggregates | valid.
  * province: metropolitan (Ha Noi, Ho Chi Minh) | other.  weight BVA: 3 / 3.01 / 3.5 kg (metro), 1.5 / 1.51 kg (other).
  * subtotal BVA: 200000 (no support) | 200001 (support capped at 25000).  stored money: digits | malformed text.
  * Rounding/ceil rules are inherited assumptions, so those tests are characterization.
  */
-const { calculateTotals, money } = require('../dist/money');
+const { calculateInvoiceTotals: calculateTotals } = require('../dist/customer/delivery-fee');
+const { money } = require('../dist/entities/money');
 const line = (price, weight = 1, quantity = 1) => ({ unitPriceExVAT: price, weight, quantity });
 // Characterization; UC08 valid invoice example, VAT on items only and metropolitan promotion.
 test('MONEY-01 review example: 205,000 + VAT, Hanoi shipping support = 225,500 VND', () => {
@@ -34,7 +35,7 @@ test('MONEY-04 reject invalid and unsafe financial inputs', () => {
   assert.equal(money('225500'),225500);
 });
 // Numerical EP: finite individual weights can overflow when aggregated; never return Infinity/JSON null totals.
-test('MONEY-OVERFLOW calculateTotals rejects unsafe aggregated weight and fees', () => {
+test('MONEY-OVERFLOW calculateInvoiceTotals rejects unsafe aggregated weight and fees', () => {
   assert.throws(() => calculateTotals([line(0, Number.MAX_VALUE, 2)], 'Hà Nội'));
   assert.throws(() => calculateTotals([line(0, 1, Number.MAX_SAFE_INTEGER + 1)], 'Hà Nội'));
 });

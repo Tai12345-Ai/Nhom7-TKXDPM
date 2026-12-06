@@ -1,8 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BadRequestException, ForbiddenException, UnauthorizedException } = require('@nestjs/common');
+const { InvalidInputException, AuthorizationException, AuthenticationException } = require('../dist/exceptions/aims.exceptions');
 /*
- * Testing strategy (black-box: EP + Decision Table) - Passwords, StaffAuth.login, requireRole
+ * Testing strategy (black-box: EP + Decision Table) - Passwords, AuthenticationController.authenticate, requireRole
  * password: valid (>=12 chars) | empty.  stored hash: valid | malformed (fails closed).
  * account status: ACTIVE | BLOCKED (login refused, nothing written).  role: ADMIN | PRODUCT_MANAGER (escalation refused).
  */
@@ -20,17 +20,17 @@ test('AUTH-02 Passwords.verify rejects malformed stored hash', async () => {
 });
 // UC23: EP missing/blank new password; policy length is an explicit implementation assumption.
 test('AUTH-03 Passwords.hash rejects an empty password', async () => {
-  const { Passwords } = require('../dist/staff/passwords'); await assert.rejects(() => new Passwords().hash(''), e => e instanceof BadRequestException);
+  const { Passwords } = require('../dist/staff/passwords'); await assert.rejects(() => new Passwords().hash(''), e => e instanceof InvalidInputException);
 });
 // UC22: blocked account cannot authenticate even with correct credentials; fresh mock per method.
-test('AUTH-04 StaffAuth.login rejects blocked staff without issuing a session', async () => {
-  const { StaffAuth } = require('../dist/staff/auth'); let writes = 0;
+test('AUTH-04 AuthenticationController.authenticate rejects blocked staff without issuing a session', async () => {
+  const { AuthenticationController } = require('../dist/staff/authentication.controller'); let writes = 0;
   const db = { transaction: work => work({ query: async sql => { if (!sql.startsWith('SELECT')) writes++; return { rows: [{ userId: 1, status: 'BLOCKED', passwordHash: 'hash', roleName: 'ADMIN', loginFailures: 0 }] }; } }) };
-  await assert.rejects(() => new StaffAuth(db, { verify: async () => true }).login('test@example.com', 'password'), e => e instanceof UnauthorizedException);
+  await assert.rejects(() => new AuthenticationController(db, { verify: async () => true }).authenticate('test@example.com', 'password'), e => e instanceof AuthenticationException);
   assert.equal(writes, 0);
 });
 // UC19/20: only the Administrator role may use account-management operations.
 test('AUTH-05 StaffGuard.requireRole rejects role escalation', () => {
-  const { requireRole } = require('../dist/staff/auth');
-  assert.throws(() => requireRole({ roleName: 'PRODUCT_MANAGER' }, 'ADMIN'), e => e instanceof ForbiddenException);
+  const { requireRole } = require('../dist/staff/staff-authorization');
+  assert.throws(() => requireRole({ roleName: 'PRODUCT_MANAGER' }, 'ADMIN'), e => e instanceof AuthorizationException);
 });

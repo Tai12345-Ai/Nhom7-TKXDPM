@@ -1,33 +1,33 @@
 import { InvalidPaymentException } from '../payment.exceptions';
-import { VerifiedPayment } from '../payment.types';
-export interface ExpectedQRPayment { gateway: string; paymentReference: string; amountVnd: number; bankAccount: string; content: string }
-export interface PaymentEvidencePort {
-  findPending(reference: string): Promise<ExpectedQRPayment | null>;
-  recordSuccessIfNew(payment: VerifiedPayment): Promise<{ outcome: 'RECORDED' | 'ALREADY_RECORDED' | 'REJECTED'; receipt: string }>;
-  recordRejected?(payload: unknown, reason: string): Promise<void>;
+import { IPaymentRecordPort, PendingPayment } from '../payment.types';
+
+/** VietQR transaction-sync body; field names are the official lower-case JSON names. */
+export interface VietQRCallbackPayload {
+  bankaccount: string; content: string; transactionid: string; referencenumber: string; orderId: string;
+  amount: number; transactiontime: number; transType: string;
 }
+export interface CallbackAck { error: false; errorReason: null; toastMessage: string; object: { reftransactionid: string } }
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
- * - Stamp. AIMSPaymentService.findPending trả PaymentAttempt rộng hơn hợp đồng ExpectedQRPayment.
- *   Callback kiểm tra gateway, reference, amount, bank account, content.
- * - Data. Qua PaymentEvidencePort, findPending nhận reference và recordSuccessIfNew nhận bằng chứng
- *   đã chuẩn hóa. InvalidPaymentException báo payload lệch hoặc bị từ chối.
- * - External. transactionSync nhận JSON tên trường và kiểu thời gian theo VietQR. Định dạng
- *   callback dừng tại adapter.
+ * - Data. process nhận payload VietQR; matchPayment nhận payload và PendingPayment cần đối chiếu.
+ * - DI. Chỉ phụ thuộc ba operation của IPaymentRecordPort (findPending, recordSuccessIfNew,
+ *   recordRejected). Đã bỏ interface trùng PaymentEvidencePort/ExpectedQRPayment.
+ * - External. Tên trường JSON và kiểu thời gian theo VietQR; định dạng này dừng tại subsystem.
  *
- * Cohesion - Sequential. Lấy kỳ vọng theo mã tham chiếu, đối chiếu giao dịch, chuyển sang
- * VerifiedPayment và dùng receipt để tạo phản hồi.
+ * Cohesion - Sequential. Kiểm tra định dạng → lấy attempt đang chờ → đối chiếu (matchPayment) →
+ * chuyển thành VerifiedPayment → ghi idempotent → tạo CallbackAck.
  */
 export class VietQRCallbackService {
-  constructor(private readonly records: PaymentEvidencePort) {}
-  async transactionSync(payload: any) {
-    const fields = ['bankaccount', 'content', 'transactionid', 'referencenumber', 'orderId'];
-    if (!payload || fields.some(k => typeof payload[k] !== 'string' || !payload[k].trim() || payload[k].length > (k === 'content' ? 255 : 100)) || !Number.isSafeInteger(payload.amount) || payload.amount <= 0 || !Number.isSafeInteger(payload.transactiontime) || !Number.isFinite(new Date(payload.transactiontime).getTime())) throw new InvalidPaymentException();
-    const expected = await this.records.findPending(payload.orderId);
-    if (!expected || expected.gateway !== 'VIETQR' || payload.orderId !== expected.paymentReference || payload.amount !== expected.amountVnd || payload.bankaccount !== expected.bankAccount || payload.content !== expected.content || payload.transType !== 'C') {
-      await this.records.recordRejected?.(payload, 'CALLBACK_MISMATCH');
+  constructor(private readonly records: Pick<IPaymentRecordPort, 'findPending' | 'recordSuccessIfNew' | 'recordRejected'>) {}
+
+  async process(payload: any): Promise<CallbackAck> {
+    if (!this.wellFormed(payload)) throw new InvalidPaymentException();
+    const pending = await this.records.findPending(payload.orderId);
+    if (!pending || !this.matchPayment(payload, pending)) {
+      await this.records.recordRejected(payload, 'CALLBACK_MISMATCH');
       throw new InvalidPaymentException();
     }
     const result = await this.records.recordSuccessIfNew({
@@ -37,5 +37,17 @@ export class VietQRCallbackService {
     });
     if (result.outcome === 'REJECTED') throw new InvalidPaymentException();
     return { error: false, errorReason: null, toastMessage: 'Transaction processed', object: { reftransactionid: result.receipt } };
+  }
+
+  private wellFormed(payload: any): payload is VietQRCallbackPayload {
+    const fields = ['bankaccount', 'content', 'transactionid', 'referencenumber', 'orderId'];
+    return Boolean(payload) && !fields.some(k => typeof payload[k] !== 'string' || !payload[k].trim() || payload[k].length > (k === 'content' ? 255 : 100))
+      && Number.isSafeInteger(payload.amount) && payload.amount > 0 && Number.isSafeInteger(payload.transactiontime) && Number.isFinite(new Date(payload.transactiontime).getTime());
+  }
+
+  /** Every financial field must match the pending attempt; no partial acceptance. */
+  matchPayment(payload: VietQRCallbackPayload, pending: PendingPayment): boolean {
+    return pending.gateway === 'VIETQR' && payload.orderId === pending.paymentReference && payload.amount === pending.amountVnd
+      && payload.bankaccount === pending.bankAccount && payload.content === pending.content && payload.transType === 'C';
   }
 }

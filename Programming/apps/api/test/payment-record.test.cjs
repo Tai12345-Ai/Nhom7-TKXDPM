@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 /*
- * Testing strategy (black-box: EP + Decision Table) - VietQRInboundAuth, VietQRCallbackService.transactionSync
+ * Testing strategy (black-box: EP + Decision Table) - VietQRInboundAuth, VietQRCallbackService.process
  * Basic credentials: correct | wrong.  Bearer: issued by AIMS | foreign token.
  * Callback decision table: amount, bank account, transType, content, orderId each matching | one field mismatching
  *   (every mismatch rejects with INVALID_PAYMENT and never records success) | exact duplicate (stable receipt).
@@ -28,16 +28,16 @@ for (const [id, patch] of [['04', { amount: 1 }], ['05', { bankaccount: 'other' 
   test(`CALL-${id} VietQRCallbackService rejects mismatching callback ${JSON.stringify(patch)}`, async () => {
     const { VietQRCallbackService } = require('../dist/payments/vietqr/callback.service');
     let accepted = false;
-    const record = { findPending: async () => ({ gateway: 'VIETQR', paymentReference: 'AIMS1', amountVnd: 100, bankAccount: '123', content: 'canonical' }), recordSuccessIfNew: async () => { accepted = true; } };
+    const record = { findPending: async () => ({ gateway: 'VIETQR', paymentReference: 'AIMS1', amountVnd: 100, bankAccount: '123', content: 'canonical' }), recordSuccessIfNew: async () => { accepted = true; }, recordRejected: async () => {} };
     const sut = new VietQRCallbackService(record);
     const body = { orderId: 'AIMS1', amount: 100, bankaccount: '123', transType: 'C', content: 'canonical', transactionid: 'TX1', referencenumber: 'REF1', transactiontime: 1794820000000, ...patch };
-    await assert.rejects(() => sut.transactionSync(body), e => e.code === 'INVALID_PAYMENT'); assert.equal(accepted, false);
+    await assert.rejects(() => sut.process(body), e => e.code === 'INVALID_PAYMENT'); assert.equal(accepted, false);
   });
 }
 // UC09: exact duplicate returns the stable original receipt, with no second finalization in this unit.
 test('CALL-09 VietQRCallbackService returns the persisted duplicate receipt', async () => {
   const { VietQRCallbackService } = require('../dist/payments/vietqr/callback.service');
-  const record = { findPending: async () => ({ gateway: 'VIETQR', paymentReference: 'AIMS1', amountVnd: 100, bankAccount: '123', content: 'canonical' }), recordSuccessIfNew: async () => ({ outcome: 'ALREADY_RECORDED', receipt: 'TX1' }) };
-  const result = await new VietQRCallbackService(record).transactionSync({ orderId: 'AIMS1', amount: 100, bankaccount: '123', transType: 'C', content: 'canonical', transactionid: 'TX1', referencenumber: 'REF1', transactiontime: 1794820000000 });
+  const record = { findPending: async () => ({ gateway: 'VIETQR', paymentReference: 'AIMS1', amountVnd: 100, bankAccount: '123', content: 'canonical' }), recordSuccessIfNew: async () => ({ outcome: 'ALREADY_RECORDED', receipt: 'TX1' }), recordRejected: async () => {} };
+  const result = await new VietQRCallbackService(record).process({ orderId: 'AIMS1', amount: 100, bankaccount: '123', transType: 'C', content: 'canonical', transactionid: 'TX1', referencenumber: 'REF1', transactiontime: 1794820000000 });
   assert.deepEqual(result.object, { reftransactionid: 'TX1' }); assert.equal(result.error, false);
 });

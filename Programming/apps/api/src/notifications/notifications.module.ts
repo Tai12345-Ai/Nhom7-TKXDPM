@@ -1,23 +1,44 @@
-import { Injectable, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PaymentsModule } from '../payments/payments.module';
+import { Inject, Injectable, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { APP_CONFIG, AppConfig } from '../infrastructure/config';
 import { EMAIL_SENDER, SmtpEmailSender } from './email';
+import { NOTIFICATION_SERVICE, NotificationService, SecurityAction } from './notification.service';
 import { OutboxDispatcher } from './outbox';
+import { OutboxEvent } from './outbox-events';
+
+const messageId = (event: OutboxEvent) => `<aims-event-${event.eventId}@aims.local>`;
+
+/** Maps email-related outbox events to INotificationService operations. Lab 11 - Cohesion Functional. */
+export function registerNotificationHandlers(outbox: OutboxDispatcher, notifications: NotificationService) {
+  outbox.register('INVOICE_EMAIL', e => notifications.sendOrderConfirmation(Number(e.aggregateId), messageId(e)));
+  outbox.register('ORDER_DECISION', e => notifications.sendOrderDecision(Number(e.aggregateId), messageId(e)));
+  outbox.register('REFUND_COMPLETED', e => notifications.sendRefundCompleted(Number(e.payload?.paymentTransactionId ?? e.aggregateId), messageId(e)));
+  outbox.register('REFUND_FAILED_ALERT', e => notifications.sendRefundFailureAlert(
+    e.payload?.orderId ?? null,
+    Number(e.payload?.paymentTransactionId ?? e.aggregateId),
+    String(e.payload?.status ?? 'FAILED'),
+    e.payload?.reviewerUserId ?? null,
+    messageId(e),
+  ));
+  outbox.register('ACCOUNT_EMAIL_CHANGED', e => notifications.sendSecurityNotice('ACCOUNT_EMAIL_CHANGED', { recipients: e.payload.emails, oldEmail: e.payload.oldEmail, newEmail: e.payload.newEmail }, messageId(e)));
+  for (const action of ['PASSWORD_RESET', 'PASSWORD_CHANGED'] as SecurityAction[]) {
+    outbox.register(action, e => notifications.sendSecurityNotice(action, { recipients: [e.payload.email], resetUrl: e.payload.resetUrl }, messageId(e)));
+  }
+}
+
 /**
  * Lab 11 - Coupling và Cohesion
  *
- * Coupling
- * - Common. Đọc OUTBOX_AUTO_DELIVERY từ process.env.
- * - Data. Gọi OutboxDispatcher.runOnce qua phương thức xuất bản.
- * - External. Dựa vào lifecycle NestJS và timer Node.js.
+ * Coupling - Data. Chỉ dùng OutboxDispatcher.runOnce và cờ outboxAutoDelivery từ AppConfig.
  *
- * Cohesion - Temporal. Bắt đầu timer khi module init và giải phóng timer khi destroy.
+ * Cohesion - Temporal. Bật/tắt chu kỳ gửi theo vòng đời module (Lab 11 §2.2.3: chấp nhận được).
  */
 @Injectable()
 class OutboxWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>; private running = false;
-  constructor(private readonly dispatcher: OutboxDispatcher) {}
+  constructor(private readonly dispatcher: OutboxDispatcher, private readonly notifications: NotificationService, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
   onModuleInit() {
-    if (process.env.OUTBOX_AUTO_DELIVERY !== 'true') return;
+    registerNotificationHandlers(this.dispatcher, this.notifications);
+    if (!this.config.outboxAutoDelivery) return;
     this.timer = setInterval(() => {
       if (this.running) return; this.running = true;
       void this.dispatcher.runOnce().catch(() => { /* jobs stay durable for retry */ }).finally(() => { this.running = false; });
@@ -25,14 +46,15 @@ class OutboxWorker implements OnModuleInit, OnModuleDestroy {
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 }
+
 /**
- * Lab 11 - Coupling và Cohesion
- *
- * Coupling
- * - DI / phụ thuộc kiểu. Import PaymentsModule. Bind EMAIL_SENDER với SmtpEmailSender, cung cấp
- *   OutboxDispatcher và OutboxWorker.
- *
- * Cohesion - Temporal. Nạp dispatcher, worker và email adapter cùng lúc khi khởi tạo module.
+ * Lab 11 - Coupling - DI. Không còn import PaymentsModule: thông báo không phụ thuộc thanh toán.
+ * Cohesion - Functional (mức package). Gửi thông báo qua outbox bền vững.
  */
-@Module({ imports: [PaymentsModule], providers: [OutboxDispatcher, OutboxWorker, { provide: EMAIL_SENDER, useClass: SmtpEmailSender }], exports: [OutboxDispatcher] })
+@Module({
+  providers: [OutboxDispatcher, OutboxWorker, NotificationService,
+    { provide: NOTIFICATION_SERVICE, useExisting: NotificationService },
+    { provide: EMAIL_SENDER, inject: [APP_CONFIG], useFactory: (config: AppConfig) => new SmtpEmailSender(config.smtp, config.production) }],
+  exports: [OutboxDispatcher, NOTIFICATION_SERVICE],
+})
 export class NotificationsModule {}

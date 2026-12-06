@@ -6,7 +6,7 @@ const same = (a: string, b: string) => timingSafeEqual(createHash('sha256').upda
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
- * - Data. VietQRCallbackController gửi giá trị header. InboundAuthConfig cung cấp username,
+ * - Data. VietQRCallbackApi gửi giá trị header. InboundAuthConfig cung cấp username,
  *   password, signingKey. Hai lỗi payment phân biệt thiếu cấu hình và xác thực không đạt.
  * - External. Phụ thuộc Basic/Bearer và API crypto của Node.js.
  *

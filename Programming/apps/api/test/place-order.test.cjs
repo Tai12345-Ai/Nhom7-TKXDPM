@@ -1,47 +1,59 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BadRequestException } = require('@nestjs/common');
+const { InvalidDeliveryInfoException } = require('../dist/exceptions/aims.exceptions');
 /*
- * Testing strategy (black-box: EP + Decision Table + Use Case) - Checkout.quote / Checkout.pay / OrderFinalizer.finalizePayment
+ * Testing strategy (black-box: EP + Decision Table + Use Case) - PlaceOrderController.calculateDeliveryFee / finalizePaidOrder, PayOrderController
  * cart: empty | has unavailable line | valid.   province: metropolitan | other (fee changes 22500 -> 40000).
  * email: valid | blank (rejected before the cart is read).   gateway: default VIETQR | PAYPAL; payment failure keeps the cart.
  * finalization of a verified payment: order created, stock decremented, reservation consumed, email queued.
  */
-const { Checkout } = require('../dist/checkout');
+const { PlaceOrderController } = require('../dist/customer/place-order.controller');
+const cartOf = readLines => ({ readLines, checkStock: lines => lines.every(l => l.available) });
 const delivery = () => ({ receiverName: 'Nguyễn An', phoneNumber: '0901234567', province: 'Hà Nội', address: '1 Đại Cồ Việt', email: 'an@example.com' });
 const line = () => ({ productId: 1, title: 'Test Book', currentPrice: 100000, quantity: 1, weight: 1, available: true });
 // UC08 A01: empty cart is rejected; characterization, DB/cart are isolated doubles.
-test('ORD-01 Checkout.quote rejects an empty cart', async () => {
-  const sut = new Checkout({ pool: {} }, { lines: async () => [] });
-  await assert.rejects(() => sut.quote('session', delivery()), /trống/);
+test('ORD-01 PlaceOrderController.calculateDeliveryFee rejects an empty cart', async () => {
+  const sut = new PlaceOrderController({}, cartOf(async () => []));
+  await assert.rejects(() => sut.calculateDeliveryFee('session', delivery()), /trống/);
 });
 // UC08 A01: stock conflict; no payment dependency is called.
-test('ORD-02 Checkout.quote rejects insufficient stock', async () => {
-  const sut = new Checkout({ pool: {} }, { lines: async () => [{ ...line(), available: false }] });
-  await assert.rejects(() => sut.quote('session', delivery()), /Tồn kho/);
+test('ORD-02 PlaceOrderController.calculateDeliveryFee rejects insufficient stock', async () => {
+  const sut = new PlaceOrderController({}, cartOf(async () => [{ ...line(), available: false }]));
+  await assert.rejects(() => sut.calculateDeliveryFee('session', delivery()), /Tồn kho/);
 });
 // OTH-10/11/14: changing only location must recalculate delivery fee from 22,500 to 40,000.
-test('ORD-03 Checkout.quote recalculates delivery fee for another province', async () => {
-  const sut = new Checkout({ pool: {} }, { lines: async () => [line()] });
-  assert.equal((await sut.quote('session', delivery())).deliveryFee, 22500);
-  assert.equal((await sut.quote('session', { ...delivery(), province: 'Đà Nẵng' })).deliveryFee, 40000);
+test('ORD-03 PlaceOrderController.calculateDeliveryFee recalculates delivery fee for another province', async () => {
+  const sut = new PlaceOrderController({}, cartOf(async () => [line()]));
+  assert.equal((await sut.calculateDeliveryFee('session', delivery())).deliveryFee, 22500);
+  assert.equal((await sut.calculateDeliveryFee('session', { ...delivery(), province: 'Đà Nẵng' })).deliveryFee, 40000);
 });
-// UC08 Step 9: default VietQR; mock the payment application, not a provider/network.
-test('ORD-04 Checkout.pay delegates invoice payment with VietQR default', async () => {
+// UC08 Step 9 -> UC09: paying by QR delegates to IPaymentQRCode with the attempt's reference and VND amount.
+// Payment is no longer started by PlaceOrderController (removed control coupling pay(gateway)); records/provider are doubles.
+const attemptRow = () => ({ attemptId: 7, invoiceId: 1, paymentReference: 'AIMS1', gateway: 'VIETQR', state: 'INITIATING', amountVnd: '225500', providerAmount: '225500', currency: 'VND' });
+const settings = () => ({ qrEnabled: true, cardEnabled: true, bankAccount: '123', merchantId: 'M1', sandboxCallbackEnabled: false });
+test('ORD-04 PayOrderController.generateQRCode delegates invoice payment to IPaymentQRCode', async () => {
+  const { PayOrderController } = require('../dist/payments/pay-order.controller');
   const calls = [];
-  const payments = { initiate: async (...args) => { calls.push(args); return { state: 'PENDING', paymentReference: 'AIMS1' }; } };
-  const sut = new Checkout({}, {}, payments);
-  assert.equal((await sut.pay('session', 1)).state, 'PENDING'); assert.deepEqual(calls, [['session', 1, 'VIETQR']]);
+  const records = { registerPending: async r => { calls.push(['register', r.gateway, r.currency]); return { attempt: attemptRow(), isNew: true }; },
+    markPending: async (s, i, a, qr) => ({ ...attemptRow(), state: 'PENDING', qrCode: qr.qrCode }) };
+  const qr = { generateQRCode: async r => { calls.push(['qr', r.paymentReference, r.amountVnd]); return { state: 'PENDING', qrCode: 'qr-data', qrReference: 'ref', bankAccount: '123', content: 'AIMS1', amountVnd: r.amountVnd, paymentReference: r.paymentReference }; } };
+  const sut = new PayOrderController(records, qr, {}, {}, settings());
+  assert.equal((await sut.generateQRCode('session', 1)).state, 'PENDING');
+  assert.deepEqual(calls, [['register', 'VIETQR', 'VND'], ['qr', 'AIMS1', 225500]]);
 });
-// UC08 A05: provider/application failure must not clear cart or record a paid order in the calling unit.
-test('ORD-05 Checkout.pay preserves cart on failed payment', async () => {
-  const cart = { marker: [line()] };
-  const sut = new Checkout({}, cart, { initiate: async () => { throw new Error('payment failed'); } });
-  await assert.rejects(() => sut.pay('session', 1, 'PAYPAL'), /payment failed/); assert.equal(cart.marker.length, 1);
+// UC08 A05: provider failure is recorded on the attempt and surfaced; the cart is not touched by the payment unit.
+test('ORD-05 PayOrderController preserves cart on failed payment', async () => {
+  const { PayOrderController } = require('../dist/payments/pay-order.controller');
+  const cart = { marker: [line()] }; const failed = [];
+  const records = { registerPending: async () => ({ attempt: { ...attemptRow(), gateway: 'PAYPAL', providerAmount: '9.02', currency: 'USD' }, isNew: true }),
+    markFailed: async (s, i, attemptId, error) => { failed.push([attemptId, error.message]); } };
+  const card = { createOrder: async () => { throw new Error('payment failed'); } };
+  const sut = new PayOrderController(records, {}, card, {}, { ...settings(), quote: { vndPerUsd: '25000', source: 'SYNTHETIC_TEST_FIXTURE', quotedAt: Date.now() - 1000, expiresAt: Date.now() + 60000 } });
+  await assert.rejects(() => sut.startPayPalPayment('session', 1), e => e.code === 'PAYMENT_UNKNOWN');
+  assert.deepEqual(failed, [[7, 'payment failed']]); assert.equal(cart.marker.length, 1);
 });
 // UC08 success: atomic finalization persists Pending Processing order, decrements stock and queues email.
-test('ORD-06 OrderFinalizer.finalizePayment creates paid-order side effects', async () => {
-  const { OrderFinalizer } = require('../dist/orders/order-finalizer');
+test('ORD-06 PlaceOrderController.finalizePaidOrder creates paid-order side effects', async () => {
   const calls = [];
   const client = { query: async (sql, params) => {
     calls.push({ sql, params });
@@ -50,15 +62,27 @@ test('ORD-06 OrderFinalizer.finalizePayment creates paid-order side effects', as
     if (sql.includes('INSERT INTO "Order"')) return { rows: [{ orderId: 10 }], rowCount: 1 };
     return { rows: [], rowCount: 1 };
   } };
-  const result = await new OrderFinalizer().finalizePayment(client, { invoiceId: 1, attemptId: 2, sessionId: 'session' });
+  const result = await new PlaceOrderController({}, {}).finalizePaidOrder(client, { invoiceId: 1, attemptId: 2, sessionId: 'session' });
   assert.equal(result.orderId, 10);
   assert.ok(calls.some(c => c.sql.includes('UPDATE "Invoice"') && c.sql.includes('PAID')));
-  assert.ok(calls.some(c => c.sql.includes('INVOICE_EMAIL')));
+  assert.ok(calls.some(c => c.sql.includes('"OutboxEvent"') && c.params.includes('INVOICE_EMAIL')));
   assert.ok(calls.some(c => c.sql.includes('"StockReservation"') && c.sql.includes('CONSUMED')));
 });
 // UC08: service must enforce mandatory email even for direct calls (not only through HTTP pipes).
-test('ORD-07 Checkout.quote rejects missing customer email before reading cart', async () => {
+test('ORD-07 PlaceOrderController.calculateDeliveryFee rejects missing customer email before reading cart', async () => {
   let read = false;
-  const sut = new Checkout({ pool: {} }, { lines: async () => { read = true; return [line()]; } });
-  await assert.rejects(() => sut.quote('session', { ...delivery(), email: '' }), e => e instanceof BadRequestException); assert.equal(read, false);
+  const sut = new PlaceOrderController({}, cartOf(async () => { read = true; return [line()]; }));
+  await assert.rejects(() => sut.calculateDeliveryFee('session', { ...delivery(), email: '' }), e => e instanceof InvalidDeliveryInfoException); assert.equal(read, false);
+});
+// PAY-07: VietQR transfer content prefixes AIMS to the uppercase paymentReference (<= 17 chars).
+test('ORD-08 PayOrderController.generateQRCode prefixes AIMS to VietQR content', async () => {
+  const { PayOrderController } = require('../dist/payments/pay-order.controller');
+  let sentContent;
+  const records = { registerPending: async () => ({ attempt: attemptRow(), isNew: true }),
+    markPending: async (s, i, a, qr) => ({ ...attemptRow(), state: 'PENDING', qrCode: qr.qrCode, content: qr.content }) };
+  const qr = { generateQRCode: async r => { sentContent = r.content; return { state: 'PENDING', qrCode: 'qr-data', qrReference: 'ref', bankAccount: '123', content: r.content, amountVnd: r.amountVnd, paymentReference: r.paymentReference }; } };
+  const sut = new PayOrderController(records, qr, {}, {}, settings());
+  const result = await sut.generateQRCode('session', 1);
+  assert.equal(sentContent, 'AIMSAIMS1');
+  assert.equal(result.content, 'AIMSAIMS1');
 });
