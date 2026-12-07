@@ -39,8 +39,8 @@ import { CartStore } from './data/cart.store';
         </a>
         <form class="topbar__search" role="search" (ngSubmit)="search()">
           <aims-icon name="search" [size]="20" />
-          <input type="search" name="q" [ngModel]="keyword()" (ngModelChange)="keyword.set($event)"
-                 placeholder="Tìm sách, album, phim, tờ báo…" aria-label="Tìm sản phẩm theo tên hoặc loại">
+          <input type="search" name="q" autocomplete="off" [ngModel]="keyword()" (ngModelChange)="keyword.set($event)"
+                 placeholder="Tìm sách, CD, DVD, báo…" aria-label="Tìm sản phẩm theo tên hoặc loại">
           <button type="submit" class="btn btn--primary">Tìm</button>
         </form>
         <a routerLink="/cart" class="cart-link" aria-label="Giỏ hàng">
@@ -50,15 +50,17 @@ import { CartStore } from './data/cart.store';
         </a>
       </div>
     </header>
-    <nav class="catnav" aria-label="Danh mục sản phẩm">
-      <div class="catnav__inner">
-        <a routerLink="/" [class.is-active]="onHome() && !category()" [attr.aria-current]="onHome() && !category() ? 'page' : null">Tất cả sản phẩm</a>
-        @for (c of categories; track c) {
-          <a routerLink="/" [queryParams]="{ category: c }" [class.is-active]="category() === c"
-             [attr.aria-current]="category() === c ? 'page' : null">{{ labels[c] }}</a>
-        }
-      </div>
-    </nav>
+    @if (!inCheckout()) {
+      <nav class="catnav" aria-label="Danh mục sản phẩm">
+        <div class="catnav__inner">
+          <a routerLink="/" [class.is-active]="onHome() && !category()" [attr.aria-current]="onHome() && !category() ? 'page' : null">Tất cả sản phẩm</a>
+          @for (c of categories; track c) {
+            <a routerLink="/" [queryParams]="{ category: c }" [class.is-active]="category() === c"
+               [attr.aria-current]="category() === c ? 'page' : null">{{ labels[c] }}</a>
+          }
+        </div>
+      </nav>
+    }
     <main id="main" class="page"><router-outlet /></main>
     <footer class="footer">
       <div class="footer__inner">
@@ -97,14 +99,17 @@ export class CustomerLayout {
   protected readonly keyword = signal('');
   protected readonly category = signal<MediaCategory | ''>('');
   protected readonly onHome = signal(true);
+  protected readonly inCheckout = signal(false);
 
   constructor() {
     void this.cart.refresh().catch(error => this.notices.error(errorMessage(error)));
     // Giữ ô tìm kiếm và thanh danh mục đồng bộ với URL (Back/Forward, "Xóa bộ lọc").
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
       const tree = this.router.parseUrl(this.router.url);
-      const home = (tree.root.children['primary']?.segments.length ?? 0) === 0;
+      const segments = tree.root.children['primary']?.segments ?? [];
+      const home = segments.length === 0;
       this.onHome.set(home);
+      this.inCheckout.set(segments[0]?.path === 'checkout');
       this.keyword.set(tree.queryParams['q'] ?? '');
       this.category.set(home ? tree.queryParams['category'] ?? '' : '');
     });

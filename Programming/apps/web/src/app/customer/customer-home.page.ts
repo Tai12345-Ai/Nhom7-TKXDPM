@@ -71,11 +71,6 @@ function sessionSample() {
           <div class="shelf__plank" aria-hidden="true"></div>
         </div>
       </section>
-      <ul class="perks" aria-label="Lợi ích khi mua tại AIMS">
-        <li><aims-icon name="user" [size]="22" /><span><strong>Không cần tài khoản</strong>Chỉ cần thông tin người nhận.</span></li>
-        <li><aims-icon name="qr" [size]="22" /><span><strong>VietQR hoặc PayPal</strong>Quét mã ngân hàng hoặc trả bằng thẻ.</span></li>
-        <li><aims-icon name="truck" [size]="22" /><span><strong>Hỗ trợ phí giao hàng</strong>Tới 25,000 VND cho đơn trên 200,000 VND.</span></li>
-      </ul>
     }
 
     <div class="catalog" id="catalog">
@@ -150,7 +145,7 @@ function sessionSample() {
                   <h3 class="product__title"><button type="button" (click)="openProductDetails(p.productId)">{{ p.title }}</button></h3>
                   <div class="product__meta">
                     <strong class="price">{{ p.currentPrice | vnd }}</strong>
-                    <span class="stock" [class.is-out]="!p.stockQuantity">{{ p.stockQuantity ? 'Còn ' + p.stockQuantity : 'Hết hàng' }}</span>
+                    @if (p.stockQuantity) { <span class="stock">Còn {{ p.stockQuantity }}</span> }
                   </div>
                   <button type="button" class="btn btn--add btn--block" [disabled]="!p.stockQuantity || adding() === p.productId"
                           (click)="requestAddToCart(p)" [attr.aria-label]="'Thêm ' + p.title + ' vào giỏ'">

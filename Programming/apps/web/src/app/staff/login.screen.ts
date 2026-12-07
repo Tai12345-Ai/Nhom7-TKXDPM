@@ -22,7 +22,7 @@ import { ROLE_HOME } from './staff-access';
         <p class="muted">Dành cho Quản lý sản phẩm và Quản trị viên. Khách hàng mua hàng không cần đăng nhập.</p>
         <div class="field">
           <label for="login-email">Email</label>
-          <input id="login-email" type="email" formControlName="email" autocomplete="username" placeholder="ten@aims.vn"
+          <input id="login-email" type="email" formControlName="email" autocomplete="username" spellcheck="false" placeholder="ten@aims.vn"
                  [attr.aria-invalid]="invalid('email')" aria-describedby="login-email-err">
           @if (invalid('email')) { <p class="field-error" id="login-email-err">Nhập email đúng dạng, ví dụ ten@aims.vn.</p> }
         </div>

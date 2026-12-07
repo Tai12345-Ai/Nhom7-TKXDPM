@@ -31,7 +31,7 @@ const FIELD_LABELS: Record<string, string> = {
     </header>
     <form class="card search-row" (ngSubmit)="lookup()">
       <label for="history-id">Mã sản phẩm</label>
-      <input id="history-id" name="id" type="number" min="1" [(ngModel)]="productId" placeholder="Ví dụ: 12" required>
+      <input id="history-id" name="id" type="number" inputmode="numeric" autocomplete="off" min="1" [(ngModel)]="productId" placeholder="Ví dụ: 12" required>
       <button type="submit" class="btn btn--primary" [disabled]="!productId || loading()">Tra cứu</button>
     </form>
 

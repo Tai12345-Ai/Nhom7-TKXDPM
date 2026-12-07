@@ -54,6 +54,7 @@ interface PendingAction { title: string; message: string; confirm: string; dange
                   <button type="button" class="btn btn--ghost btn--sm" (click)="roleDialog().open(a)" [disabled]="isSelf(a)">Vai trò</button>
                   @if (a.status === 'ACTIVE') {
                     <button type="button" class="btn btn--ghost btn--sm" (click)="requestPasswordReset(a)">Đặt lại MK</button>
+                    <span class="col-actions__sep" aria-hidden="true"></span>
                     <button type="button" class="btn btn--ghost btn--sm text-danger" (click)="requestBlock(a)" [disabled]="isSelf(a)">Khóa</button>
                     <button type="button" class="btn btn--ghost btn--sm" (click)="requestDeactivate(a)" [disabled]="isSelf(a)">Ngừng</button>
                   } @else {

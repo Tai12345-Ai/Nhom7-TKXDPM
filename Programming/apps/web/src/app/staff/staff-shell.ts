@@ -10,12 +10,12 @@ interface NavItem { path: string; label: string; hint: string }
 /** Menu theo vai trò (dữ liệu) – thêm chức năng chỉ cần thêm một dòng (OCP). */
 const MENU: Record<string, NavItem[]> = {
   PRODUCT_MANAGER: [
-    { path: '/staff/orders', label: 'Đơn chờ xử lý', hint: 'UC14–UC18' },
-    { path: '/staff/products', label: 'Sản phẩm & tồn kho', hint: 'UC11–UC12' },
-    { path: '/staff/history', label: 'Lịch sử sản phẩm', hint: 'UC13' },
+    { path: '/staff/orders', label: 'Đơn chờ xử lý', hint: 'Duyệt & hoàn tiền' },
+    { path: '/staff/products', label: 'Sản phẩm & tồn kho', hint: 'Danh mục & nhập xuất' },
+    { path: '/staff/history', label: 'Lịch sử sản phẩm', hint: 'Nhật ký thay đổi' },
   ],
   ADMIN: [
-    { path: '/staff/accounts', label: 'Tài khoản & vai trò', hint: 'UC19–UC21' },
+    { path: '/staff/accounts', label: 'Tài khoản & vai trò', hint: 'Phân quyền & khóa' },
   ],
 };
 

@@ -1,11 +1,9 @@
 
 Running 4 tests using 1 worker
 
-(node:20388) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-  ok 1 tests\browser\checkout.spec.cjs:2:1 › catalog → cart → delivery → persistent unpaid invoice (4.3s)
-  ok 2 tests\browser\checkout.spec.cjs:32:1 › mobile catalog, details dialog and cart quantity changes (2.4s)
-  ok 3 tests\browser\staff.spec.cjs:4:1 › Product Manager can create/edit/delete one book and query preserved history (3.4s)
-  ok 4 tests\browser\staff.spec.cjs:45:1 › Administrator manages staff email/status and queues reset notification (1.8s)
+  ok 1 tests\browser\checkout.spec.cjs:9:1 › catalog → cart → delivery → persistent unpaid invoice (7.2s)
+  ok 2 tests\browser\checkout.spec.cjs:55:1 › mobile catalog, details dialog and cart quantity changes (2.3s)
+  ok 3 tests\browser\staff.spec.cjs:23:1 › Product Manager: add, edit, adjust stock, deactivate a book and query its history (UC11–UC14) (4.2s)
+  ok 4 tests\browser\staff.spec.cjs:81:1 › Administrator: create account, queue password reset, block and change role (UC19–UC21) (2.8s)
 
-  4 passed (14.2s)
+  4 passed (18.6s)

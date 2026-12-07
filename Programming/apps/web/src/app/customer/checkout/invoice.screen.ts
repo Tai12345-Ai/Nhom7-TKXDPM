@@ -78,13 +78,13 @@ import { ConfirmExitDialog } from './confirm-exit.dialog';
                 <button type="button" class="pay-option" [disabled]="!methods()?.vietqr?.enabled" (click)="selectVietQR()">
                   <span class="pay-option__title">VietQR <span class="badge badge--success">Mặc định</span></span>
                   <span class="caption">Quét mã QR bằng ứng dụng ngân hàng. Thanh toán bằng VND.</span>
-                  @if (!methods()?.vietqr?.enabled) { <span class="caption field-error">Chưa cấu hình thông số VietQR Sandbox thật trong <code>Programming/.env</code>.</span> }
+                  @if (!methods()?.vietqr?.enabled) { <span class="caption field-error">Cổng thanh toán VietQR hiện tạm chưa khả dụng.</span> }
                 </button>
                 <button type="button" class="pay-option pay-option--external" [disabled]="!methods()?.paypal?.enabled" (click)="selectPayPal()">
                   <span class="pay-option__title">PayPal / Thẻ tín dụng</span>
                   <span class="caption">Chuyển sang trang PayPal. Số tiền được quy đổi sang USD và hiển thị trước khi xác nhận.</span>
                   @if (!methods()?.paypal?.enabled) {
-                    <span class="caption field-error">{{ methods()?.paypal?.state === 'MISSING_CURRENCY_QUOTE' ? 'Chưa cấu hình tỷ giá USD hợp lệ (PAYPAL_VND_PER_USD) trong Programming/.env.' : 'Chưa cấu hình thông số PayPal Sandbox thật trong Programming/.env.' }}</span>
+                    <span class="caption field-error">{{ methods()?.paypal?.state === 'MISSING_CURRENCY_QUOTE' ? 'Tạm chưa có tỷ giá quy đổi USD khả dụng cho PayPal.' : 'Cổng thanh toán PayPal hiện tạm chưa khả dụng.' }}</span>
                   }
                 </button>
               </div>
