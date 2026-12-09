@@ -30,6 +30,18 @@ function validQuantity(productId: number, quantity: number) {
  *
  * Cohesion - Communicational. Mọi operation cùng thao tác trên giỏ (CartLine) của một phiên.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Dương Thanh Minh (UC08)
+ *
+ * [SRP] Đạt. Chỉ quản lý dòng giỏ của một phiên (cohesion communicational, Lab 11).
+ * [OCP] Đạt. Quy tắc số lượng truyền bằng hàm nextQuantity (addItem/updateQuantity) thay cho cờ.
+ * [ISP-05] VI PHẠM nhẹ (phía cung cấp). Cùng một lớp phục vụ hai nhóm client: CartApi (ghi giỏ) và
+ *   PlaceOrderController (chỉ đọc/khóa dòng). → Cải tiến: tách interface ICartReader {readLines, lockLines,
+ *   checkStock} và ICartEditor {getCart, addItem, updateQuantity, removeItem}; lớp hiện thực cả hai.
+ * [DIP-01] VI PHẠM. Phụ thuộc Database và SQL trên CartLine/StockReservation/MediaProduct. Quy tắc tồn
+ *   khả dụng (stock - held) bị viết lặp ở AIMSPaymentService, ProductManagementController.
+ *   → Cải tiến: IStockAvailability (availableQuantity(productId)) dùng chung, hiện thực bằng PostgreSQL.
+ */
 @Injectable()
 export class CartController {
   constructor(private readonly db: Database) {}

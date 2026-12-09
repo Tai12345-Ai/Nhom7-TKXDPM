@@ -20,6 +20,12 @@ export function requireRole(user: Pick<StaffUser, 'roleName'> | undefined, role:
 }
 
 /** Re-checks role and ACTIVE status inside the transaction and locks the actor row (serializes per actor). */
+/**
+ * Lab 12 - SOLID · LSP-02 · PIC: Vũ Tuấn Minh, Ngô Vũ Minh
+ * [LSP-02] Hàm cần client của transaction đang mở (FOR UPDATE để tuần tự hóa thao tác của actor) nhưng
+ *   kiểu Queryable cũng nhận Database; khi đó khóa nhả ngay và quota/invariant không còn được bảo vệ.
+ *   Các call site hiện tại đều đúng. → Cải tiến: đổi tham số thành TransactionContext.
+ */
 export async function requireActiveRole(client: Queryable, userId: number, role: StaffRole) {
   const row = (await client.query('SELECT u."userId",u."status",r."roleName" FROM "UserAccount" u JOIN "Role" r USING ("roleId") WHERE u."userId"=$1 FOR UPDATE OF u', [userId])).rows[0];
   if (!row || row.status !== 'ACTIVE') throw new AuthorizationException('Tài khoản không còn hoạt động.');

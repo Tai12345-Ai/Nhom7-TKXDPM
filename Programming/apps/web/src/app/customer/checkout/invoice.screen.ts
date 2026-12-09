@@ -17,6 +17,13 @@ import { ConfirmExitDialog } from './confirm-exit.dialog';
  * Lab 11 - Cohesion Functional: trình bày hóa đơn và cho chọn phương thức thanh toán.
  * Lab 11 - Coupling Data: chỉ truyền invoiceId sang màn hình thanh toán qua route; không tự gọi cổng thanh toán.
  */
+/**
+ * Lab 12 - SOLID · OCP-01 · PIC: Trần Hoài Nam (UC09), Ngô Vũ Minh (UC10)
+ * [OCP-01] VI PHẠM nhẹ. Template cố định hai nút VietQR/PayPal và biểu thức gateway === 'VIETQR' ? ... : ....
+ *   Thêm phương thức thanh toán phải sửa màn hình. → Cải tiến: render danh sách từ getPaymentMethods()
+ *   (mỗi phần tử có gateway, nhãn, route), khi backend áp dụng PaymentMethodStrategy.
+ * [SRP][LSP][ISP][DIP] Không vi phạm đáng kể.
+ */
 @Component({
   selector: 'aims-invoice-screen',
   imports: [RouterLink, CheckoutSteps, InvoiceSummaryCard, ConfirmExitDialog, StatusBadge, VndPipe],

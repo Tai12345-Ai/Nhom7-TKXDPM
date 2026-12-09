@@ -20,10 +20,21 @@ export function isMetropolitan(province: string): boolean {
  *
  * Lab 11 - Coupling: Data (tổng khối lượng, tỉnh, tạm tính). Cohesion: Functional.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Dương Thanh Minh (UC08)
+ *
+ * [SRP] Đạt. Hàm thuần, chỉ tính phí theo khối lượng, tỉnh và tạm tính.
+ * [OCP-04] VI PHẠM (mức thấp). Vùng giao hàng được mã hóa cứng bằng toán tử ba ngôi
+ *   (metropolitan ? 22.500đ/3kg : 40.000đ/1,5kg) và chỉ có một quy tắc hỗ trợ phí (> 200.000đ).
+ *   Thêm vùng mới (ví dụ ngoại thành) hoặc khuyến mãi mới buộc sửa hàm đang chạy đúng và test lại.
+ *   → Cải tiến: interface ShippingZone {matches(province), baseFee(weight)} và ShippingPromotion
+ *   {discount(subtotal, fee)}; calculateInvoiceTotals nhận danh sách policy được inject.
+ */
 export function calculateDeliveryFee(weight: number, province: string, subtotalExVAT: number): DeliveryFee {
   if (!Number.isFinite(weight) || weight <= 0) throw new Error('Tổng khối lượng không hợp lệ.');
   const metropolitan = isMetropolitan(province);
   const initialWeight = metropolitan ? 3 : 1.5;
+  // Lab 12 [OCP-04]: hai vùng giá mã hóa cứng; thêm vùng mới phải sửa dòng này → ShippingZone strategy.
   const baseDeliveryFee = (metropolitan ? 22_500 : 40_000) + Math.max(0, Math.ceil((weight - initialWeight - 1e-9) / 0.5)) * 3_500;
   if (!Number.isSafeInteger(baseDeliveryFee)) throw new Error('Phí giao hàng vượt giới hạn số nguyên an toàn.');
   const shippingPromotion = subtotalExVAT > FREE_SHIPPING_THRESHOLD ? Math.min(baseDeliveryFee, MAX_SHIPPING_SUPPORT) : 0;

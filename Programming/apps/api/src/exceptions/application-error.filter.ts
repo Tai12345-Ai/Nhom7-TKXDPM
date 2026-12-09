@@ -26,11 +26,23 @@ const PAYMENT_STATUS: Record<string, number> = {
  * Cohesion - Functional. Chuyển lỗi nghiệp vụ, thanh toán và lưu trữ thành một phản hồi HTTP nhất
  * quán. Ánh xạ dùng bảng dữ liệu theo lớp exception thay cho chuỗi điều kiện theo mã lỗi.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Trần Hoài Nam, Ngô Vũ Minh
+ *
+ * [SRP] Đạt. Chỉ chuyển lỗi thành phản hồi HTTP.
+ * [OCP-06] VI PHẠM. PAYMENT_STATUS ánh xạ theo chuỗi code và chuỗi if instanceof; thêm mã lỗi thanh toán
+ *   hoặc họ exception mới phải sửa filter. → Cải tiến: mỗi exception tự khai báo httpStatus (đa hình).
+ * [LSP-01] VI PHẠM (phía dùng). Phải kiểm tra PaymentException trước AIMSException vì lớp con không tuân
+ *   hợp đồng ánh xạ STATUS_BY_FAMILY của lớp cha.
+ * [DIP] Phụ thuộc NestJS/Express là chấp nhận được với boundary; import PaymentException (payments) sẽ bỏ
+ *   được sau khi sửa LSP-01.
+ */
 @Catch()
 export class ApplicationErrorFilter implements ExceptionFilter {
   catch(error: any, host: ArgumentsHost) {
     const response = host.switchToHttp().getResponse<Response>();
     if (error instanceof HttpException) { const body = error.getResponse(); response.status(error.getStatus()).json(typeof body === 'string' ? { message: body } : body); return; }
+    // Lab 12 [LSP-01][OCP-06]: phải biết lớp con trước lớp cha; nên dùng error.httpStatus đa hình.
     if (error instanceof PaymentException) {
       response.status(PAYMENT_STATUS[error.code] ?? 503).json({ code: error.code, message: error.message, uncertain: error.uncertain }); return;
     }

@@ -20,6 +20,12 @@ export interface CallbackAck { error: false; errorReason: null; toastMessage: st
  * Cohesion - Sequential. Kiểm tra định dạng → lấy attempt đang chờ → đối chiếu (matchPayment) →
  * chuyển thành VerifiedPayment → ghi idempotent → tạo CallbackAck.
  */
+/**
+ * Lab 12 - SOLID · PIC: Trần Hoài Nam (UC09)
+ * [SRP] Đạt. Xử lý một callback transaction-sync. [OCP][LSP] Đạt.
+ * [ISP] Đạt ở phía dùng: chỉ phụ thuộc 3 operation (Pick) - nên khai báo thành interface vai trò (ISP-04).
+ * [DIP] Đạt. Constructor nhận abstraction IPaymentRecordPort, không biết Database hay AIMSPaymentService.
+ */
 export class VietQRCallbackService {
   constructor(private readonly records: Pick<IPaymentRecordPort, 'findPending' | 'recordSuccessIfNew' | 'recordRejected'>) {}
 

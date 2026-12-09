@@ -15,6 +15,16 @@ export type { VietQRConfig } from './vietqr-payment.mapper';
  * Cohesion - Functional. Hiện thực IPaymentQRCode. Trước đây lớp vừa gọi HTTP, vừa dựng body, vừa
  * kiểm tra phản hồi; nay ba việc nằm ở ba lớp như class diagram VietQRSubsystem.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Trần Hoài Nam (UC09)
+ *
+ * [SRP] Đạt. Facade VietQRSubsystem: dựng body (mapper) → gọi API (client) → kiểm tra phản hồi.
+ * [OCP][LSP] Đạt. Hiện thực IPaymentQRCode, thay thế được bằng double trong test.
+ * [ISP-02] VI PHẠM. Phải hiện thực checkPaymentStatus không client nào dùng, kéo theo phụ thuộc
+ *   IPaymentRecordPort (dữ liệu AIMS) vào subsystem cổng. → Cải tiến: bỏ method khỏi IPaymentQRCode.
+ * [DIP-03] VI PHẠM. Constructor tự new VietQRApiClient và VietQRPaymentMapper.
+ *   → Cải tiến: inject client/mapper (hoặc factory) từ PaymentsModule.
+ */
 export class VietQRPaymentService implements IPaymentQRCode {
   private readonly client: VietQRApiClient;
   private readonly mapper = new VietQRPaymentMapper();
@@ -25,5 +35,6 @@ export class VietQRPaymentService implements IPaymentQRCode {
     const body = this.mapper.build(request, this.config);
     return this.mapper.mapQRCode(await this.client.generate(body), body);
   }
+  // Lab 12 [ISP-02]: method bị interface ép hiện thực, không client nào gọi.
   checkPaymentStatus(invoiceId: number, sessionId: string) { return this.records.readStatus(invoiceId, sessionId); }
 }

@@ -5,6 +5,12 @@ import { EMAIL_SENDER, EmailSender } from './email';
 export type SecurityAction = 'ACCOUNT_EMAIL_CHANGED' | 'PASSWORD_RESET' | 'PASSWORD_CHANGED';
 export interface SecurityNotice { recipients: string[]; oldEmail?: string; newEmail?: string; resetUrl?: string }
 /** Design interface INotificationService (Lab 06 / Lab 07). messageId makes SMTP delivery idempotent per outbox event. */
+/**
+ * Lab 12 - SOLID · ISP-03 · PIC: Dương Thanh Minh (UC08), Ngô Vũ Minh (UC18)
+ * [ISP-03] VI PHẠM. Một interface 5 operation cho ba nhóm client khác nhau: xác nhận đơn (UC08), quyết định
+ *   đơn/hoàn tiền (UC17-18) và thông báo bảo mật (UC19-21). Đổi chữ ký sendRefundFailureAlert ảnh hưởng mọi
+ *   hiện thực/double. → Cải tiến: IOrderNotifier, IRefundNotifier, ISecurityNotifier.
+ */
 export interface INotificationService {
   sendOrderConfirmation(invoiceId: number, messageId: string): Promise<void>;
   sendOrderDecision(orderId: number, messageId: string): Promise<void>;
@@ -30,6 +36,15 @@ const SECURITY_TEXT: Record<SecurityAction, (n: SecurityNotice) => { subject: st
  *
  * Cohesion - Functional. Soạn và gửi thông báo cho khách/nhân viên (INotificationService). Trước đây
  * phần này nằm chung OutboxDispatcher với lease job và hoàn tiền PayPal.
+ */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Dương Thanh Minh, Ngô Vũ Minh
+ *
+ * [SRP-06] VI PHẠM. Mỗi operation vừa truy vấn SQL 6 bảng, vừa soạn nội dung email, vừa gửi. Hai lý do
+ *   thay đổi độc lập: schema dữ liệu và câu chữ/template. → Cải tiến: NotificationDataReader (đọc dữ liệu)
+ *   + EmailTemplate cho từng loại (giống SECURITY_TEXT đã làm) + EmailSender.
+ * [OCP] Đạt một phần: thông báo bảo mật dùng bảng SECURITY_TEXT; thêm email nghiệp vụ mới vẫn phải sửa lớp.
+ * [LSP] Đạt. [DIP-01] VI PHẠM: Database cụ thể; điểm đạt: gửi qua EmailSender (token EMAIL_SENDER).
  */
 @Injectable()
 export class NotificationService implements INotificationService {

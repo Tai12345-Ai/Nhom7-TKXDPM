@@ -25,6 +25,13 @@ class RejectOrder { @IsString() @Length(1, 255) reason!: string; }
  * Lab 11 - Coupling - Data: chỉ chuyển userId, id, DTO. requireRole ở boundary là kiểm tra sớm; control
  * class vẫn tự kiểm tra lại trong transaction. Cohesion - Communicational: cùng dữ liệu sản phẩm.
  */
+/**
+ * Lab 12 - SOLID · PIC: Vũ Tuấn Minh (UC11), Đỗ Văn Tài (UC04)
+ * [DIP-04] VI PHẠM. Boundary của package manager phụ thuộc lớp cụ thể ProductCatalogController của package
+ *   customer (getManagedProductDetails). Hai package bị gắn với nhau qua chi tiết hiện thực.
+ *   → Cải tiến: interface IManagedProductQuery do manager định nghĩa; customer (hoặc repository) hiện thực.
+ * [SRP][OCP][LSP][ISP] Đạt. Chỉ chuyển HTTP ↔ lời gọi control class.
+ */
 @Controller('staff/products')
 @UseGuards(StaffGuard)
 export class ProductManagementApi {

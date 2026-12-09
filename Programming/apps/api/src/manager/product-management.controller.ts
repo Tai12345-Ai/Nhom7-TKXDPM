@@ -23,6 +23,23 @@ const MAX_DELETE_PER_DAY = 20;
  * Cohesion - Communicational. Các thao tác CUD, điều chỉnh và lịch sử đều dựa trên cùng dữ liệu sản
  * phẩm và tồn kho.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Vũ Tuấn Minh (UC11)
+ *
+ * [SRP-04] VI PHẠM. Lớp gánh năm trách nhiệm: CUD MediaProduct, ghi bảng subtype và credits/tracks/sections
+ *   (subtype), ghi nhật ký ProductHistory (history), chính sách quota xóa 10/lần - 20/ngày (removeProducts)
+ *   và điều chỉnh tồn kho (adjustStock). Mỗi quy tắc nghiệp vụ đổi đều sửa cùng một lớp 127 dòng.
+ *   → Cải tiến: ProductRepository + MediaTypeHandler (OCP-02), ProductHistoryRecorder, DeletionQuotaPolicy,
+ *   StockAdjustmentService; controller chỉ điều phối transaction và kiểm tra quyền.
+ * [OCP-02] VI PHẠM. subtype()/updateProduct() rẽ nhánh theo category (BOOK|CD → credits, CD → tracks,
+ *   NEWSPAPER → sections; danh sách cứng 4 bảng khi xóa chi tiết). Thêm loại media phải sửa lớp này,
+ *   product-validation.ts, ProductCatalogController và ProductFormDialog. → Cải tiến: interface
+ *   MediaTypeHandler {validate, insertDetails, deleteDetails, loadDetails} cho Book/CD/DVD/Newspaper.
+ * [LSP] Không có kế thừa. requireActiveRole luôn nhận client transaction (đúng giả định khóa, xem LSP-02).
+ * [ISP] Đạt. Mỗi operation nhận đúng userId/productId/input.
+ * [DIP-01] VI PHẠM. Phụ thuộc lớp cụ thể Database và SQL nhiều bảng. → Cải tiến: IProductRepository,
+ *   IStockRepository, IProductHistory do package manager định nghĩa.
+ */
 @Injectable()
 export class ProductManagementController {
   constructor(private readonly db: Database) {}
@@ -41,6 +58,7 @@ export class ProductManagementController {
   private async subtype(client: Queryable, id: number, input: ProductInput) {
     const schema = fields[input.category], columns = [...schema.required, ...schema.optional];
     await client.query(`INSERT INTO "${schema.table}" ("productId",${columns.map(c => `"${c}"`).join(',')}) VALUES ($1,${columns.map((_, i) => '$' + (i + 2)).join(',')})`, [id, ...columns.map(c => input.details[c] ?? null)]);
+    // Lab 12 [OCP-02]: chuỗi if theo category; thêm loại media phải sửa → MediaTypeHandler.insertDetails().
     if (input.category === 'BOOK' || input.category === 'CD') {
       const book = input.category === 'BOOK', table = book ? 'Author' : 'Artist', key = book ? 'authorId' : 'artistId', join = book ? 'BookAuthor' : 'CDArtist';
       for (const name of new Set(book ? input.authors : input.artists)) {
@@ -73,6 +91,7 @@ export class ProductManagementController {
       // Owned subtype data is replaceable; financial/product-operation snapshots remain immutable.
       await client.query('DELETE FROM "BookAuthor" WHERE "productId"=$1', [productId]);
       await client.query('DELETE FROM "CDArtist" WHERE "productId"=$1', [productId]);
+      // Lab 12 [OCP-02]: danh sách bảng subtype cố định → MediaTypeHandler.deleteDetails().
       for (const table of ['Book', 'CD', 'DVD', 'Newspaper']) await client.query(`DELETE FROM "${table}" WHERE "productId"=$1`, [productId]);
       await this.subtype(client, productId, input);
       await this.history(client, userId, productId, 'EDIT', { before: previous, after: input }, input.title, input.barcode);
@@ -86,6 +105,7 @@ export class ProductManagementController {
       await this.authorize(client, userId); // Serializes all daily-quota requests for this manager.
       const products = (await client.query('SELECT * FROM "MediaProduct" WHERE "productId"=ANY($1::int[]) ORDER BY "productId" FOR UPDATE', [ids])).rows;
       if (products.length !== ids.length) throw new ResourceNotFoundException('Có sản phẩm không tồn tại.');
+      // Lab 12 [SRP-04]: chính sách quota xóa (10/lần, 20/ngày) nên tách thành DeletionQuotaPolicy.
       const day = `(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
       const used = (await client.query(`SELECT "deletedCount" FROM "ProductDeletionQuota" WHERE "userId"=$1 AND "businessDate"=${day}`, [userId])).rows[0]?.deletedCount ?? 0;
       if (used + ids.length > MAX_DELETE_PER_DAY) throw new DeletionQuotaExceededException('Không được xóa quá 20 sản phẩm mỗi ngày.');

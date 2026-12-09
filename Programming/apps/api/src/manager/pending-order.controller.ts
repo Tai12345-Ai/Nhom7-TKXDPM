@@ -17,6 +17,12 @@ const PAGE_SIZE = 30;
  *
  * Cohesion - Communicational. Các operation cùng làm việc trên danh sách đơn chờ duyệt của PM.
  */
+/**
+ * Lab 12 - SOLID · PIC: Ngô Vũ Minh (UC17/UC18)
+ * [SRP] Đạt (đọc danh sách/chi tiết đơn, ủy quyền quyết định). [OCP][LSP][ISP] Không vi phạm.
+ * [DIP-01/04] VI PHẠM nhẹ. Phụ thuộc Database (SQL 5 bảng) và lớp cụ thể OrderReviewService.
+ *   → Cải tiến: IPendingOrderQuery cho phần đọc; IOrderReview {approve, reject, retryRefundForOrder}.
+ */
 @Injectable()
 export class PendingOrderController {
   constructor(private readonly db: Database, private readonly reviews: OrderReviewService) {}

@@ -16,6 +16,11 @@ export class EmailConfigurationException extends Error {
  *
  * Cohesion - Functional. Gửi một email qua SMTP.
  */
+/**
+ * Lab 12 - SOLID · PIC: cả nhóm
+ * [SRP][OCP][LSP][ISP][DIP] Đạt. Hiện thực interface EmailSender một operation; NotificationService phụ
+ *   thuộc abstraction qua token EMAIL_SENDER, có thể thay SMTP bằng dịch vụ khác mà không sửa nghiệp vụ.
+ */
 export class SmtpEmailSender implements EmailSender {
   constructor(private readonly smtp: SmtpSettings, private readonly requireTLS: boolean) {}
   async send(message: EmailMessage) {

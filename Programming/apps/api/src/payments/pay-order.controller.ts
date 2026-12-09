@@ -23,14 +23,31 @@ const vndIdentity = (amountVnd: number): ProviderQuote => ({ providerAmount: Str
  * Cohesion - Functional. Điều phối đúng use case UC09/UC10 Pay Order: đăng ký attempt → gọi cổng →
  * ghi trạng thái; xác nhận PayPal; tra trạng thái.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Trần Hoài Nam (UC09), Ngô Vũ Minh (UC10), Dương Thanh Minh
+ *
+ * [SRP] Đạt. Chỉ điều phối use case Pay Order: đăng ký attempt → gọi cổng → ghi trạng thái.
+ * [OCP-01] VI PHẠM. Mỗi cổng có operation riêng (generateQRCode, startPayPalPayment), cờ riêng
+ *   (qrEnabled, cardEnabled) và getPaymentMethods trả cứng vietqr/paypal. Thêm cổng mới phải sửa lớp này,
+ *   PaymentSettings, PaymentApi, AIMSPaymentService và kiểu Gateway (đúng ví dụ if-else VNPAY/PAYPAL của Lab 12).
+ *   → Cải tiến: interface PaymentMethodStrategy {gateway, isEnabled(), quote(amountVnd), start(attempt)}
+ *   với VietQRPaymentMethod, PayPalPaymentMethod; initiate(gateway) tra registry. Có thể giữ hai route
+ *   hiện có như façade để không đổi class design/API.
+ * [LSP] Không có kế thừa. [ISP-01] Phụ thuộc IPaymentCard nhưng không dùng refundCapture/getRefundStatus.
+ * [DIP-02] VI PHẠM. Phụ thuộc lớp cụ thể AIMSPaymentService dù đã có token PAYMENT_RECORD/IPaymentRecordPort.
+ *   → Cải tiến: inject IPaymentAttemptLifecycle + IPaymentStatusReader (ISP-04). Điểm đạt: cổng thanh
+ *   toán qua IPaymentQRCode/IPaymentCard/IVietQRSandboxTool, cấu hình qua PaymentSettings.
+ */
 @Injectable()
 export class PayOrderController {
+  // Lab 12 [DIP-02]: phụ thuộc lớp cụ thể AIMSPaymentService thay vì interface vai trò.
   constructor(private readonly records: AIMSPaymentService,
     @Inject(PAYMENT_QR) private readonly qr: IPaymentQRCode,
     @Inject(PAYMENT_CARD) private readonly card: IPaymentCard,
     @Inject(VIETQR_SANDBOX_TOOL) private readonly sandbox: IVietQRSandboxTool,
     @Inject(PAYMENT_SETTINGS) private readonly settings: PaymentSettings) {}
 
+  // Lab 12 [OCP-01]: danh sách cổng trả về cố định vietqr/paypal.
   getPaymentMethods() {
     let quoteValid = false;
     try { usdQuote(100000, this.settings.quote); quoteValid = true; } catch { /* unavailable until an explicit valid quote exists */ }

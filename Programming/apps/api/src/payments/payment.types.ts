@@ -8,6 +8,13 @@ export interface QRCode {
   state: 'PENDING'; qrCode: string; qrLink?: string; qrReference: string;
   bankAccount: string; content: string; amountVnd: number; paymentReference: string;
 }
+/**
+ * Lab 12 - SOLID · ISP-02 · PIC: Trần Hoài Nam (UC09)
+ * [ISP-02] VI PHẠM. checkPaymentStatus(invoiceId, sessionId) không phải năng lực của cổng VietQR mà là đọc
+ *   bản ghi AIMS; không client nào gọi qr.checkPaymentStatus (PayOrderController đọc records.readStatus).
+ *   Hệ quả: VietQRPaymentService bị buộc phụ thuộc IPaymentRecordPort chỉ để hiện thực method thừa.
+ *   → Cải tiến: bỏ khỏi IPaymentQRCode; trạng thái thuộc IPaymentStatusReader của AIMS.
+ */
 export interface IPaymentQRCode {
   generateQRCode(request: QRPaymentRequest): Promise<QRCode>;
   checkPaymentStatus(invoiceId: number, sessionId: string): Promise<unknown>;
@@ -23,6 +30,13 @@ export interface CardPaymentRequest {
 }
 export interface CardPaymentSession { state: 'PENDING'; providerOrderId: string; approvalUrl: string }
 export interface RefundResult { providerRefundId: string; state: 'SUCCESS' | 'PENDING' }
+/**
+ * Lab 12 - SOLID · ISP-01 · PIC: Ngô Vũ Minh (UC10, UC18)
+ * [ISP-01] VI PHẠM. Interface gộp hai vai trò: thanh toán (createOrder, captureOrder, reconcileOrder - dùng bởi
+ *   PayOrderController, PaymentReconciliationJob) và hoàn tiền (refundCapture, getRefundStatus - chỉ
+ *   OrderReviewService dùng). Client phụ thuộc method không dùng; đúng ví dụ PaymentProcessor/RefundProcessor.
+ *   → Cải tiến: ICardPayment và ICardRefund; PayPalPaymentService hiện thực cả hai, đăng ký hai token.
+ */
 export interface IPaymentCard {
   createOrder(request: CardPaymentRequest): Promise<CardPaymentSession>;
   captureOrder(providerOrderId: string, expected: CardPaymentRequest, requestId: string): Promise<VerifiedPayment>;
@@ -41,6 +55,12 @@ export interface VerifiedPayment {
 export interface PendingPayment { gateway: string; paymentReference: string; amountVnd: number; bankAccount: string; content: string; [column: string]: unknown }
 export interface RecordResult { outcome: UpdateOutcome; receipt: string }
 /** What provider subsystems may use: correlate evidence and record it idempotently. */
+/**
+ * Lab 12 - SOLID · ISP-04 · PIC: Dương Thanh Minh, Trần Hoài Nam
+ * [ISP-04] VI PHẠM nhẹ. Client dùng Pick<IPaymentRecordPort, ...> (VietQRCallbackService 3 method,
+ *   VietQRPaymentService 1 method): dấu hiệu interface rộng hơn nhu cầu. → Cải tiến: khai báo interface
+ *   vai trò IPendingPaymentLookup, IPaymentEvidenceRecorder, IPaymentStatusReader.
+ */
 export interface IPaymentRecordPort {
   findPending(paymentReference: string): Promise<PendingPayment | null>;
   recordSuccessIfNew(payment: VerifiedPayment): Promise<RecordResult>;
