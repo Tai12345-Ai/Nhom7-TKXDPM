@@ -15,6 +15,16 @@ export interface OutboxEvent { eventId?: number; eventType: OutboxEventType | st
  *
  * Cohesion - Functional. Ghi một sự kiện outbox trong cùng transaction nghiệp vụ.
  */
+/**
+ * Lab 12 - SOLID · PIC: Dương Thanh Minh, Ngô Vũ Minh, Vũ Tuấn Minh
+ * [DIP-05] VI PHẠM. Hàm tĩnh cụ thể được PlaceOrderController, OrderReviewService, UserAccountController,
+ *   AuthenticationController import trực tiếp: control class phụ thuộc chi tiết bảng OutboxEvent, không
+ *   thay được khi test. → Cải tiến: interface IDomainEventPublisher {publish(tx, event)} inject qua DI;
+ *   OutboxEventPublisher là hiện thực PostgreSQL.
+ * [LSP-02] VI PHẠM. Tham số Queryable chấp nhận cả Database (autocommit) lẫn client transaction, nhưng
+ *   hàm giả định 'ghi trong cùng transaction nghiệp vụ'. Truyền Database làm mất tính nguyên tử
+ *   (OrderReviewService.retryRefund). → Cải tiến: kiểu TransactionContext riêng.
+ */
 export function enqueueOutboxEvent(client: Queryable, dedupKey: string, eventType: OutboxEventType, aggregateId: number, payload: unknown) {
   return client.query(`INSERT INTO "OutboxEvent" ("dedupKey","eventType","aggregateId","payload") VALUES ($1,$2,$3,$4) ON CONFLICT ("dedupKey") DO NOTHING`,
     [dedupKey, eventType, aggregateId, payload]);

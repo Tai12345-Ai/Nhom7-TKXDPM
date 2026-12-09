@@ -7,6 +7,12 @@
  *
  * Cohesion - Functional. Cây exception nghiệp vụ AIMS theo class diagram ExceptionHierarchy (Lab 06).
  */
+/**
+ * Lab 12 - SOLID · PIC: cả nhóm
+ * [LSP] Các lớp con hiện tại (InvalidInput, InsufficientStock, ...) đều thay thế được lớp cha. Riêng nhánh
+ *   PaymentException thêm code/uncertain ngoài hợp đồng (LSP-01). → Cải tiến: khai báo tại đây
+ *   `readonly code: string` và `readonly httpStatus: number` để mọi client dùng đa hình.
+ */
 export abstract class AIMSException extends Error {
   constructor(message: string) { super(message); this.name = new.target.name; }
 }

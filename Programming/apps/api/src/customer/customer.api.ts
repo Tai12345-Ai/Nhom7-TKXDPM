@@ -25,6 +25,12 @@ export class HealthApi {
   @Get() async health() { await this.db.query('SELECT 1'); return { status: 'ok', database: 'connected' }; }
 }
 
+/**
+ * Lab 12 - SOLID · PIC: Dương Thanh Minh
+ * [ISP-06] VI PHẠM nhẹ. Nhận toàn bộ AppConfig (DB URL, khóa VietQR/PayPal/SMTP) chỉ để đọc cờ production
+ *   khi đặt cookie. → Cải tiến: inject token hẹp COOKIE_POLICY {secure, maxAge} như PaymentSettings đã làm.
+ * [SRP][OCP][LSP][DIP] Đạt. Boundary mỏng, phụ thuộc Sessions qua DI.
+ */
 @Controller('session')
 export class SessionApi {
   constructor(private readonly sessions: Sessions, @Inject(APP_CONFIG) private readonly config: AppConfig) {}

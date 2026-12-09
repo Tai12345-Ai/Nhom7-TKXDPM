@@ -16,11 +16,24 @@ export type { PayPalConfig } from './paypal.mapper';
  * Cohesion - Functional. Hiện thực IPaymentCard (createOrder, captureOrder, reconcileOrder,
  * refundCapture, getRefundStatus). Mỗi operation: kiểm tra đầu vào → gọi client → kiểm chứng.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Ngô Vũ Minh (UC10, UC18)
+ *
+ * [SRP] Đạt. Facade: kiểm tra đầu vào → gọi client → kiểm chứng qua mapper.
+ * [OCP] Đạt. Mở rộng qua IPaymentCard, AIMS không cần sửa khi đổi hiện thực.
+ * [LSP] Đạt. Hiện thực đủ 5 operation của IPaymentCard, không ném UnsupportedOperation; lỗi đều là
+ *   PaymentException theo hợp đồng.
+ * [ISP-01] Bị buộc gộp thanh toán và hoàn tiền trong một interface (xem payment.types.ts).
+ * [DIP-03] VI PHẠM. Constructor tự new PayPalOrdersClient, PayPalPaymentsClient, PayPalMapper và
+ *   createPayPalHttpClient (đúng mẫu 'new VNPayService()' của Lab 12). Chỉ thay được HttpTransport khi test.
+ *   → Cải tiến: inject orders, payments, mapper qua constructor; PaymentsModule factory lắp ráp.
+ */
 export class PayPalPaymentService implements IPaymentCard {
   private readonly orders: PayPalOrdersClient;
   private readonly payments: PayPalPaymentsClient;
   private readonly mapper: PayPalMapper;
   constructor(private readonly config: PayPalConfig, transport: HttpTransport) {
+    // Lab 12 [DIP-03]: tự khởi tạo collaborator cụ thể → nên inject qua constructor.
     const http = createPayPalHttpClient(config, transport);
     this.orders = new PayPalOrdersClient(http);
     this.payments = new PayPalPaymentsClient(http);

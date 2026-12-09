@@ -25,6 +25,21 @@ const SUBTYPE_TABLES: Record<string, string> = { BOOK: 'Book', CD: 'CD', DVD: 'D
  *
  * Cohesion - Communicational. Các operation cùng đọc danh mục MediaProduct và chuẩn hóa giá.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Đỗ Văn Tài (UC02, UC04)
+ *
+ * [SRP-05] VI PHẠM. Lớp phục vụ hai actor: Customer (searchProducts, getProductDetails) và Product Manager
+ *   (getManagedProductDetails, được export sang ManagerModule). Ngoài ra vừa dựng SQL lọc/phân trang, vừa
+ *   ghép chi tiết từng loại media. Thay đổi màn hình quản lý có thể làm hỏng danh mục khách hàng.
+ *   → Cải tiến: ProductReadRepository (SQL) + ProductDetailsAssembler; ManagedProductQuery thuộc package
+ *   manager. ProductCatalogController chỉ còn use case UC02/UC04.
+ * [OCP-02] VI PHẠM. withDetails rẽ nhánh theo category (SUBTYPE_TABLES, BOOK/NEWSPAPER → publicationDate,
+ *   NEWSPAPER → sections) và luôn truy vấn Author/Artist/Track. Thêm loại media mới (ví dụ LP) phải sửa lớp.
+ *   → Cải tiến: interface MediaDetailsLoader theo từng loại (Book/CD/DVD/Newspaper) đăng ký trong registry.
+ *   Điểm đạt: sắp xếp dùng bảng SORTS, thêm kiểu sắp xếp chỉ cần thêm phần tử.
+ * [LSP][ISP] Không có vi phạm (không kế thừa; CatalogCriteria là interface nhỏ).
+ * [DIP-01] VI PHẠM. Phụ thuộc trực tiếp Database và tên bảng/cột PostgreSQL. → Cải tiến: IProductReadRepository.
+ */
 @Injectable()
 export class ProductCatalogController {
   constructor(private readonly db: Database) {}
@@ -50,6 +65,7 @@ export class ProductCatalogController {
     return this.withDetails((await this.db.query('SELECT * FROM "MediaProduct" WHERE "productId"=$1 AND "status"<>\'DEACTIVATED\'', [productId])).rows[0]);
   }
   /** Product Manager view: includes deactivated products. */
+  // Lab 12 [SRP-05]: operation của actor Product Manager nằm trong controller UC02/UC04 của khách.
   async getManagedProductDetails(productId: number) {
     return this.withDetails((await this.db.query('SELECT * FROM "MediaProduct" WHERE "productId"=$1', [productId])).rows[0]);
   }
@@ -57,6 +73,7 @@ export class ProductCatalogController {
     if (!row) throw new ResourceNotFoundException('Không tìm thấy sản phẩm.');
     const base = product(row), id = base.productId;
     const table = SUBTYPE_TABLES[base.category];
+    // Lab 12 [OCP-02]: rẽ nhánh theo category → MediaDetailsLoader cho từng loại media.
     const dateField = ['BOOK', 'NEWSPAPER'].includes(base.category) ? 'publicationDate' : 'releaseDate';
     const details = table ? (await this.db.query(`SELECT *,"${dateField}"::text AS "${dateField}" FROM "${table}" WHERE "productId"=$1`, [id])).rows[0] ?? {} : {};
     const authors = await this.db.query('SELECT a."name" FROM "Author" a JOIN "BookAuthor" b USING ("authorId") WHERE b."productId"=$1 ORDER BY a."authorId"', [id]);

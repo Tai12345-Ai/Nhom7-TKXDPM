@@ -31,8 +31,28 @@ export interface DeliveryInfo { receiverName: string; phoneNumber: string; provi
  * Cohesion - Sequential. prepareInvoice: chuẩn hóa giao hàng → khóa giỏ → tính tổng → lưu snapshot →
  * đọc lại hóa đơn. Mọi operation phục vụ đúng một use case UC08 Place Order.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Dương Thanh Minh (UC08)
+ *
+ * [SRP-01] VI PHẠM. Lớp có ít nhất bốn lý do thay đổi: (1) quy tắc kiểm tra giao hàng
+ *   (validateDeliveryInfo); (2) luồng lập hóa đơn và idempotency (prepareInvoice); (3) cấu trúc bốn bảng
+ *   DeliveryInfo/Invoice/InvoiceItem/InvoiceAccess (saveInvoice, getInvoice); (4) chốt đơn sau thanh toán
+ *   (finalizePaidOrder: trừ tồn, dọn giỏ, tạo Order, ghi outbox) do package payments gọi.
+ *   Ảnh hưởng: đổi quy tắc tồn kho (UC11/UC17) hay schema hóa đơn đều buộc sửa và test lại lớp UC08.
+ *   → Cải tiến: tách InvoiceRepository (saveInvoice/getInvoice), OrderFinalizer implements IOrderFinalizer
+ *   (finalizePaidOrder) và DeliveryInfoValidator; PlaceOrderController chỉ điều phối quote → prepareInvoice.
+ * [OCP] Đạt một phần. Tổng tiền tính qua calculateInvoiceTotals; quy tắc phí giao hàng xem OCP-04.
+ * [LSP] Không có kế thừa. Hiện thực IOrderFinalizer giữ đúng hợp đồng (ném InsufficientStockException).
+ * [ISP-05] VI PHẠM nhẹ. Phụ thuộc toàn bộ CartController (addItem/updateQuantity/removeItem/getCart) dù
+ *   chỉ dùng readLines/lockLines/checkStock. → Cải tiến: interface ICartReader do PlaceOrder sở hữu.
+ * [DIP-01/04/05] VI PHẠM. Phụ thuộc lớp cụ thể Database (SQL trực tiếp), CartController và hàm
+ *   enqueueOutboxEvent (biết bảng OutboxEvent). Unit test phải giả lập theo chuỗi SQL.
+ *   → Cải tiến: phụ thuộc IInvoiceRepository, ICartReader, IDomainEventPublisher; module inject bản
+ *   PostgreSQL. Điểm đạt: payments chỉ biết IOrderFinalizer (interface do bên sử dụng định nghĩa).
+ */
 @Injectable()
 export class PlaceOrderController implements IOrderFinalizer {
+  // Lab 12 [DIP-01][DIP-04][ISP-05]: Database và CartController cụ thể → IInvoiceRepository, ICartReader.
   constructor(private readonly db: Database, private readonly cart: CartController) {}
 
   /** Returns the canonical delivery info; fails with InvalidDeliveryInfoException before any I/O. */
@@ -83,6 +103,7 @@ export class PlaceOrderController implements IOrderFinalizer {
     return this.getInvoice(sessionId, invoiceId);
   }
 
+  // Lab 12 [SRP-01][DIP-01]: SQL lưu 4 bảng hóa đơn nằm trong control class → nên chuyển vào InvoiceRepository.
   private async saveInvoice(client: Queryable, access: { sessionId: string; requestKey: string; bodyHash: string; cartVersion: number },
     delivery: DeliveryInfo, lines: CartLine[], totals: InvoiceTotals): Promise<number> {
     const info = await client.query('INSERT INTO "DeliveryInfo" ("receiverName","phoneNumber","province","address","email","shippingInstructions") VALUES ($1,$2,$3,$4,$5,$6) RETURNING "deliveryInfoId"',
@@ -110,6 +131,7 @@ export class PlaceOrderController implements IOrderFinalizer {
    * locks and evidence validation. Throws InsufficientStockException so the caller can keep the payment
    * as PAID + NEEDS_REVIEW (Q9).
    */
+  // Lab 12 [SRP-01]: chốt đơn (trừ tồn, dọn giỏ, tạo Order) là trách nhiệm riêng → tách OrderFinalizer implements IOrderFinalizer.
   async finalizePaidOrder(client: Queryable, paid: PaidInvoice): Promise<{ orderId: number }> {
     const items = (await client.query('SELECT * FROM "InvoiceItem" WHERE "invoiceId"=$1 ORDER BY "productId"', [paid.invoiceId])).rows;
     for (const item of items) {

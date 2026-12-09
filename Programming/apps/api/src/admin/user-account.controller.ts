@@ -29,6 +29,13 @@ const STATUSES = ['ACTIVE', 'BLOCKED', 'DEACTIVATED'];
  * operation thiết kế blockAccount/unblockAccount/deactivateAccount/assignRole/updateUserEmail vì
  * màn hình UserFormDialog gửi một bản vá duy nhất.
  */
+/**
+ * Lab 12 - SOLID · PIC: cả nhóm (UC19-UC21 chưa có PIC riêng trong TESTING.md)
+ * [SRP] Đạt (Lab 11: communicational trên tài khoản nhân viên). [OCP][LSP] Không vi phạm.
+ * [ISP-06] Nhận AppConfig để lấy appOrigin. [DIP-01/05/07] VI PHẠM: Database + SQL 5 bảng,
+ *   enqueueOutboxEvent, và fallback `config ?? loadConfig()` đọc thẳng môi trường.
+ *   → Cải tiến: IUserAccountRepository, IDomainEventPublisher, inject APP_ORIGIN bắt buộc.
+ */
 @Injectable()
 export class UserAccountController {
   private readonly appOrigin: string;

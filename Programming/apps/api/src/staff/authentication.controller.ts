@@ -26,6 +26,12 @@ const digest = (token: string) => createHash('sha256').update(token).digest('hex
  * Cohesion - Communicational. Thao tác xác thực, phiên và mật khẩu cùng dùng dữ liệu nhân viên và
  * thông tin định danh.
  */
+/**
+ * Lab 12 - SOLID · PIC: cả nhóm
+ * [SRP] Chấp nhận được: đăng nhập, phiên và mật khẩu cùng dữ liệu định danh. [OCP][LSP][ISP] Không vi phạm.
+ * [DIP-01/05] VI PHẠM. Database + SQL (UserAccount, StaffSession, PasswordReset, AuditLog) và
+ *   enqueueOutboxEvent. Điểm đạt: băm mật khẩu qua Passwords được inject.
+ */
 @Injectable()
 export class AuthenticationController {
   constructor(private readonly db: Database, private readonly passwords: Passwords) {}

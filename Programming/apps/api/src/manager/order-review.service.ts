@@ -25,6 +25,25 @@ type Decision = 'APPROVED' | 'REJECTED';
  * Cohesion - Functional. Ra quyết định cho đơn đang chờ (UC17/UC18) và hoàn tất hoàn tiền của đơn
  * bị từ chối.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Ngô Vũ Minh (UC18 / refund), UC17
+ *
+ * [SRP-03] VI PHẠM. Lớp vừa ra quyết định đơn (approve/reject - UC17), vừa hoàn tồn kho (compensateRejected),
+ *   vừa thực thi hoàn tiền PayPal cùng máy trạng thái RefundTransaction, ghi ReconciliationCase và cảnh báo
+ *   (retryRefund - UC18). Đổi quy trình hoàn tiền hoặc tồn kho đều phải sửa lớp duyệt đơn.
+ *   → Cải tiến: RefundService (retryRefund, retryRefundForOrder) và InventoryService.restoreStock;
+ *   OrderReviewService chỉ đổi trạng thái Order và phát sự kiện.
+ * [OCP-03] VI PHẠM. compensateRejected/retryRefundForOrder kiểm tra gateway === 'PAYPAL'. Hỗ trợ hoàn
+ *   tiền VietQR (thủ công) hay cổng mới phải sửa lớp. → Cải tiến: RefundPolicy theo gateway trong registry.
+ * [LSP-02] VI PHẠM. retryRefund gọi enqueueOutboxEvent(this.db, ...) - Database cũng là Queryable nhưng
+ *   không có ngữ nghĩa transaction: UPDATE RefundTransaction và INSERT OutboxEvent không nguyên tử; lỗi
+ *   giữa hai lệnh làm mất email REFUND_COMPLETED. → Cải tiến: bọc trong db.transaction, hoặc tách kiểu
+ *   TransactionContext chỉ có được từ Database.transaction.
+ * [ISP-01] VI PHẠM (phía dùng). Phụ thuộc IPaymentCard 5 operation nhưng chỉ dùng refundCapture và
+ *   getRefundStatus. → Cải tiến: inject ICardRefund.
+ * [DIP-01/05] VI PHẠM. Database cụ thể, SQL 6 bảng và hàm enqueueOutboxEvent. Điểm đạt: hoàn tiền qua
+ *   token PAYMENT_CARD, không biết PayPalPaymentService.
+ */
 @Injectable()
 export class OrderReviewService {
   constructor(private readonly db: Database, @Inject(PAYMENT_CARD) private readonly card: IPaymentCard) {}
@@ -60,6 +79,7 @@ export class OrderReviewService {
       if (item.productId !== null) await client.query('UPDATE "MediaProduct" SET "stockQuantity"="stockQuantity"+$2,"status"=CASE WHEN "status"=\'OUT_OF_STOCK\' THEN \'AVAILABLE\' ELSE "status" END WHERE "productId"=$1', [item.productId, item.quantity]);
     }
     const paid = (await client.query('SELECT * FROM "PaymentTransaction" WHERE "invoiceId"=$1', [invoiceId])).rows[0];
+    // Lab 12 [OCP-03]: hoàn tiền chỉ cho PAYPAL bằng if; cổng mới phải sửa → RefundPolicy theo gateway.
     if (paid?.gateway === 'PAYPAL') {
       await client.query(`INSERT INTO "RefundTransaction" ("paymentTransactionId","refundRequestId","amount","providerAmount","currency") VALUES ($1,$2,$3,$4,$5) ON CONFLICT ("paymentTransactionId") DO NOTHING`, [paid.paymentTransactionId, randomUUID(), paid.amount, paid.providerAmount, paid.currency]);
       await enqueueOutboxEvent(client, 'refund:' + paid.paymentTransactionId, 'PAYPAL_REFUND', paid.paymentTransactionId, { paymentTransactionId: paid.paymentTransactionId });
@@ -93,6 +113,7 @@ export class OrderReviewService {
    * The uncertain state is persisted BEFORE the provider call, so a crash can never blindly issue a
    * second refund; known refund ids are only read.
    */
+  // Lab 12 [SRP-03]: thực thi hoàn tiền + đối soát + cảnh báo → nên chuyển sang RefundService.
   async retryRefund(paymentTransactionId: number) {
     const row = (await this.db.query(`SELECT r.*,t."attemptId",t."invoiceId",t."captureId",t."gateway",o."orderId",o."userId" AS "reviewerUserId"
       FROM "RefundTransaction" r
@@ -113,6 +134,7 @@ export class OrderReviewService {
       }
       await this.db.query('UPDATE "RefundTransaction" SET "providerRefundId"=$2,"status"=$3::varchar,"refundDateTime"=CASE WHEN $3::varchar=\'SUCCESS\' THEN NOW() ELSE NULL END WHERE "refundTransactionId"=$1', [row.refundTransactionId, result.providerRefundId, result.state]);
       if (result.state !== 'SUCCESS') throw new PaymentOutcomeUnknownException();
+      // Lab 12 [LSP-02]: truyền this.db (autocommit) vào hàm giả định transaction → UPDATE RefundTransaction và INSERT OutboxEvent không nguyên tử.
       await enqueueOutboxEvent(
         this.db,
         `refund-completed:${paymentTransactionId}`,

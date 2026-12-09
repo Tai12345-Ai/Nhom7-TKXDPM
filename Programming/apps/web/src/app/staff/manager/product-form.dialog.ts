@@ -28,6 +28,13 @@ const positive = [Validators.required, Validators.min(0.001)];
  * Lab 11 - Cohesion Functional: nhập và gửi một ProductInput hợp lệ.
  * Lab 11 - Coupling Data: open(product?) nhận dữ liệu cần sửa; phát `saved(productId)` cho màn hình cha.
  */
+/**
+ * Lab 12 - SOLID · OCP-02 · PIC: Vũ Tuấn Minh (UC11)
+ * [OCP-02] VI PHẠM. Template, rebuildDetails() và toProductInput() rẽ nhánh theo category (BOOK|CD → credits,
+ *   CD → tracks, NEWSPAPER → sections). SUBTYPE_FIELDS đã là bảng dữ liệu, nhưng thêm loại media vẫn phải
+ *   sửa dialog. → Cải tiến: MediaFormDescriptor theo loại {fields, credits?, tracks?, sections?, toInput()}.
+ * [SRP][LSP][ISP][DIP] Không vi phạm đáng kể; dữ liệu đi qua ProductManagementClient được inject.
+ */
 @Component({
   selector: 'aims-product-form',
   imports: [Modal, ReactiveFormsModule, VndPipe],

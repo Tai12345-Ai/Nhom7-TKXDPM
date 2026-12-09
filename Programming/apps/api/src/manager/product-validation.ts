@@ -30,6 +30,15 @@ function calendarDate(v: unknown) {
  * trường chung, kích thước, chi tiết subtype, credits/tracks. Đã tách khỏi ProductManagementController
  * để lớp đó chỉ còn các thao tác nghiệp vụ trên CSDL.
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Vũ Tuấn Minh (UC11)
+ *
+ * [SRP] Đạt. Chỉ kiểm tra ProductInput (đã tách khỏi controller ở Lab 11).
+ * [OCP-02] VI PHẠM. Bảng SUBTYPES là điểm mở rộng tốt, nhưng vẫn còn rẽ nhánh cứng: BOOK → coverType,
+ *   DVD → discType, BOOK/CD → authors/artists, CD → tracks, và chuỗi so sánh key để chọn độ dài tối đa.
+ *   Thêm loại media hoặc trường mới phải sửa hàm. → Cải tiến: mỗi MediaTypeHandler tự khai báo
+ *   validate(details) và FieldSpec {key, type, maxLength, allowedValues}; validateProduct chỉ duyệt spec.
+ */
 export function validateProduct(input: ProductInput): void {
   if (!input || Array.isArray(input) || !Object.hasOwn(SUBTYPES, input.category)) throw new InvalidInputException('Loại sản phẩm không hợp lệ; mỗi lần chỉ thêm/sửa một sản phẩm.');
   if (!integer(input.originalValue, 1) || !integer(input.currentPrice, 0) || input.currentPrice * 100 < input.originalValue * 60 || input.currentPrice * 100 > input.originalValue * 120) throw new InvalidPriceException('Giá hiện tại phải nằm trong 60%–120% giá trị gốc.');
@@ -44,6 +53,7 @@ export function validateProduct(input: ProductInput): void {
     else if (['runtime', 'numberOfPages'].includes(key)) { if (!integer(value, 1, 2_147_483_647)) throw new InvalidInputException(`${key} phải là số nguyên dương.`); }
     else if (!text(value, key === 'issueNumber' || key === 'publicationFrequency' || key === 'language' || key === 'genre' || key === 'coverType' || key === 'discType' ? 50 : key === 'ISSN' ? 20 : 100)) throw new InvalidInputException(`${key} không hợp lệ.`);
   }
+  // Lab 12 [OCP-02]: quy tắc riêng từng loại viết cứng → mỗi MediaTypeHandler tự validate.
   if (input.category === 'BOOK' && !['paperback', 'hardcover'].includes(detail.coverType.toLowerCase())) throw new InvalidInputException('Loại bìa không hợp lệ.');
   if (input.category === 'DVD' && !['Blu-ray', 'HD-DVD'].includes(detail.discType)) throw new InvalidInputException('Loại đĩa phải là Blu-ray hoặc HD-DVD.');
   const names = input.category === 'BOOK' ? input.authors : input.category === 'CD' ? input.artists : undefined;

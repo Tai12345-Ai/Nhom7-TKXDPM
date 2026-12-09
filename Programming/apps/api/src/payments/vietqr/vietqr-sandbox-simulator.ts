@@ -10,6 +10,12 @@ import { VietQRApiClient } from './vietqr-api-client';
  * Cohesion - Functional. Chỉ yêu cầu VietQR sandbox gọi lại transactionSync (SD SimulateSandboxPayment).
  * Kết quả của lời gọi này không bao giờ được coi là bằng chứng thanh toán.
  */
+/**
+ * Lab 12 - SOLID · PIC: Trần Hoài Nam (UC09)
+ * [SRP][OCP][LSP][ISP] Đạt (một operation simulatePayment theo IVietQRSandboxTool).
+ * [DIP-03] VI PHẠM nhẹ. Tự new VietQRApiClient; hai lớp VietQR tạo hai client và hai cache token riêng.
+ *   → Cải tiến: inject một VietQRApiClient dùng chung.
+ */
 export class VietQRSandboxSimulator implements IVietQRSandboxTool {
   private readonly client: VietQRApiClient;
   private readonly bankCode: string;

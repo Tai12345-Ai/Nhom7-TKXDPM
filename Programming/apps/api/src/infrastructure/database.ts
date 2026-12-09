@@ -16,6 +16,15 @@ export interface Queryable { query(sql: string, params?: unknown[]): Promise<Que
  * Cohesion - Functional. Quản lý kết nối PostgreSQL và vòng đời transaction (commit, rollback, trả
  * client về pool).
  */
+/**
+ * Lab 12 - SOLID · PIC: cả nhóm
+ * [SRP][OCP] Đạt. [ISP] Đạt: Queryable chỉ có một operation query.
+ * [LSP-02] VI PHẠM. Database và client trong transaction() cùng là Queryable nhưng không cùng ngữ nghĩa:
+ *   qua Database mỗi câu lệnh tự commit nên SELECT ... FOR UPDATE (requireActiveRole) nhả khóa ngay và
+ *   enqueueOutboxEvent không còn nguyên tử. → Cải tiến: tách TransactionContext cho hàm cần transaction.
+ * [DIP-07] VI PHẠM nhẹ. Giá trị mặc định của constructor gọi loadConfig() (đọc process.env).
+ *   → Cải tiến: bỏ mặc định, chỉ nhận connectionString từ InfrastructureModule.
+ */
 @Injectable()
 export class Database implements OnModuleDestroy, Queryable {
   private readonly pool: Pool;

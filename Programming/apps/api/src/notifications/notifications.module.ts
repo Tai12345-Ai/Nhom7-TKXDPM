@@ -32,6 +32,12 @@ export function registerNotificationHandlers(outbox: OutboxDispatcher, notificat
  *
  * Cohesion - Temporal. Bật/tắt chu kỳ gửi theo vòng đời module (Lab 11 §2.2.3: chấp nhận được).
  */
+/**
+ * Lab 12 - SOLID · PIC: Dương Thanh Minh, Ngô Vũ Minh
+ * [DIP-06] VI PHẠM nhẹ. OutboxWorker và registerNotificationHandlers nhận lớp cụ thể NotificationService
+ *   dù module đã đăng ký token NOTIFICATION_SERVICE (INotificationService). → Cải tiến: @Inject token.
+ * [ISP-06] Nhận cả AppConfig chỉ để đọc outboxAutoDelivery.
+ */
 @Injectable()
 class OutboxWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>; private running = false;

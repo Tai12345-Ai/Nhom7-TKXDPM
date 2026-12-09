@@ -24,6 +24,12 @@ const transport = new FetchTransport();
  *
  * Cohesion - Temporal (khởi tạo) — đặc trưng của module cấu hình, chấp nhận được theo Lab 11 §2.2.3.
  */
+/**
+ * Lab 12 - SOLID · PIC: Trần Hoài Nam, Ngô Vũ Minh
+ * [DIP] Đạt. Composition root: nơi duy nhất new lớp cụ thể (FetchTransport, VietQR*, PayPal*) và gắn với
+ *   token interface. Khi sửa DIP-03, các client/mapper của subsystem cũng nên được tạo tại đây.
+ * [OCP-01] Thêm cổng mới hiện phải sửa factory PAYMENT_SETTINGS; nên dùng multi-provider PaymentMethodStrategy.
+ */
 @Module({
   imports: [CustomerModule],
   controllers: [PaymentApi, VietQRCallbackApi],

@@ -10,6 +10,14 @@ import { CardPaymentRequest, IPaymentCard } from './payment.types';
  * - Expires stale PENDING PayPal attempts whose quote window has elapsed and releases their stock holds.
  * - Reconciles UNKNOWN PayPal attempts after their 60s capture lease expires.
  */
+/**
+ * Lab 12 - SOLID · PIC: Ngô Vũ Minh (UC10)
+ * [SRP] Đạt (hết hạn attempt và đối soát PayPal UNKNOWN).
+ * [OCP] VI PHẠM nhẹ (OCP-01): SQL lọc cứng gateway='PAYPAL'; đối soát cổng khác phải sửa job.
+ * [ISP-01] Dùng IPaymentCard nhưng chỉ cần reconcileOrder.
+ * [DIP-01/02] VI PHẠM. Phụ thuộc Database và lớp cụ thể AIMSPaymentService; tự UPDATE StockReservation
+ *   (lặp lại releaseReservation). → Cải tiến: IPaymentEvidenceRecorder + StockReservationService.
+ */
 @Injectable()
 export class PaymentReconciliationJob {
   constructor(

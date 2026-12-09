@@ -45,6 +45,24 @@ export function toPublicAttempt(row: any) {
  * toán của một hóa đơn (IPaymentRecordPort trong thiết kế: registerPending, findPending, markState,
  * recordSuccessIfNew, readStatus). Trước đây lớp còn điều phối gọi cổng (sequential + logical).
  */
+/**
+ * Lab 12 - Design Principles (SOLID) · PIC: Dương Thanh Minh, Trần Hoài Nam (UC09), Ngô Vũ Minh (UC10)
+ *
+ * [SRP-02] VI PHẠM. Ngoài vòng đời PaymentAttempt, lớp còn: giữ/nhả tồn kho (ensureStock, releaseReservation,
+ *   INSERT StockReservation), ghi hồ sơ đối soát (reconciliation), so khớp bằng chứng theo từng cổng
+ *   (isSameEvidence, matchesAttempt) và dựng màn hình trạng thái đọc cả Order, OutboxEvent (readStatus).
+ *   Ảnh hưởng: 220 dòng, đổi chính sách giữ tồn hay hiển thị email cũng chạm vào lớp ghi nhận tiền.
+ *   → Cải tiến: StockReservationService, ReconciliationRecorder, PaymentEvidenceVerifier, PaymentStatusQuery.
+ * [OCP-01] VI PHẠM. Rẽ nhánh theo cổng: registerPending (PAYPAL + quoteExpiresAt), markPending
+ *   ('qrCode' in session), matchesAttempt (VIETQR ? content : providerOrderId), numericAmount (USD).
+ *   Thêm cổng mới (ví dụ MoMo) phải sửa các nhánh này. → Cải tiến: GatewayPolicy theo cổng
+ *   {attemptColumns(session), matches(attempt, evidence), isExpired(attempt)} đăng ký trong registry.
+ * [LSP] Không có kế thừa; hiện thực IPaymentRecordPort đúng hợp đồng idempotent.
+ * [ISP-04] VI PHẠM. 9 operation public cho 4 nhóm client (PayOrderController, VietQRCallbackService,
+ *   VietQRPaymentService, PaymentReconciliationJob); các client phải dùng Pick<...> để tự thu hẹp.
+ *   → Cải tiến: IPaymentAttemptLifecycle, IPendingPaymentLookup, IPaymentEvidenceRecorder, IPaymentStatusReader.
+ * [DIP-01] VI PHẠM. Phụ thuộc Database và SQL trên 8 bảng. Điểm đạt: chốt đơn qua IOrderFinalizer.
+ */
 @Injectable()
 export class AIMSPaymentService implements IPaymentRecordPort {
   constructor(private readonly db: Database, @Inject(ORDER_FINALIZER) private readonly finalizer: IOrderFinalizer) {}
@@ -69,6 +87,7 @@ export class AIMSPaymentService implements IPaymentRecordPort {
       if (invoice.status !== 'PENDING') throw new InvalidOrderStateException('Hóa đơn không còn chờ thanh toán.');
       const previous = (await client.query('SELECT * FROM "PaymentAttempt" WHERE "invoiceId"=$1 AND "state" IN (\'INITIATING\',\'PENDING\',\'UNKNOWN\') ORDER BY "attemptId" DESC LIMIT 1 FOR UPDATE', [invoiceId])).rows[0];
       if (previous) {
+        // Lab 12 [OCP-01]: quy tắc hết hạn báo giá riêng PayPal → GatewayPolicy.isExpired().
         if (previous.gateway === 'PAYPAL' && previous.state === 'PENDING' && previous.quoteExpiresAt && new Date(previous.quoteExpiresAt).getTime() <= Date.now()) {
           await client.query('UPDATE "PaymentAttempt" SET "state"=\'EXPIRED\' WHERE "attemptId"=$1', [previous.attemptId]);
           await this.releaseReservation(client, previous.attemptId);
@@ -92,6 +111,7 @@ export class AIMSPaymentService implements IPaymentRecordPort {
     });
   }
 
+  // Lab 12 [SRP-02]: kiểm tra/giữ tồn kho không thuộc trách nhiệm ghi nhận thanh toán → StockReservationService.
   private async ensureStock(client: Queryable, items: { productId: number; quantity: number }[]) {
     const ids = items.map(i => i.productId);
     const products = (await client.query('SELECT * FROM "MediaProduct" WHERE "productId"=ANY($1::int[]) ORDER BY "productId" FOR UPDATE', [ids])).rows;
@@ -110,6 +130,7 @@ export class AIMSPaymentService implements IPaymentRecordPort {
   async markPending(sessionId: string, invoiceId: number, attemptId: number, session: QRCode | CardPaymentSession) {
     return this.db.transaction(async client => {
       await this.lockInvoice(client, sessionId, invoiceId);
+      // Lab 12 [OCP-01]: phân biệt cổng bằng kiểu phiên; cổng mới phải thêm nhánh.
       if ('qrCode' in session) return (await client.query('UPDATE "PaymentAttempt" SET "state"=\'PENDING\',"qrCode"=$2,"qrReference"=$3,"bankAccount"=$4,"content"=$5 WHERE "attemptId"=$1 AND "state"=\'INITIATING\' RETURNING *', [attemptId, session.qrCode, session.qrReference, session.bankAccount, session.content])).rows[0] ?? null;
       return (await client.query('UPDATE "PaymentAttempt" SET "state"=\'PENDING\',"providerOrderId"=$2,"approvalUrl"=$3 WHERE "attemptId"=$1 AND "state"=\'INITIATING\' RETURNING *', [attemptId, session.providerOrderId, session.approvalUrl])).rows[0] ?? null;
     });
@@ -204,9 +225,11 @@ export class AIMSPaymentService implements IPaymentRecordPort {
       && numericAmount(payment.amount, payment.currency) === numericAmount(Number(attempt.providerAmount).toFixed(2), 'USD')
       && typeof payment.providerTransactionId === 'string' && payment.providerTransactionId.length > 0 && payment.providerTransactionId.length <= 100
       && Number.isFinite(Date.parse(payment.transactionDateTime))
+      // Lab 12 [OCP-01]: điều kiện khớp bằng chứng theo từng cổng → GatewayPolicy.matches().
       && (payment.gateway === 'VIETQR' ? payment.content === attempt.content : payment.providerOrderId === attempt.providerOrderId && payment.captureId === payment.providerTransactionId);
   }
 
+  // Lab 12 [SRP-02]: truy vấn hiển thị (Order, OutboxEvent) → PaymentStatusQuery.
   async readStatus(invoiceId: number, sessionId: string) {
     const invoice = (await this.db.query('SELECT i.* FROM "Invoice" i JOIN "InvoiceAccess" a USING ("invoiceId") WHERE i."invoiceId"=$1 AND a."sessionId"=$2', [invoiceId, sessionId])).rows[0];
     if (!invoice) throw new ResourceNotFoundException('Không tìm thấy hóa đơn trong phiên mua hàng.');

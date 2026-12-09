@@ -13,6 +13,14 @@ import { AIMSException } from '../exceptions/aims.exceptions';
  * Cohesion - Functional. Chuẩn hóa mã lỗi, thông điệp và trạng thái kết quả chưa xác định của thanh
  * toán.
  */
+/**
+ * Lab 12 - SOLID · LSP-01 · PIC: Trần Hoài Nam, Ngô Vũ Minh
+ * [LSP-01] VI PHẠM. PaymentException thêm code/uncertain và cần HTTP status khác (503 khi chưa ánh xạ)
+ *   nhưng AIMSException không có hợp đồng này. Client của lớp cha (ApplicationErrorFilter, OutboxDispatcher)
+ *   phải instanceof PaymentException trước; nếu chỉ xử lý như AIMSException thì lỗi thanh toán chưa xác định
+ *   rơi vào nhánh mặc định 400 → client phải biết lớp con (trái định nghĩa LSP trong bài giảng).
+ *   → Cải tiến: đưa code, httpStatus, uncertain (mặc định false) vào AIMSException; lớp con override giá trị.
+ */
 export class PaymentException extends AIMSException {
   constructor(readonly code: string, message: string, readonly uncertain = false) { super(message); }
 }
@@ -34,6 +42,13 @@ export class InvalidPaymentException extends InvalidPaymentRequestException {
   constructor() { super('INVALID_PAYMENT', 'Thông tin thanh toán không hợp lệ.'); }
 }
 
+/**
+ * Lab 12 - SOLID · LSP-03 · PIC: Trần Hoài Nam (UC09)
+ * [LSP-03] VI PHẠM. Lớp cha InvalidPaymentRequestException nghĩa là yêu cầu phía khách sai (HTTP 400,
+ *   uncertain=false). Lớp con lại biểu diễn phản hồi sai của cổng thanh toán (lỗi phía provider); client
+ *   xử lý theo lớp cha sẽ báo lỗi do khách. → Cải tiến: kế thừa PaymentException với code
+ *   PROVIDER_RESPONSE_INVALID (HTTP 502), không kế thừa nhánh lỗi yêu cầu.
+ */
 export class InvalidProviderResponseException extends InvalidPaymentRequestException {
   constructor() { super('INVALID_PAYMENT', 'Phản hồi từ cổng thanh toán không khớp yêu cầu.'); }
 }
@@ -149,6 +164,13 @@ export class RefundFailedException extends PaymentException {
   constructor() { super('REFUND_FAILED', 'Hoàn tiền PayPal thất bại; đã ghi nhận để quản lý xử lý.'); }
 }
 
+/**
+ * Lab 12 - SOLID · OCP-05 · PIC: Ngô Vũ Minh, Trần Hoài Nam
+ * [OCP-05][SRP] VI PHẠM. Hàm dùng chung cho mọi subsystem (PaymentHttpClient) nhưng chứa mã lỗi riêng
+ *   của PayPal (INSTRUMENT_DECLINED, ORDER_ALREADY_CAPTURED...). Thêm ánh xạ lỗi VietQR phải sửa hàm
+ *   chung và test lại cả PayPal. → Cải tiến: interface ProviderErrorMapper truyền qua ClientOptions
+ *   (PayPalErrorMapper, VietQRErrorMapper); PaymentHttpClient chỉ gọi mapper được inject.
+ */
 export function mapProviderError(status: number, body: unknown): PaymentException {
   const issue = (body as { details?: { issue?: string }[] } | null)?.details?.[0]?.issue;
   if (status === 401 || status === 403) return new PaymentAuthenticationException();
