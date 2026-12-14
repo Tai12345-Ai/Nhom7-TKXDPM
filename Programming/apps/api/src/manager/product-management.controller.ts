@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Database, Queryable } from '../infrastructure/database';
 import { DeletionQuotaExceededException, InvalidInputException, InvalidOrderStateException, ResourceNotFoundException } from '../exceptions/aims.exceptions';
 import { requireActiveRole } from '../staff/staff-authorization';
-import { COMMON_COLUMNS as common, integer, ProductInput, SUBTYPES as fields, text, validateProduct } from './product-validation';
+import { COMMON_COLUMNS as common, integer, ProductInput, text, validateProduct } from './product-validation';
+import { MediaProductCreator, mediaCreatorFor } from './media/media-product-creator';
 export type { ProductInput } from './product-validation';
 
 const MAX_DELETE_PER_REQUEST = 10;
@@ -31,10 +32,10 @@ const MAX_DELETE_PER_DAY = 20;
  *   và điều chỉnh tồn kho (adjustStock). Mỗi quy tắc nghiệp vụ đổi đều sửa cùng một lớp 127 dòng.
  *   → Cải tiến: ProductRepository + MediaTypeHandler (OCP-02), ProductHistoryRecorder, DeletionQuotaPolicy,
  *   StockAdjustmentService; controller chỉ điều phối transaction và kiểm tra quyền.
- * [OCP-02] VI PHẠM. subtype()/updateProduct() rẽ nhánh theo category (BOOK|CD → credits, CD → tracks,
- *   NEWSPAPER → sections; danh sách cứng 4 bảng khi xóa chi tiết). Thêm loại media phải sửa lớp này,
- *   product-validation.ts, ProductCatalogController và ProductFormDialog. → Cải tiến: interface
- *   MediaTypeHandler {validate, insertDetails, deleteDetails, loadDetails} cho Book/CD/DVD/Newspaper.
+ * [OCP-02] ĐÃ CẢI TIẾN một phần (Design Pattern: Factory Method, thư mục media/). Kiểm tra riêng và ghi
+ *   chi tiết theo loại nay qua MediaProductCreator → MediaTypeHandler, không còn rẽ nhánh theo category.
+ *   Còn lại: danh sách cứng 4 bảng khi xóa chi tiết (updateProduct), ProductCatalogController và
+ *   ProductFormDialog.
  * [LSP] Không có kế thừa. requireActiveRole luôn nhận client transaction (đúng giả định khóa, xem LSP-02).
  * [ISP] Đạt. Mỗi operation nhận đúng userId/productId/input.
  * [DIP-01] VI PHẠM. Phụ thuộc lớp cụ thể Database và SQL nhiều bảng. → Cải tiến: IProductRepository,
@@ -55,33 +56,26 @@ export class ProductManagementController {
     return client.query('INSERT INTO "ProductHistory" ("productId","productIdSnapshot","userId","operationType","changeDetails","productTitleSnapshot","barcodeSnapshot") VALUES ($1,$1,$2,$3,$4,$5,$6)',
       [productId, userId, operation, JSON.stringify(details), titleSnapshot, barcodeSnapshot]);
   }
-  private async subtype(client: Queryable, id: number, input: ProductInput) {
-    const schema = fields[input.category], columns = [...schema.required, ...schema.optional];
-    await client.query(`INSERT INTO "${schema.table}" ("productId",${columns.map(c => `"${c}"`).join(',')}) VALUES ($1,${columns.map((_, i) => '$' + (i + 2)).join(',')})`, [id, ...columns.map(c => input.details[c] ?? null)]);
-    // Lab 12 [OCP-02]: chuỗi if theo category; thêm loại media phải sửa → MediaTypeHandler.insertDetails().
-    if (input.category === 'BOOK' || input.category === 'CD') {
-      const book = input.category === 'BOOK', table = book ? 'Author' : 'Artist', key = book ? 'authorId' : 'artistId', join = book ? 'BookAuthor' : 'CDArtist';
-      for (const name of new Set(book ? input.authors : input.artists)) {
-        const credit = await client.query(`INSERT INTO "${table}" ("name") VALUES ($1) RETURNING "${key}"`, [name.trim()]);
-        await client.query(`INSERT INTO "${join}" ("productId","${key}") VALUES ($1,$2)`, [id, credit.rows[0][key]]);
-      }
-    }
-    if (input.category === 'CD') for (const track of input.tracks!) await client.query('INSERT INTO "Track" ("productId","title","length") VALUES ($1,$2,$3)', [id, track.title, track.length]);
-    if (input.category === 'NEWSPAPER') for (const section of input.sections ?? []) await client.query('INSERT INTO "NewspaperSection" ("productId","name") VALUES ($1,$2)', [id, section]);
+  /** Kiểm tra chung rồi để creator của đúng loại media kiểm tra phần riêng (Factory Method). */
+  private prepare(input: ProductInput): MediaProductCreator {
+    validateProduct(input);
+    const creator = mediaCreatorFor(input.category);
+    creator.validate(input);
+    return creator;
   }
   async addProduct(userId: number, input: ProductInput) {
-    validateProduct(input);
+    const creator = this.prepare(input);
     return this.db.transaction(async client => {
       await this.authorize(client, userId);
       const row = await client.query(`INSERT INTO "MediaProduct" (${common.map(c => `"${c}"`).join(',')},"status") VALUES (${common.map((_, i) => '$' + (i + 1)).join(',')},$12) RETURNING "productId"`, [...common.map(c => input[c]), input.stockQuantity ? 'AVAILABLE' : 'OUT_OF_STOCK']);
       const productId = row.rows[0].productId;
-      await this.subtype(client, productId, input);
+      await creator.save(client, productId, input);
       await this.history(client, userId, productId, 'ADD', input, input.title, input.barcode);
       return { productId };
     });
   }
   async updateProduct(userId: number, productId: number, input: ProductInput) {
-    validateProduct(input);
+    const creator = this.prepare(input);
     return this.db.transaction(async client => {
       await this.authorize(client, userId);
       const previous = (await client.query('SELECT * FROM "MediaProduct" WHERE "productId"=$1 FOR UPDATE', [productId])).rows[0];
@@ -93,7 +87,7 @@ export class ProductManagementController {
       await client.query('DELETE FROM "CDArtist" WHERE "productId"=$1', [productId]);
       // Lab 12 [OCP-02]: danh sách bảng subtype cố định → MediaTypeHandler.deleteDetails().
       for (const table of ['Book', 'CD', 'DVD', 'Newspaper']) await client.query(`DELETE FROM "${table}" WHERE "productId"=$1`, [productId]);
-      await this.subtype(client, productId, input);
+      await creator.save(client, productId, input);
       await this.history(client, userId, productId, 'EDIT', { before: previous, after: input }, input.title, input.barcode);
       return { productId };
     });
