@@ -30,7 +30,9 @@ export type { PayPalConfig } from './paypal.mapper';
  */
 /**
  * Design Pattern - Object Adapter.
- * Target: IPaymentCard; Adapter: PayPalPaymentService; Client: PayOrderController.
+ * Target: IPaymentCard; Adapter: PayPalPaymentService.
+ * Clients: PayPalPaymentMethod (createOrder), PayOrderController (capture/reconcile),
+ * PaymentReconciliationJob (reconcile), OrderReviewService (refund).
  * Adaptees: PayPalOrdersClient/PayPalPaymentsClient. PayPalMapper translates AIMS requests and
  * provider responses/errors, so checkout does not depend on PayPal's wire format or endpoint API.
  * Composition implements adaptation; constructor-created collaborators remain a documented DIP limit.

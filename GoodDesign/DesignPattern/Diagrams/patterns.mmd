@@ -26,15 +26,25 @@ classDiagram
   DVDCreator ..> DVDHandler : creates
   NewspaperCreator ..> NewspaperHandler : creates
 
-%% Adapter (same source, separate subgraph in the PDF report)
+%% Strategy + Object Adapter (payment subsystem)
+  class PaymentMethodStrategy {
+    <<interface>>
+    +gateway Gateway
+    +availability()
+    +prepare(sessionId, invoiceId)
+  }
   class IPaymentCard {
     <<interface>>
   }
   class IPaymentQRCode {
     <<interface>>
   }
-  PayOrderController --> IPaymentCard
-  PayOrderController --> IPaymentQRCode
+  PayOrderController --> PaymentMethodStrategy : selects
+  PayOrderController --> IPaymentCard : capture / reconcile
+  VietQRPaymentMethod ..|> PaymentMethodStrategy
+  PayPalPaymentMethod ..|> PaymentMethodStrategy
+  VietQRPaymentMethod --> IPaymentQRCode : uses
+  PayPalPaymentMethod --> IPaymentCard : uses
   PayPalPaymentService ..|> IPaymentCard
   VietQRPaymentService ..|> IPaymentQRCode
   PayPalPaymentService --> PayPalOrdersClient
@@ -42,14 +52,3 @@ classDiagram
   PayPalPaymentService --> PayPalMapper
   VietQRPaymentService --> VietQRApiClient
   VietQRPaymentService --> VietQRPaymentMapper
-
-  class PaymentMethodStrategy {
-    <<interface>>
-    +availability()
-    +prepare(sessionId, invoiceId)
-  }
-  PayOrderController --> PaymentMethodStrategy : selects
-  VietQRPaymentMethod ..|> PaymentMethodStrategy
-  PayPalPaymentMethod ..|> PaymentMethodStrategy
-  VietQRPaymentMethod --> IPaymentQRCode
-  PayPalPaymentMethod --> IPaymentCard

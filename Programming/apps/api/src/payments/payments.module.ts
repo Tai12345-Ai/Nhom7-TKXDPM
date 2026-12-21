@@ -29,7 +29,9 @@ const transport = new FetchTransport();
  * Lab 12 - SOLID · PIC: Trần Hoài Nam, Ngô Vũ Minh
  * [DIP] Đạt. Composition root: nơi duy nhất new lớp cụ thể (FetchTransport, VietQR*, PayPal*) và gắn với
  *   token interface. Khi sửa DIP-03, các client/mapper của subsystem cũng nên được tạo tại đây.
- * [OCP-01] Thêm cổng mới hiện phải sửa factory PAYMENT_SETTINGS; nên dùng multi-provider PaymentMethodStrategy.
+ * [OCP-01] ĐÃ CẢI TIẾN một phần (Design Pattern: Strategy, PAYMENT_METHOD_STRATEGIES). Khởi tạo và
+ *   kiểm tra khả dụng theo cổng đã tách sang PaymentMethodStrategy; thêm cổng mới vẫn cần cập nhật
+ *   PAYMENT_SETTINGS và kiểu Gateway.
  */
 @Module({
   imports: [CustomerModule],

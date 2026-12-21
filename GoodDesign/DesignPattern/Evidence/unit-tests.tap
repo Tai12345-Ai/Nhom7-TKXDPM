@@ -2,823 +2,823 @@ TAP version 13
 # Subtest: CART-0 CartController.addItem rejects invalid quantity before database access
 ok 1 - CART-0 CartController.addItem rejects invalid quantity before database access
   ---
-  duration_ms: 2.276
+  duration_ms: 2.128
   type: 'test'
   ...
 # Subtest: CART--1 CartController.addItem rejects invalid quantity before database access
 ok 2 - CART--1 CartController.addItem rejects invalid quantity before database access
   ---
-  duration_ms: 0.3759
+  duration_ms: 0.5026
   type: 'test'
   ...
 # Subtest: CART-1.5 CartController.addItem rejects invalid quantity before database access
 ok 3 - CART-1.5 CartController.addItem rejects invalid quantity before database access
   ---
-  duration_ms: 0.2628
+  duration_ms: 0.2786
   type: 'test'
   ...
 # Subtest: CART-NaN CartController.addItem rejects invalid quantity before database access
 ok 4 - CART-NaN CartController.addItem rejects invalid quantity before database access
   ---
-  duration_ms: 0.2595
+  duration_ms: 0.2355
   type: 'test'
   ...
 # Subtest: CART-HELD CartController.readLines reports reservation-adjusted available stock
 ok 5 - CART-HELD CartController.readLines reports reservation-adjusted available stock
   ---
-  duration_ms: 0.7403
+  duration_ms: 0.888
   type: 'test'
   ...
 # Subtest: CAT-01 ProductCatalogController.searchProducts returns 20 initial products and numeric money
 ok 6 - CAT-01 ProductCatalogController.searchProducts returns 20 initial products and numeric money
   ---
-  duration_ms: 3.0564
+  duration_ms: 2.8
   type: 'test'
   ...
 # Subtest: CAT-02 ProductCatalogController.searchProducts combines title/category search and inclusive equal prices
 ok 7 - CAT-02 ProductCatalogController.searchProducts combines title/category search and inclusive equal prices
   ---
-  duration_ms: 1.6245
+  duration_ms: 2.2259
   type: 'test'
   ...
 # Subtest: CAT-03 ProductCatalogController.searchProducts rejects inverted price bounds
 ok 8 - CAT-03 ProductCatalogController.searchProducts rejects inverted price bounds
   ---
-  duration_ms: 0.9706
+  duration_ms: 1.7108
   type: 'test'
   ...
 # Subtest: CAT-04 ProductCatalogController.searchProducts returns an empty search result
 ok 9 - CAT-04 ProductCatalogController.searchProducts returns an empty search result
   ---
-  duration_ms: 0.3429
+  duration_ms: 0.8165
   type: 'test'
   ...
 # Subtest: DET-01 ProductCatalogController.getProductDetails reports a missing product
 ok 10 - DET-01 ProductCatalogController.getProductDetails reports a missing product
   ---
-  duration_ms: 0.7899
+  duration_ms: 1.1925
   type: 'test'
   ...
 # Subtest: DET-BOOK ProductCatalogController.getProductDetails returns subtype details and all credits
 ok 11 - DET-BOOK ProductCatalogController.getProductDetails returns subtype details and all credits
   ---
-  duration_ms: 0.9985
+  duration_ms: 0.6754
   type: 'test'
   ...
 # Subtest: DET-CD ProductCatalogController.getProductDetails returns subtype details and all credits
 ok 12 - DET-CD ProductCatalogController.getProductDetails returns subtype details and all credits
   ---
-  duration_ms: 0.4006
+  duration_ms: 0.4177
   type: 'test'
   ...
 # Subtest: DET-DVD ProductCatalogController.getProductDetails returns subtype details and all credits
 ok 13 - DET-DVD ProductCatalogController.getProductDetails returns subtype details and all credits
   ---
-  duration_ms: 0.3552
+  duration_ms: 0.4231
   type: 'test'
   ...
 # Subtest: DET-NEWSPAPER ProductCatalogController.getProductDetails returns subtype details and all credits
 ok 14 - DET-NEWSPAPER ProductCatalogController.getProductDetails returns subtype details and all credits
   ---
-  duration_ms: 0.5142
+  duration_ms: 0.9891
   type: 'test'
   ...
 # Subtest: DET-SEC ProductCatalogController.getProductDetails includes newspaper sections
 ok 15 - DET-SEC ProductCatalogController.getProductDetails includes newspaper sections
   ---
-  duration_ms: 0.4843
+  duration_ms: 0.9621
   type: 'test'
   ...
 # Subtest: CAT-05 ProductCatalogController.searchProducts escapes literal search wildcards
 ok 16 - CAT-05 ProductCatalogController.searchProducts escapes literal search wildcards
   ---
-  duration_ms: 0.4007
+  duration_ms: 0.6298
   type: 'test'
   ...
 # Subtest: FX-01 usdQuote rejects a missing quote
 ok 17 - FX-01 usdQuote rejects a missing quote
   ---
-  duration_ms: 6.9464
+  duration_ms: 14.0986
   type: 'test'
   ...
 # Subtest: FX-02 usdQuote computes exact cents using the supplied quote
 ok 18 - FX-02 usdQuote computes exact cents using the supplied quote
   ---
-  duration_ms: 2.5547
+  duration_ms: 5.0396
   type: 'test'
   ...
 # Subtest: FX-03 usdQuote rejects an expired quote
 ok 19 - FX-03 usdQuote rejects an expired quote
   ---
-  duration_ms: 0.9579
+  duration_ms: 1.6049
   type: 'test'
   ...
 # Subtest: DEL-V1 DeliveryInput accepts 0987654321
 ok 20 - DEL-V1 DeliveryInput accepts 0987654321
   ---
-  duration_ms: 10.9899
+  duration_ms: 9.6709
   type: 'test'
   ...
 # Subtest: DEL-V2 DeliveryInput accepts 0987 654 321
 ok 21 - DEL-V2 DeliveryInput accepts 0987 654 321
   ---
-  duration_ms: 1.91
+  duration_ms: 1.7779
   type: 'test'
   ...
 # Subtest: DEL-V3 DeliveryInput accepts 0987.654.321
 ok 22 - DEL-V3 DeliveryInput accepts 0987.654.321
   ---
-  duration_ms: 0.6928
+  duration_ms: 0.6809
   type: 'test'
   ...
 # Subtest: DEL-V4 DeliveryInput accepts 0987-654-321
 ok 23 - DEL-V4 DeliveryInput accepts 0987-654-321
   ---
-  duration_ms: 0.5403
+  duration_ms: 0.4071
   type: 'test'
   ...
 # Subtest: DEL-V5 DeliveryInput accepts 0 987 654 321
 ok 24 - DEL-V5 DeliveryInput accepts 0 987 654 321
   ---
-  duration_ms: 0.5691
+  duration_ms: 0.475
   type: 'test'
   ...
 # Subtest: DEL-I1 DeliveryInput rejects ""
 ok 25 - DEL-I1 DeliveryInput rejects ""
   ---
-  duration_ms: 1.0755
+  duration_ms: 1.0795
   type: 'test'
   ...
 # Subtest: DEL-I2 DeliveryInput rejects "9876543210"
 ok 26 - DEL-I2 DeliveryInput rejects "9876543210"
   ---
-  duration_ms: 0.5116
+  duration_ms: 0.6291
   type: 'test'
   ...
 # Subtest: DEL-I3 DeliveryInput rejects "098765432"
 ok 27 - DEL-I3 DeliveryInput rejects "098765432"
   ---
-  duration_ms: 0.3647
+  duration_ms: 0.4158
   type: 'test'
   ...
 # Subtest: DEL-I4 DeliveryInput rejects "09876543210"
 ok 28 - DEL-I4 DeliveryInput rejects "09876543210"
   ---
-  duration_ms: 2.5563
+  duration_ms: 2.5133
   type: 'test'
   ...
 # Subtest: DEL-I5 DeliveryInput rejects "0987.654-321"
 ok 29 - DEL-I5 DeliveryInput rejects "0987.654-321"
   ---
-  duration_ms: 0.9375
+  duration_ms: 0.783
   type: 'test'
   ...
 # Subtest: DEL-I6 DeliveryInput rejects "0987/654/321"
 ok 30 - DEL-I6 DeliveryInput rejects "0987/654/321"
   ---
-  duration_ms: 0.6037
+  duration_ms: 0.3879
   type: 'test'
   ...
 # Subtest: DEL-I7 DeliveryInput rejects "0987--654321"
 ok 31 - DEL-I7 DeliveryInput rejects "0987--654321"
   ---
-  duration_ms: 0.38
+  duration_ms: 0.2508
   type: 'test'
   ...
 # Subtest: DEL-I8 DeliveryInput rejects "098765432x"
 ok 32 - DEL-I8 DeliveryInput rejects "098765432x"
   ---
-  duration_ms: 0.3274
+  duration_ms: 0.2305
   type: 'test'
   ...
 # Subtest: DEL-R-receiverName DeliveryInput rejects blank receiverName
 ok 33 - DEL-R-receiverName DeliveryInput rejects blank receiverName
   ---
-  duration_ms: 0.7023
+  duration_ms: 0.5764
   type: 'test'
   ...
 # Subtest: DEL-R-address DeliveryInput rejects blank address
 ok 34 - DEL-R-address DeliveryInput rejects blank address
   ---
-  duration_ms: 0.3751
+  duration_ms: 0.3823
   type: 'test'
   ...
 # Subtest: DEL-R-email DeliveryInput rejects blank email
 ok 35 - DEL-R-email DeliveryInput rejects blank email
   ---
-  duration_ms: 0.3065
+  duration_ms: 0.2529
   type: 'test'
   ...
 # Subtest: DEL-R-province DeliveryInput rejects blank province
 ok 36 - DEL-R-province DeliveryInput rejects blank province
   ---
-  duration_ms: 0.3045
+  duration_ms: 0.4129
   type: 'test'
   ...
 # Subtest: DEL-O1 DeliveryInput permits omitted shipping instructions
 ok 37 - DEL-O1 DeliveryInput permits omitted shipping instructions
   ---
-  duration_ms: 0.3489
+  duration_ms: 0.4033
   type: 'test'
   ...
 # Subtest: DEL-S1 PlaceOrderController.calculateDeliveryFee rejects mixed separators before reading cart
 ok 38 - DEL-S1 PlaceOrderController.calculateDeliveryFee rejects mixed separators before reading cart
   ---
-  duration_ms: 1.5909
+  duration_ms: 1.8331
   type: 'test'
   ...
 # Subtest: DEL-LOC DeliveryInput rejects an unsupported location
 ok 39 - DEL-LOC DeliveryInput rejects an unsupported location
   ---
-  duration_ms: 0.5039
+  duration_ms: 0.4401
   type: 'test'
   ...
 # Subtest: FM-REGISTRY mediaCreatorFor returns the concrete creator of every category
 ok 40 - FM-REGISTRY mediaCreatorFor returns the concrete creator of every category
   ---
-  duration_ms: 2.5896
+  duration_ms: 5.0428
   type: 'test'
   ...
 # Subtest: FM-EXTEND a new creator subclass reuses save() with its own handler
 ok 41 - FM-EXTEND a new creator subclass reuses save() with its own handler
   ---
-  duration_ms: 2.9721
+  duration_ms: 4.1296
   type: 'test'
   ...
 # Subtest: FM-INVALID unknown and prototype category keys are rejected with InvalidInputException
 ok 42 - FM-INVALID unknown and prototype category keys are rejected with InvalidInputException
   ---
-  duration_ms: 1.5358
+  duration_ms: 1.6405
   type: 'test'
   ...
 # Subtest: FM-DELEGATE validate forwards the original input to the created Product
 ok 43 - FM-DELEGATE validate forwards the original input to the created Product
   ---
-  duration_ms: 0.511
+  duration_ms: 0.4313
   type: 'test'
   ...
 # Subtest: FM-TRANSACTION save forwards the caller transaction, id and input unchanged
 ok 44 - FM-TRANSACTION save forwards the caller transaction, id and input unchanged
   ---
-  duration_ms: 0.46
+  duration_ms: 0.6826
   type: 'test'
   ...
 # Subtest: FM-FAILURE persistence failure propagates to the transaction owner
 ok 45 - FM-FAILURE persistence failure propagates to the transaction owner
   ---
-  duration_ms: 0.6796
+  duration_ms: 0.9684
   type: 'test'
   ...
 # Subtest: MONEY-01 review example: 205,000 + VAT, Hanoi shipping support = 225,500 VND
 ok 46 - MONEY-01 review example: 205,000 + VAT, Hanoi shipping support = 225,500 VND
   ---
-  duration_ms: 3.5313
+  duration_ms: 6.4591
   type: 'test'
   ...
 # Subtest: MONEY-02 metropolitan and provincial weight boundaries charge each started half kilogram
 ok 47 - MONEY-02 metropolitan and provincial weight boundaries charge each started half kilogram
   ---
-  duration_ms: 0.9441
+  duration_ms: 1.009
   type: 'test'
   ...
 # Subtest: MONEY-03 free shipping support requires strictly over 200,000 and caps at 25,000
 ok 48 - MONEY-03 free shipping support requires strictly over 200,000 and caps at 25,000
   ---
-  duration_ms: 0.4884
+  duration_ms: 0.4166
   type: 'test'
   ...
 # Subtest: MONEY-04 reject invalid and unsafe financial inputs
 ok 49 - MONEY-04 reject invalid and unsafe financial inputs
   ---
-  duration_ms: 1.011
+  duration_ms: 0.9645
   type: 'test'
   ...
 # Subtest: MONEY-OVERFLOW calculateInvoiceTotals rejects unsafe aggregated weight and fees
 ok 50 - MONEY-OVERFLOW calculateInvoiceTotals rejects unsafe aggregated weight and fees
   ---
-  duration_ms: 2.0622
+  duration_ms: 2.2118
   type: 'test'
   ...
 # Subtest: MONEY-STORED money rejects malformed stored amounts
 ok 51 - MONEY-STORED money rejects malformed stored amounts
   ---
-  duration_ms: 0.4957
+  duration_ms: 0.7978
   type: 'test'
   ...
 # Subtest: REVIEW-01 PendingOrderController.listPendingOrders rejects page zero
 ok 52 - REVIEW-01 PendingOrderController.listPendingOrders rejects page zero
   ---
-  duration_ms: 519.3324
+  duration_ms: 9496.0055
   type: 'test'
   ...
 # Subtest: REVIEW-02 OrderReviewService.reject requires a rejection reason
 ok 53 - REVIEW-02 OrderReviewService.reject requires a rejection reason
   ---
-  duration_ms: 0.8074
+  duration_ms: 1.2104
   type: 'test'
   ...
 # Subtest: ADMIN-01 UserAccountController.listAccounts denies Product Manager
 ok 54 - ADMIN-01 UserAccountController.listAccounts denies Product Manager
   ---
-  duration_ms: 266.3805
+  duration_ms: 809.9948
   type: 'test'
   ...
 # Subtest: ADMIN-02 UserAccountController.listAccounts selects public account fields only
 ok 55 - ADMIN-02 UserAccountController.listAccounts selects public account fields only
   ---
-  duration_ms: 0.599
+  duration_ms: 0.5299
   type: 'test'
   ...
 # Subtest: EMAIL-01 NotificationService.sendOrderConfirmation sends recorded invoice and transaction information
 ok 56 - EMAIL-01 NotificationService.sendOrderConfirmation sends recorded invoice and transaction information
   ---
-  duration_ms: 588.0192
+  duration_ms: 10998.5296
   type: 'test'
   ...
 # Subtest: EMAIL-02 OutboxDispatcher.deliver routes a password reset notification
 ok 57 - EMAIL-02 OutboxDispatcher.deliver routes a password reset notification
   ---
-  duration_ms: 5.8475
+  duration_ms: 11.7931
   type: 'test'
   ...
 # Subtest: EMAIL-REFUND OrderReviewService.retryRefund records uncertainty before calling refund provider
 ok 58 - EMAIL-REFUND OrderReviewService.retryRefund records uncertainty before calling refund provider
   ---
-  duration_ms: 6.2827
+  duration_ms: 12.0145
   type: 'test'
   ...
 # Subtest: EMAIL-REFUND-FAIL OrderReviewService.retryRefund records ReconciliationCase and queues REFUND_FAILED_ALERT
 ok 59 - EMAIL-REFUND-FAIL OrderReviewService.retryRefund records ReconciliationCase and queues REFUND_FAILED_ALERT
   ---
-  duration_ms: 1.5549
+  duration_ms: 2.1576
   type: 'test'
   ...
 # Subtest: EMAIL-03 NotificationService sends refund confirmation and PM failure alert
 ok 60 - EMAIL-03 NotificationService sends refund confirmation and PM failure alert
   ---
-  duration_ms: 0.6954
+  duration_ms: 0.9433
   type: 'test'
   ...
 # Subtest: CALL-01 VietQRInboundAuth authenticates Basic and verifies its Bearer
 ok 61 - CALL-01 VietQRInboundAuth authenticates Basic and verifies its Bearer
   ---
-  duration_ms: 17.6497
+  duration_ms: 50.1675
   type: 'test'
   ...
 # Subtest: CALL-02 VietQRInboundAuth rejects invalid credentials
 ok 62 - CALL-02 VietQRInboundAuth rejects invalid credentials
   ---
-  duration_ms: 2.4269
+  duration_ms: 1.2795
   type: 'test'
   ...
 # Subtest: CALL-03 VietQRInboundAuth rejects an unrelated Bearer
 ok 63 - CALL-03 VietQRInboundAuth rejects an unrelated Bearer
   ---
-  duration_ms: 0.8832
+  duration_ms: 0.3916
   type: 'test'
   ...
 # Subtest: CALL-04 VietQRCallbackService rejects mismatching callback {"amount":1}
 ok 64 - CALL-04 VietQRCallbackService rejects mismatching callback {"amount":1}
   ---
-  duration_ms: 2.2395
+  duration_ms: 5.8592
   type: 'test'
   ...
 # Subtest: CALL-05 VietQRCallbackService rejects mismatching callback {"bankaccount":"other"}
 ok 65 - CALL-05 VietQRCallbackService rejects mismatching callback {"bankaccount":"other"}
   ---
-  duration_ms: 0.4406
+  duration_ms: 0.7287
   type: 'test'
   ...
 # Subtest: CALL-06 VietQRCallbackService rejects mismatching callback {"transType":"D"}
 ok 66 - CALL-06 VietQRCallbackService rejects mismatching callback {"transType":"D"}
   ---
-  duration_ms: 0.3354
+  duration_ms: 1.2527
   type: 'test'
   ...
 # Subtest: CALL-07 VietQRCallbackService rejects mismatching callback {"content":"wrong"}
 ok 67 - CALL-07 VietQRCallbackService rejects mismatching callback {"content":"wrong"}
   ---
-  duration_ms: 0.2977
+  duration_ms: 0.6586
   type: 'test'
   ...
 # Subtest: CALL-08 VietQRCallbackService rejects mismatching callback {"orderId":"OTHER"}
 ok 68 - CALL-08 VietQRCallbackService rejects mismatching callback {"orderId":"OTHER"}
   ---
-  duration_ms: 0.3611
+  duration_ms: 0.2839
   type: 'test'
   ...
 # Subtest: CALL-09 VietQRCallbackService returns the persisted duplicate receipt
 ok 69 - CALL-09 VietQRCallbackService returns the persisted duplicate receipt
   ---
-  duration_ms: 5.7009
+  duration_ms: 10.0017
   type: 'test'
   ...
 # Subtest: PP-01 PayPalPaymentService.createOrder creates a sandbox order and approval link
 ok 70 - PP-01 PayPalPaymentService.createOrder creates a sandbox order and approval link
   ---
-  duration_ms: 14.7335
+  duration_ms: 38.2733
   type: 'test'
   ...
 # Subtest: PP-02 PayPalPaymentService.createOrder rejects VND
 ok 71 - PP-02 PayPalPaymentService.createOrder rejects VND
   ---
-  duration_ms: 2.1434
+  duration_ms: 2.5032
   type: 'test'
   ...
 # Subtest: PP-03 PayPalPaymentService.captureOrder returns the capture ID as transaction ID
 ok 72 - PP-03 PayPalPaymentService.captureOrder returns the capture ID as transaction ID
   ---
-  duration_ms: 2.4056
+  duration_ms: 1.8748
   type: 'test'
   ...
 # Subtest: PP-04 PayPalPaymentService.captureOrder rejects unverified evidence
 ok 73 - PP-04 PayPalPaymentService.captureOrder rejects unverified evidence
   ---
-  duration_ms: 0.7642
+  duration_ms: 1.2555
   type: 'test'
   ...
 # Subtest: PP-05 PayPalPaymentService.captureOrder rejects unverified evidence
 ok 74 - PP-05 PayPalPaymentService.captureOrder rejects unverified evidence
   ---
-  duration_ms: 0.8579
+  duration_ms: 2.371
   type: 'test'
   ...
 # Subtest: PP-06 PayPalPaymentService.captureOrder rejects unverified evidence
 ok 75 - PP-06 PayPalPaymentService.captureOrder rejects unverified evidence
   ---
-  duration_ms: 0.6642
+  duration_ms: 0.5073
   type: 'test'
   ...
 # Subtest: PP-07 PayPalPaymentService.captureOrder rejects unverified evidence
 ok 76 - PP-07 PayPalPaymentService.captureOrder rejects unverified evidence
   ---
-  duration_ms: 0.4863
+  duration_ms: 0.5242
   type: 'test'
   ...
 # Subtest: PP-08 PayPalPaymentService.refundCapture refunds original capture in full
 ok 77 - PP-08 PayPalPaymentService.refundCapture refunds original capture in full
   ---
-  duration_ms: 2.3901
+  duration_ms: 2.2709
   type: 'test'
   ...
 # Subtest: PP-09 PayPalPaymentService.captureOrder maps INSTRUMENT_DECLINED
 ok 78 - PP-09 PayPalPaymentService.captureOrder maps INSTRUMENT_DECLINED
   ---
-  duration_ms: 2.6982
+  duration_ms: 1.1314
   type: 'test'
   ...
 # Subtest: PP-10 PayPalPaymentService.captureOrder maps timeout to unknown
 ok 79 - PP-10 PayPalPaymentService.captureOrder maps timeout to unknown
   ---
-  duration_ms: 0.8229
+  duration_ms: 3.603
   type: 'test'
   ...
 # Subtest: PP-11 PayPalPaymentService.getRefundStatus verifies the original refund
 ok 80 - PP-11 PayPalPaymentService.getRefundStatus verifies the original refund
   ---
-  duration_ms: 0.9059
+  duration_ms: 0.887
   type: 'test'
   ...
 # Subtest: PP-12 PayPalPaymentService.captureOrder treats ORDER_ALREADY_CAPTURED as unknown
 ok 81 - PP-12 PayPalPaymentService.captureOrder treats ORDER_ALREADY_CAPTURED as unknown
   ---
-  duration_ms: 0.4655
+  duration_ms: 0.5031
   type: 'test'
   ...
 # Subtest: PP-13 PayPalPaymentService.reconcileOrder captures an APPROVED order with the same requestId
 ok 82 - PP-13 PayPalPaymentService.reconcileOrder captures an APPROVED order with the same requestId
   ---
-  duration_ms: 0.5156
+  duration_ms: 0.6196
   type: 'test'
   ...
 # Subtest: PP-14 PayPalPaymentService.reconcileOrder verifies COMPLETED order read-only
 ok 83 - PP-14 PayPalPaymentService.reconcileOrder verifies COMPLETED order read-only
   ---
-  duration_ms: 0.2998
+  duration_ms: 0.3257
   type: 'test'
   ...
 # Subtest: PP-15 PayPalPaymentService.reconcileOrder rejects VOIDED order as PaymentDeclinedException
 ok 84 - PP-15 PayPalPaymentService.reconcileOrder rejects VOIDED order as PaymentDeclinedException
   ---
-  duration_ms: 0.834
+  duration_ms: 1.0585
   type: 'test'
   ...
 # Subtest: ORD-01 PlaceOrderController.calculateDeliveryFee rejects an empty cart
 ok 85 - ORD-01 PlaceOrderController.calculateDeliveryFee rejects an empty cart
   ---
-  duration_ms: 11.2234
+  duration_ms: 12.7236
   type: 'test'
   ...
 # Subtest: ORD-02 PlaceOrderController.calculateDeliveryFee rejects insufficient stock
 ok 86 - ORD-02 PlaceOrderController.calculateDeliveryFee rejects insufficient stock
   ---
-  duration_ms: 2.1234
+  duration_ms: 2.4316
   type: 'test'
   ...
 # Subtest: ORD-03 PlaceOrderController.calculateDeliveryFee recalculates delivery fee for another province
 ok 87 - ORD-03 PlaceOrderController.calculateDeliveryFee recalculates delivery fee for another province
   ---
-  duration_ms: 1.9456
+  duration_ms: 2.6931
   type: 'test'
   ...
 # Subtest: ORD-04 PayOrderController.generateQRCode delegates invoice payment to IPaymentQRCode
 ok 88 - ORD-04 PayOrderController.generateQRCode delegates invoice payment to IPaymentQRCode
   ---
-  duration_ms: 4.0568
+  duration_ms: 5.8182
   type: 'test'
   ...
 # Subtest: ORD-05 PayOrderController preserves cart on failed payment
 ok 89 - ORD-05 PayOrderController preserves cart on failed payment
   ---
-  duration_ms: 2.2371
+  duration_ms: 2.5788
   type: 'test'
   ...
 # Subtest: ORD-06 PlaceOrderController.finalizePaidOrder creates paid-order side effects
 ok 90 - ORD-06 PlaceOrderController.finalizePaidOrder creates paid-order side effects
   ---
-  duration_ms: 1.0601
+  duration_ms: 0.9765
   type: 'test'
   ...
 # Subtest: ORD-07 PlaceOrderController.calculateDeliveryFee rejects missing customer email before reading cart
 ok 91 - ORD-07 PlaceOrderController.calculateDeliveryFee rejects missing customer email before reading cart
   ---
-  duration_ms: 1.4193
+  duration_ms: 1.3029
   type: 'test'
   ...
 # Subtest: ORD-08 PayOrderController.generateQRCode prefixes AIMS to VietQR content
 ok 92 - ORD-08 PayOrderController.generateQRCode prefixes AIMS to VietQR content
   ---
-  duration_ms: 0.5559
+  duration_ms: 0.5907
   type: 'test'
   ...
 # Subtest: STRATEGY registry supplies capabilities and reuses attempts without calling the provider
 ok 93 - STRATEGY registry supplies capabilities and reuses attempts without calling the provider
   ---
-  duration_ms: 0.6168
+  duration_ms: 0.6567
   type: 'test'
   ...
 # Subtest: STRATEGY PayPal persists the hash of the same return state sent to the provider
 ok 94 - STRATEGY PayPal persists the hash of the same return state sent to the provider
   ---
-  duration_ms: 1.812
+  duration_ms: 2.3771
   type: 'test'
   ...
 # Subtest: CUD-BOOK ProductManagementController.addProduct accepts minimal BOOK and records history
 ok 95 - CUD-BOOK ProductManagementController.addProduct accepts minimal BOOK and records history
   ---
-  duration_ms: 418.5514
+  duration_ms: 9290.9554
   type: 'test'
   ...
 # Subtest: CUD-CD ProductManagementController.addProduct accepts minimal CD and records history
 ok 96 - CUD-CD ProductManagementController.addProduct accepts minimal CD and records history
   ---
-  duration_ms: 1.0616
+  duration_ms: 1.3177
   type: 'test'
   ...
 # Subtest: CUD-DVD ProductManagementController.addProduct accepts minimal DVD and records history
 ok 97 - CUD-DVD ProductManagementController.addProduct accepts minimal DVD and records history
   ---
-  duration_ms: 0.5959
+  duration_ms: 1.0347
   type: 'test'
   ...
 # Subtest: CUD-NEWSPAPER ProductManagementController.addProduct accepts minimal NEWSPAPER and records history
 ok 98 - CUD-NEWSPAPER ProductManagementController.addProduct accepts minimal NEWSPAPER and records history
   ---
-  duration_ms: 0.687
+  duration_ms: 0.786
   type: 'test'
   ...
 # Subtest: CUD-P59 ProductManagementController.addProduct price 59999 rejected
 ok 99 - CUD-P59 ProductManagementController.addProduct price 59999 rejected
   ---
-  duration_ms: 2.1629
+  duration_ms: 1.4159
   type: 'test'
   ...
 # Subtest: CUD-P60 ProductManagementController.addProduct price 60000 accepted
 ok 100 - CUD-P60 ProductManagementController.addProduct price 60000 accepted
   ---
-  duration_ms: 1.5441
+  duration_ms: 0.683
   type: 'test'
   ...
 # Subtest: CUD-P120 ProductManagementController.addProduct price 120000 accepted
 ok 101 - CUD-P120 ProductManagementController.addProduct price 120000 accepted
   ---
-  duration_ms: 1.0416
+  duration_ms: 0.7286
   type: 'test'
   ...
 # Subtest: CUD-P121 ProductManagementController.addProduct price 120001 rejected
 ok 102 - CUD-P121 ProductManagementController.addProduct price 120001 rejected
   ---
-  duration_ms: 0.6284
+  duration_ms: 0.3857
   type: 'test'
   ...
 # Subtest: CUD-MISSING ProductManagementController.addProduct rejects invalid product
 ok 103 - CUD-MISSING ProductManagementController.addProduct rejects invalid product
   ---
-  duration_ms: 0.5231
+  duration_ms: 0.4899
   type: 'test'
   ...
 # Subtest: CUD-DATE ProductManagementController.addProduct rejects invalid product
 ok 104 - CUD-DATE ProductManagementController.addProduct rejects invalid product
   ---
-  duration_ms: 0.6909
+  duration_ms: 0.5628
   type: 'test'
   ...
 # Subtest: CUD-AUTHORS ProductManagementController.addProduct rejects invalid product
 ok 105 - CUD-AUTHORS ProductManagementController.addProduct rejects invalid product
   ---
-  duration_ms: 0.862
+  duration_ms: 0.3684
   type: 'test'
   ...
 # Subtest: CUD-WEIGHT ProductManagementController.addProduct rejects invalid product
 ok 106 - CUD-WEIGHT ProductManagementController.addProduct rejects invalid product
   ---
-  duration_ms: 0.3922
+  duration_ms: 0.2772
   type: 'test'
   ...
 # Subtest: CUD-BATCH ProductManagementController.addProduct rejects an array
 ok 107 - CUD-BATCH ProductManagementController.addProduct rejects an array
   ---
-  duration_ms: 0.3781
+  duration_ms: 0.4348
   type: 'test'
   ...
 # Subtest: CUD-DEL ProductManagementController.removeProducts deletes zero stock and deactivates stocked product
 ok 108 - CUD-DEL ProductManagementController.removeProducts deletes zero stock and deactivates stocked product
   ---
-  duration_ms: 2.5192
+  duration_ms: 2.2081
   type: 'test'
   ...
 # Subtest: CUD-L10 ProductManagementController.removeProducts accepts ten products
 ok 109 - CUD-L10 ProductManagementController.removeProducts accepts ten products
   ---
-  duration_ms: 1.0562
+  duration_ms: 1.1338
   type: 'test'
   ...
 # Subtest: CUD-L11 ProductManagementController.removeProducts rejects eleven products
 ok 110 - CUD-L11 ProductManagementController.removeProducts rejects eleven products
   ---
-  duration_ms: 0.4294
+  duration_ms: 0.7495
   type: 'test'
   ...
 # Subtest: CUD-D20 ProductManagementController.removeProducts permits the twentieth deletion
 ok 111 - CUD-D20 ProductManagementController.removeProducts permits the twentieth deletion
   ---
-  duration_ms: 0.4582
+  duration_ms: 0.4292
   type: 'test'
   ...
 # Subtest: CUD-D21 ProductManagementController.removeProducts rejects the twenty-first deletion
 ok 112 - CUD-D21 ProductManagementController.removeProducts rejects the twenty-first deletion
   ---
-  duration_ms: 1.0856
+  duration_ms: 0.6827
   type: 'test'
   ...
 # Subtest: CUD-STOCK ProductManagementController.adjustStock requires a reason
 ok 113 - CUD-STOCK ProductManagementController.adjustStock requires a reason
   ---
-  duration_ms: 0.8128
+  duration_ms: 0.7474
   type: 'test'
   ...
 # Subtest: CUD-HELD ProductManagementController.adjustStock preserves held stock
 ok 114 - CUD-HELD ProductManagementController.adjustStock preserves held stock
   ---
-  duration_ms: 4.1274
+  duration_ms: 0.9142
   type: 'test'
   ...
 # Subtest: CUD-EDIT ProductManagementController.updateProduct updates a valid single product and records history
 ok 115 - CUD-EDIT ProductManagementController.updateProduct updates a valid single product and records history
   ---
-  duration_ms: 1.5155
+  duration_ms: 1.4744
   type: 'test'
   ...
 # Subtest: CUD-HISTORY ProductManagementController.getProductHistory queries the immutable product ID snapshot
 ok 116 - CUD-HISTORY ProductManagementController.getProductHistory queries the immutable product ID snapshot
   ---
-  duration_ms: 0.5927
+  duration_ms: 0.7054
   type: 'test'
   ...
 # Subtest: AUTH-01 Passwords.hash creates distinct salted hashes and verifies the correct password
 ok 117 - AUTH-01 Passwords.hash creates distinct salted hashes and verifies the correct password
   ---
-  duration_ms: 587.3457
+  duration_ms: 8483.6124
   type: 'test'
   ...
 # Subtest: AUTH-02 Passwords.verify rejects malformed stored hash
 ok 118 - AUTH-02 Passwords.verify rejects malformed stored hash
   ---
-  duration_ms: 0.5622
+  duration_ms: 0.5434
   type: 'test'
   ...
 # Subtest: AUTH-03 Passwords.hash rejects an empty password
 ok 119 - AUTH-03 Passwords.hash rejects an empty password
   ---
-  duration_ms: 1.1152
+  duration_ms: 0.8547
   type: 'test'
   ...
 # Subtest: AUTH-04 AuthenticationController.authenticate rejects blocked staff without issuing a session
 ok 120 - AUTH-04 AuthenticationController.authenticate rejects blocked staff without issuing a session
   ---
-  duration_ms: 91.3049
+  duration_ms: 790.7555
   type: 'test'
   ...
 # Subtest: AUTH-05 StaffGuard.requireRole rejects role escalation
 ok 121 - AUTH-05 StaffGuard.requireRole rejects role escalation
   ---
-  duration_ms: 0.7962
+  duration_ms: 1.164
   type: 'test'
   ...
 # Subtest: VQR-01 VietQRPaymentService.generateQRCode uses Basic token and canonical QR response
 ok 122 - VQR-01 VietQRPaymentService.generateQRCode uses Basic token and canonical QR response
   ---
-  duration_ms: 11.8374
+  duration_ms: 21.9672
   type: 'test'
   ...
 # Subtest: VQR-02 VietQRPaymentService.generateQRCode rejects invalid request {"amountVnd":0}
 ok 123 - VQR-02 VietQRPaymentService.generateQRCode rejects invalid request {"amountVnd":0}
   ---
-  duration_ms: 1.3237
+  duration_ms: 1.7685
   type: 'test'
   ...
 # Subtest: VQR-03 VietQRPaymentService.generateQRCode rejects invalid request {"amountVnd":1.5}
 ok 124 - VQR-03 VietQRPaymentService.generateQRCode rejects invalid request {"amountVnd":1.5}
   ---
-  duration_ms: 0.3844
+  duration_ms: 0.3857
   type: 'test'
   ...
 # Subtest: VQR-04 VietQRPaymentService.generateQRCode rejects invalid request {"paymentReference":"xxxxxxxxxxxxxx"}
 ok 125 - VQR-04 VietQRPaymentService.generateQRCode rejects invalid request {"paymentReference":"xxxxxxxxxxxxxx"}
   ---
-  duration_ms: 0.3435
+  duration_ms: 0.3373
   type: 'test'
   ...
 # Subtest: VQR-05 VietQRPaymentService.generateQRCode rejects invalid request {"content":"xxxxxxxxxxxxxxxxxxxxxxxx"}
 ok 126 - VQR-05 VietQRPaymentService.generateQRCode rejects invalid request {"content":"xxxxxxxxxxxxxxxxxxxxxxxx"}
   ---
-  duration_ms: 0.3885
+  duration_ms: 0.3827
   type: 'test'
   ...
 # Subtest: VQR-06 VietQRPaymentService.generateQRCode rejects invalid request {"content":"Nội dung!"}
 ok 127 - VQR-06 VietQRPaymentService.generateQRCode rejects invalid request {"content":"Nội dung!"}
   ---
-  duration_ms: 0.3244
+  duration_ms: 0.231
   type: 'test'
   ...
 # Subtest: VQR-07 VietQRPaymentService.generateQRCode rejects mismatching response {"amount":"225501"}
 ok 128 - VQR-07 VietQRPaymentService.generateQRCode rejects mismatching response {"amount":"225501"}
   ---
-  duration_ms: 0.9008
+  duration_ms: 0.5594
   type: 'test'
   ...
 # Subtest: VQR-08 VietQRPaymentService.generateQRCode rejects mismatching response {"orderId":"OTHER"}
 ok 129 - VQR-08 VietQRPaymentService.generateQRCode rejects mismatching response {"orderId":"OTHER"}
   ---
-  duration_ms: 0.5083
+  duration_ms: 0.3728
   type: 'test'
   ...
 # Subtest: VQR-09 VietQRPaymentService.generateQRCode rejects mismatching response {"transactionRefId":""}
 ok 130 - VQR-09 VietQRPaymentService.generateQRCode rejects mismatching response {"transactionRefId":""}
   ---
-  duration_ms: 0.5002
+  duration_ms: 0.7337
   type: 'test'
   ...
 # Subtest: VQR-10 VietQRPaymentService.generateQRCode rejects mismatching response {"bankAccount":"other-account"}
 ok 131 - VQR-10 VietQRPaymentService.generateQRCode rejects mismatching response {"bankAccount":"other-account"}
   ---
-  duration_ms: 1.1095
+  duration_ms: 0.9912
   type: 'test'
   ...
 # Subtest: VQR-11 VietQRPaymentService.generateQRCode maps transport failure
 ok 132 - VQR-11 VietQRPaymentService.generateQRCode maps transport failure
   ---
-  duration_ms: 2.3338
+  duration_ms: 2.5859
   type: 'test'
   ...
 # Subtest: VQR-12 VietQRPaymentService.checkPaymentStatus reads local status
 ok 133 - VQR-12 VietQRPaymentService.checkPaymentStatus reads local status
   ---
-  duration_ms: 1.2348
+  duration_ms: 6.3445
   type: 'test'
   ...
 # Subtest: VQR-13 VietQRPaymentService.generateQRCode maps invalid credentials
 ok 134 - VQR-13 VietQRPaymentService.generateQRCode maps invalid credentials
   ---
-  duration_ms: 0.702
+  duration_ms: 0.7975
   type: 'test'
   ...
 # Subtest: VQR-14 VietQRPaymentService.generateQRCode rejects lowercase paymentReference with InvalidPaymentRequestException
 ok 135 - VQR-14 VietQRPaymentService.generateQRCode rejects lowercase paymentReference with InvalidPaymentRequestException
   ---
-  duration_ms: 0.6243
+  duration_ms: 1.3351
   type: 'test'
   ...
 # Subtest: VQR-15 VietQRPaymentService.generateQRCode throws InvalidProviderResponseException on mismatch
 ok 136 - VQR-15 VietQRPaymentService.generateQRCode throws InvalidProviderResponseException on mismatch
   ---
-  duration_ms: 0.5281
+  duration_ms: 0.8014
   type: 'test'
   ...
 # Subtest: VQR-16 VietQRPaymentService.generateQRCode accepts string expires_in in token response
 ok 137 - VQR-16 VietQRPaymentService.generateQRCode accepts string expires_in in token response
   ---
-  duration_ms: 0.3862
+  duration_ms: 0.5321
   type: 'test'
   ...
 1..137
@@ -829,4 +829,4 @@ ok 137 - VQR-16 VietQRPaymentService.generateQRCode accepts string expires_in in
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 1117.1273
+# duration_ms 11454.1247

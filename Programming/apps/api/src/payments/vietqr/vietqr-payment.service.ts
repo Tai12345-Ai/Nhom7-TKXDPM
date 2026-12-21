@@ -27,7 +27,7 @@ export type { VietQRConfig } from './vietqr-payment.mapper';
  */
 /**
  * Design Pattern - Object Adapter.
- * Target: IPaymentQRCode; Adapter: VietQRPaymentService; Client: PayOrderController.
+ * Target: IPaymentQRCode; Adapter: VietQRPaymentService; Client: VietQRPaymentMethod.
  * VietQRApiClient is the Adaptee and VietQRPaymentMapper translates/validates its wire contract.
  * The client receives AIMS QRCode data without knowing VietQR's request/response field names.
  * checkPaymentStatus still reads AIMS records, a documented ISP limit of the current Target.

@@ -1,170 +1,175 @@
 # Báo cáo phân tích và áp dụng Design Pattern
 
-Nhóm 07 - AIMS, Angular, NestJS và PostgreSQL
+**Môn học:** Thiết kế và Xây dựng Phần mềm (ITSS, SoICT – HUST)
 
-## 1. Overview
+**Nhóm 07 – AIMS (Angular, NestJS, PostgreSQL):** Đỗ Văn Tài (20230062), Vũ Tuấn Minh (20230053), Trần Hoài Nam (20230054), Ngô Vũ Minh (20230084), Dương Thanh Minh (20230047)
 
-Hai phạm vi được kiểm tra là quản lý chi tiết sản phẩm (UC11) và chuyển đổi giao thức thanh toán PayPal/VietQR (UC09, UC10). Phần refactor mới tập trung vào Strategy cho khởi tạo thanh toán. Factory Method và Adapter là nội dung đối chiếu từ bài đã có. Mục tiêu là giảm phụ thuộc vào từng loại media và từng nhà cung cấp, đồng thời giữ API và ranh giới transaction đang dùng.
+## 1. Tổng quan
 
-Mốc source là main 5683e4b. Factory Method đã được nhóm refactor trong 52a1d9e, bổ sung test trong 92652f1; tài liệu được thêm trong fd90970 và merge qua PR #13. Đợt kiểm tra này kế thừa các thay đổi đó, không nhận là viết lại toàn bộ pattern. Phần bổ sung gồm sửa thư mục nộp, kiểm tra registry lúc runtime, test hợp đồng Creator, comment vai trò Adapter và báo cáo đối chiếu với code thật.
+Báo cáo này tổng hợp quá trình phân tích, tái cấu trúc và đối chiếu ba mẫu thiết kế GoF trong mã nguồn backend AIMS (`Programming/apps/api`):
 
-## 2. Original Design & Problems
+- **Factory Method** cho việc kiểm tra và lưu thông tin chi tiết của bốn loại sản phẩm media (`Book`, `CD`, `DVD`, `Newspaper`) trong luồng quản lý sản phẩm (UC11).
+- **Object Adapter** để tách biệt giao thức của hai cổng thanh toán bên ngoài (PayPal và VietQR) khỏi luồng nghiệp vụ đặt hàng, đối soát và hoàn tiền (UC09, UC10, UC18).
+- **Strategy** cho bước khởi tạo giao dịch và kiểm tra trạng thái sẵn sàng theo từng cổng thanh toán tại `PayOrderController`.
 
-### 2.1. Quản lý loại sản phẩm
+## 2. Thiết kế ban đầu và các vấn đề
 
-Trước 52a1d9e, ProductManagementController.subtype() vừa ghi bảng subtype vừa phân nhánh BOOK/CD để ghi credits, CD để ghi tracks và NEWSPAPER để ghi sections. addProduct/updateProduct gọi trực tiếp phương thức này. product-validation.ts cũng chứa kiểm tra riêng cho từng loại.
+### 2.1. Quản lý thông tin chi tiết theo loại sản phẩm (UC11)
 
-| Vấn đề | SOLID liên quan | Ảnh hưởng |
+Trong thiết kế ban đầu, phương thức `ProductManagementController.subtype()` vừa ghi bảng con theo `SUBTYPES[input.category]`, vừa chứa hàng loạt nhánh `if` để phân biệt `BOOK`/`CD` (ghi `Author`/`Artist` và bảng nối `BookAuthor`/`CDArtist`), `CD` (ghi `Track`) và `NEWSPAPER` (ghi `NewspaperSection`). Cả `addProduct()` lẫn `updateProduct()` đều gọi trực tiếp phương thức này. Song song đó, `validateProduct()` trong `product-validation.ts` cũng gộp luôn quy tắc kiểm tra riêng của từng loại (như loại bìa sách, danh sách bài hát CD hay chuẩn đĩa DVD).
+
+| Vấn đề | Nguyên lý SOLID | Tác động thực tế |
 |---|---|---|
-| Controller biết nhiều quy tắc và SQL riêng theo loại | SRP | Quy tắc media đổi kéo theo sửa cùng lớp điều phối |
-| Thêm loại yêu cầu thêm nhánh category | OCP | Cần sửa luồng đang ổn định thay vì mở rộng bằng implementation mới |
-| Quy trình lưu gắn với chi tiết subtype | DIP | Khó tách việc kiểm tra/lưu riêng để kiểm thử |
-| Registry trả thẳng CREATORS[category] | Hợp đồng runtime | JS có thể truyền UNKNOWN hoặc tên thuộc prototype; kết quả không phải Creator hợp lệ |
+| Controller vừa điều phối transaction vừa giữ SQL chi tiết cho cả 4 loại media | SRP | Đổi luật hoặc cột của một loại media phải sửa ngay trong lớp điều phối chung |
+| Rẽ nhánh `if` theo `category` ở cả bước kiểm tra lẫn bước lưu | OCP | Muốn thêm loại sản phẩm mới phải mở lại luồng đang chạy ổn định |
+| Quy trình lưu gắn trực tiếp với từng bảng con | DIP | Khó tách riêng phần kiểm tra và ghi chi tiết của từng loại để viết unit test |
+| Hàm tra cứu `mediaCreatorFor(category)` trả thẳng `CREATORS[category]` | Kiểm tra biên runtime | Kiểu union của TypeScript chỉ có tác dụng lúc biên dịch; nếu caller phía JS truyền chuỗi lạ hoặc khóa của `Object.prototype` (`toString`, `__proto__`), hàm không trả về Creator hợp lệ |
 
-TypeScript union chỉ ràng buộc caller được kiểm tra kiểu. Nó không tự chặn input JavaScript ở runtime. Luồng HTTP hiện có validateProduct nên guard mới là phòng vệ tại ranh giới factory, không phải bằng chứng đã có đường khai thác HTTP.
+### 2.2. Tích hợp cổng thanh toán và khởi tạo giao dịch (UC09, UC10)
 
-### 2.2. Giao diện cổng thanh toán
+Ở phân hệ thanh toán, nhóm đối mặt với hai lớp vấn đề khác nhau:
 
-PayPal dùng Orders/Payments API, request và kết quả khác VietQR. Nếu lớp đặt hàng tự ghép payload và xử lý định dạng từng cổng thì SRP và DIP suy giảm; thay API ngoài sẽ tác động nghiệp vụ. Đây là tình huống động cơ của Adapter. Trong source tại mốc kiểm tra, lớp chuyển đổi đã tồn tại: báo cáo không khẳng định lớp nghiệp vụ từng trực tiếp gọi HTTP nếu lịch sử chưa chứng minh.
+- **Khác biệt giao thức giữa các cổng ngoài (động cơ của Adapter):** PayPal dùng OAuth2 cùng Orders/Payments REST API v2, yêu cầu số tiền USD dạng chuỗi hai chữ số thập phân (`"12.34"`) và hoàn tiền theo `captureId`. Trong khi đó, VietQR dùng cơ chế token riêng, gọi `/vqr/api/qr/generate-customer` với số tiền VND nguyên và trả về `transactionRefId`. Nếu nghiệp vụ đặt hàng tự lắp payload và xử lý phản hồi HTTP của từng bên, mọi thay đổi từ API cổng sẽ ảnh hưởng thẳng tới luồng thanh toán. Vì vậy, phần chuyển đổi giao thức của từng cổng được tách ra sau hai interface nội bộ `IPaymentCard` và `IPaymentQRCode`.
+- **Chính sách khởi tạo gắn chặt trong `PayOrderController` (động cơ của Strategy):** Trước khi áp dụng Strategy, dù đã có tầng Adapter cho từng cổng, `PayOrderController` vẫn phải tự dựng `PendingPaymentRequest` riêng cho từng phương thức: `generateQRCode()` tự tạo hàm báo giá `vndIdentity` và ghép nội dung `'AIMS' + paymentReference`, còn `startPayPalPayment()` tự gọi `usdQuote()`, sinh `returnState` ngẫu nhiên và băm `digest(returnState)`. Tương tự, `getPaymentMethods()` cũng tự gom logic kiểm tra cấu hình và tỷ giá của cả hai cổng. Khi chính sách báo giá, định dạng nội dung chuyển khoản hoặc tập cổng khởi tạo thay đổi, lớp điều phối vòng đời `PaymentAttempt` lại bị sửa theo.
 
-Bốn tài liệu gốc đang nằm ở DesignPattern/ thay vì GoodDesign/DesignPattern/. Báo cáo Adapter dùng tên minh họa OrderService/PayPalAdapter/VietQRAdapter, còn code dùng PayOrderController/PayPalPaymentService/VietQRPaymentService. Comment source cần chỉ rõ ánh xạ này để người chấm kiểm tra được pattern.
+## 3. Lựa chọn Design Pattern
 
-## 3. Design Pattern Selection
+### 3.1. Factory Method cho chi tiết sản phẩm media
 
-### 3.1. Factory Method cho chi tiết media
+Với bài toán bốn loại media dùng chung quy trình kiểm tra rồi lưu chi tiết trong transaction, nhóm áp dụng **Factory Method**. Lớp trừu tượng `MediaProductCreator` khai báo phương thức tạo `protected abstract createHandler(): MediaTypeHandler` và giữ hai thao tác chung `validate()` và `save()`. Bốn lớp con `BookCreator`, `CDCreator`, `DVDCreator` và `NewspaperCreator` chỉ override `createHandler()` để trả về handler tương ứng.
 
-Factory Method để lớp con quyết định đối tượng Product được tạo, còn lớp Creator giữ thao tác dùng Product qua interface. Ở đây, MediaProductCreator khai báo createHandler(): MediaTypeHandler; bốn ConcreteCreator trả về đúng handler. validate() và save() của Creator không cần biết quy tắc của Book/CD/DVD/Newspaper.
+Trong mã nguồn, bảng `CREATORS` cùng hàm `mediaCreatorFor()` chỉ dùng để tra cứu ra đúng `ConcreteCreator` theo `category`, còn phần Factory Method thực sự nằm ở `createHandler()` được bốn lớp con override. Nhóm chọn Factory Method thay vì tách thêm Strategy vì `MediaProductCreator` đã gom sẵn hai thao tác chung `validate()` và `save()`, các lớp con chỉ cần quyết định tạo ra handler nào.
 
-Không gọi bảng CREATORS là toàn bộ GoF Factory Method. Bảng này chỉ chọn ConcreteCreator. Factory Method thực sự là protected createHandler() được override ở các lớp con. Cách phân biệt này tránh nhầm một hàm tra cứu đơn thuần với pattern kế thừa GoF.
+### 3.2. Object Adapter cho API cổng thanh toán
 
-Strategy cũng có thể phân phối thuật toán xử lý subtype. Tuy nhiên, source đã có một Creator giữ quy trình validate/save và các lớp con thay Product được tạo nên Factory Method là lựa chọn khớp cấu trúc hiện tại; không thêm một tầng Strategy chỉ để tăng số pattern.
+Nhóm dùng **Object Adapter** (composition) thay vì Class Adapter vì TypeScript không hỗ trợ đa kế thừa và composition cho phép thay `HttpTransport` giả khi chạy unit test. `PayPalPaymentService` hiện thực `IPaymentCard` và bọc `PayPalOrdersClient`, `PayPalPaymentsClient`, `PayPalMapper`; `VietQRPaymentService` hiện thực `IPaymentQRCode` và bọc `VietQRApiClient`, `VietQRPaymentMapper`. Các lớp nghiệp vụ bên trong AIMS chỉ làm việc với DTO và hệ thống ngoại lệ thanh toán nội bộ, không phụ thuộc định dạng JSON hay đường dẫn endpoint của nhà cung cấp.
 
-### 3.2. Object Adapter cho API ngoài
+### 3.3. Strategy cho khởi tạo thanh toán
 
-Adapter chuyển giao diện AIMS mong đợi sang API của client PayPal/VietQR, rồi ánh xạ kết quả về DTO/hợp đồng lỗi của AIMS. Dùng composition phù hợp với TypeScript và transport double. Facade có thể mô tả vai trò đơn giản hóa subsystem, nhưng không thay cho giải thích chuyển đổi giữa Target và Adaptee.
+Để tách phần thay đổi theo từng cổng ở bước chuẩn bị thanh toán ra khỏi quản lý vòng đời `PaymentAttempt`, nhóm áp dụng **Strategy**. Giao diện `PaymentMethodStrategy` gom đúng ba thành phần thay đổi cùng nhau theo từng phương thức: mã `gateway`, hàm `availability()` kiểm tra điều kiện sẵn sàng và hàm `prepare(sessionId, invoiceId)` trả về yêu cầu lưu tạm cùng callback `start(attempt)`. Phạm vi Strategy được giới hạn ở bước khởi tạo để tránh ép các thao tác chỉ có ở PayPal (như `captureOrder` hay `refundCapture`) vào một giao diện chung không phù hợp với cơ chế callback của VietQR.
 
-| Vai trò | Factory Method | Object Adapter |
-|---|---|---|
-| Client | ProductManagementController | PayOrderController |
-| Trừu tượng | MediaProductCreator, MediaTypeHandler | IPaymentCard, IPaymentQRCode |
-| Implementation | Book/CD/DVD/Newspaper Creator và Handler | PayPalPaymentService, VietQRPaymentService |
-| Điểm mở rộng | createHandler() | Gọi client ngoài qua mapper |
+| Vai trò | Factory Method | Object Adapter | Strategy |
+|---|---|---|---|
+| Client / Context | `ProductManagementController` | `VietQRPaymentMethod`, `PayPalPaymentMethod`, `PayOrderController`, `PaymentReconciliationJob`, `OrderReviewService` | `PayOrderController` |
+| Trừu tượng | `MediaProductCreator`, `MediaTypeHandler` | `IPaymentCard`, `IPaymentQRCode` | `PaymentMethodStrategy` |
+| Hiện thực cụ thể | `Book`/`CD`/`DVD`/`Newspaper` Creator & Handler | `PayPalPaymentService`, `VietQRPaymentService` | `VietQRPaymentMethod`, `PayPalPaymentMethod` |
+| Điểm mở rộng | Override `createHandler()` | Chuyển đổi qua Client + Mapper | Đăng ký Strategy mới vào `PAYMENT_METHOD_STRATEGIES` |
 
-Nguồn định nghĩa được đối chiếu: Refactoring.Guru, Factory Method [1] và Adapter [2]. Source repository là bằng chứng chính cho cách áp dụng cụ thể; ví dụ trong tài liệu học không thay thế tên lớp thật.
+## 4. Triển khai và đối chiếu mã nguồn
 
-## 4. Refactoring & Implementation
+### 4.1. Factory Method trong `manager/media/`
 
-### 4.1. Thiết kế mới của Factory Method
-
-Quan hệ chính: ProductManagementController dùng MediaProductCreator; Creator gọi createHandler() để lấy MediaTypeHandler; BookCreator tạo BookHandler, các loại còn lại tương tự. Sơ đồ Mermaid đầy đủ nằm trong Diagrams/patterns.mmd.
-
-Đoạn trước dưới đây rút gọn từ subtype() trước 52a1d9e; dấu ba chấm lược bỏ câu SQL/chi tiết, không phải code chạy độc lập:
+Quan hệ triển khai đầy đủ nằm trong `Diagrams/patterns.mmd`. Trước khi tái cấu trúc, `ProductManagementController.subtype()` chứa trực tiếp các nhánh rẽ theo `category`:
 
 ```typescript
-private async subtype(client, id, input) {
-  // insert row using fields[input.category] ...
+private async subtype(client: Queryable, id: number, input: ProductInput) {
+  // INSERT bảng con từ fields[input.category] ...
   if (input.category === 'BOOK' || input.category === 'CD') {
-    // insert Author/Artist and join rows ...
+    // INSERT Author/Artist và bảng nối BookAuthor/CDArtist ...
   }
-  if (input.category === 'CD') { /* insert tracks ... */ }
-  if (input.category === 'NEWSPAPER') { /* insert sections ... */ }
+  if (input.category === 'CD') { /* INSERT Track ... */ }
+  if (input.category === 'NEWSPAPER') { /* INSERT NewspaperSection ... */ }
 }
 ```
 
-Sau refactor, interface Product có validate(input) và insertDetails(tx, id, input). Creator chỉ ủy quyền:
+Sau khi tái cấu trúc, giao diện `MediaTypeHandler` (`manager/media/media-type-handlers.ts`) gồm `validate(input)` và `insertDetails(tx, productId, input)`. Lớp cha `MediaProductCreator` (`manager/media/media-product-creator.ts`) chỉ ủy quyền qua `createHandler()`:
 
 ```typescript
-protected abstract createHandler(): MediaTypeHandler;
-validate(input: ProductInput): void {
-  this.createHandler().validate(input);
-}
-async save(tx: Queryable, id: number, input: ProductInput) {
-  await this.createHandler().insertDetails(tx, id, input);
+export abstract class MediaProductCreator {
+  protected abstract createHandler(): MediaTypeHandler;
+
+  validate(input: ProductInput): void {
+    this.createHandler().validate(input);
+  }
+  async save(tx: Queryable, productId: number, input: ProductInput): Promise<void> {
+    await this.createHandler().insertDetails(tx, productId, input);
+  }
 }
 ```
 
-Controller kiểm tra dữ liệu chung, chọn creator, kiểm tra phần riêng rồi tạo transaction. Trong transaction, ghi MediaProduct, gọi creator.save(client, productId, input), ghi lịch sử. Creator không mở transaction mới và không nuốt lỗi; transaction owner vẫn chịu trách nhiệm rollback.
+Trong `ProductManagementController`, phương thức `prepare(input)` chạy `validateProduct(input)` cho các trường chung, lấy creator qua `mediaCreatorFor(input.category)` rồi gọi `creator.validate(input)` trước khi mở transaction. Bên trong `db.transaction()`, controller ghi `MediaProduct`, gọi `creator.save(client, productId, input)` và lưu `ProductHistory`. Vì creator dùng lại `tx` do controller truyền vào và không bắt nuốt lỗi, mọi lỗi ghi dữ liệu con đều kích hoạt rollback toàn bộ giao dịch.
+
+Để tránh lỗi runtime khi nhận khóa lạ hoặc tên thuộc tính kế thừa của `Object`, hàm `mediaCreatorFor()` kiểm tra thuộc tính riêng bằng `Object.hasOwn()`:
 
 ```typescript
-if (!Object.hasOwn(CREATORS, category)) {
-  throw new InvalidInputException('Loại media chưa được đăng ký.');
+export function mediaCreatorFor(category: ProductInput['category']): MediaProductCreator {
+  if (!Object.hasOwn(CREATORS, category)) {
+    throw new InvalidInputException('Loại media chưa được đăng ký.');
+  }
+  return CREATORS[category];
 }
-return CREATORS[category];
 ```
 
-Object.hasOwn kiểm tra khóa đăng ký thực, loại UNKNOWN/toString/__proto__ thay vì trả undefined hoặc thành viên prototype. SQL, DTO và quy tắc giá không thay đổi trong lần sửa này.
+Trên `Group07-FactoryMethod-Poster.pdf`, hai bước `validate()` và `insertDetails()` được vẽ gộp trong `save()` cho gọn sơ đồ; còn trong mã nguồn thực tế và bản DOCX, hai bước này tách riêng để dữ liệu không hợp lệ bị chặn ngay trước khi mở transaction CSDL.
 
-### 4.2. Đối chiếu Adapter với implementation thật
+### 4.2. Đối chiếu Object Adapter với mã nguồn thanh toán
 
-| Thành phần | PayPal | VietQR |
+| Thành phần GoF | PayPal (`payments/paypal/`) | VietQR (`payments/vietqr/`) |
 |---|---|---|
-| Target | IPaymentCard | IPaymentQRCode |
-| Adapter | PayPalPaymentService | VietQRPaymentService |
-| Adaptee | PayPalOrdersClient, PayPalPaymentsClient | VietQRApiClient |
-| Mapper | PayPalMapper | VietQRPaymentMapper |
-| Client | PayOrderController | PayOrderController |
+| Target | `IPaymentCard` | `IPaymentQRCode` |
+| Adapter | `PayPalPaymentService` | `VietQRPaymentService` |
+| Adaptee | `PayPalOrdersClient`, `PayPalPaymentsClient` | `VietQRApiClient` |
+| Mapper hỗ trợ | `PayPalMapper` | `VietQRPaymentMapper` |
+| Client trong AIMS | `PayPalPaymentMethod` (tạo đơn), `PayOrderController` (capture/reconcile), `PaymentReconciliationJob` (đối soát), `OrderReviewService` (hoàn tiền) | `VietQRPaymentMethod` (tạo mã QR) |
 
-Ví dụ thực tế: VietQRPaymentService.generateQRCode gọi mapper.build để tạo body, client.generate để gọi giao thức ngoài và mapper.mapQRCode để chuẩn hóa/kiểm tra phản hồi. PayPalPaymentService.createOrder dùng mapper.toOrderRequest, orders.createOrder và mapper.toSession. Comment ngay trước hai lớp mô tả Target, Adapter, Adaptee, Client và mục đích của composition.
+Luồng chuyển đổi trong mã nguồn diễn ra qua hai chiều rõ ràng: `VietQRPaymentService.generateQRCode()` gọi `mapper.build()` để dựng request theo chuẩn VietQR, gửi qua `client.generate()`, rồi dùng `mapper.mapQRCode()` đối chiếu số tiền, tài khoản nhận, `orderId` và chuẩn hóa thành `QRCode`. Tương tự, `PayPalPaymentService.createOrder()` kiểm tra định dạng số tiền USD và định danh, gọi `mapper.toOrderRequest()`, `orders.createOrder()` (kèm `PayPal-Request-Id`) và `mapper.toSession()` để trích link duyệt thanh toán.
 
-OrderService, PayPalAdapter và VietQRAdapter trong DOCX gốc chỉ là tên giảng giải, không phải file/lớp cần đổi tên trong repo. Ví dụ xuất PDF của tài liệu Adapter cũng không phải chức năng AIMS đã triển khai. Báo cáo tổng hợp này cung cấp bản đồ kiểm chứng thay vì chỉnh sửa nội dung bốn tài liệu gốc.
+Trong file `Group07-Adapter.docx` và poster gốc, các tên `OrderService`, `PayPalAdapter`, `VietQRAdapter` cùng ví dụ xuất báo cáo PDF là ví dụ minh họa khái niệm, không phải lớp cần tạo thêm trong source. Đầu hai lớp `PayPalPaymentService` và `VietQRPaymentService` đã có chú thích chỉ rõ vai trò Target, Adapter, Adaptee và các Client thực tế.
 
-### 4.3. Kiểm thử và bằng chứng
+### 4.3. Strategy cho khởi tạo thanh toán
 
-Backend build bằng TypeScript thành công. Chạy toàn bộ unit tests qua node:test, preload scripts/no-unit-network.cjs để chặn fetch và TCP, đồng thời tắt OUTBOX_AUTO_DELIVERY. Kết quả thực tế lưu trong Evidence/api-build.log và Evidence/unit-tests.tap: 137 tests, 137 pass, 0 fail, 0 skipped.
+Trước khi áp dụng Strategy, `PayOrderController` nhận trực tiếp cả `IPaymentQRCode` lẫn `IPaymentCard`: hai hàm `generateQRCode()` và `startPayPalPayment()` tự kiểm tra cấu hình, tự dựng `PendingPaymentRequest` và truyền callback vào `initiate()`, còn `getPaymentMethods()` tự ghép trạng thái khả dụng của cả hai cổng.
 
-Sáu test Factory Method gồm hai test có sẵn (registry bốn loại và subclass extension) cùng bốn test mới: từ chối khóa không đăng ký/prototype; chuyển đúng input cho validate; chuyển nguyên transaction/id/input cho insertDetails; và lan truyền nguyên lỗi persistence để transaction owner xử lý. Các test PayPal/VietQR hiện có dùng transport giả và chạy trong cùng bộ unit tests.
+Sau khi tách Strategy, file `payments/payment-method.strategy.ts` định nghĩa giao diện `PaymentMethodStrategy` cùng hai lớp hiện thực:
 
-Kết quả này chứng minh hành vi được kiểm tra bằng double. Không chứng minh provider Sandbox đã chạy thật, không đo coverage hoặc hiệu năng, và không thay cho test rollback trên PostgreSQL thật. Integration/browser không được chạy lại trong đợt sửa vì thay đổi hành vi chỉ ở guard registry.
+- `VietQRPaymentMethod`: kiểm tra cờ `settings.qrEnabled`, dựng yêu cầu tiền VND (`VND_IDENTITY`), ghép nội dung `'AIMS' + attempt.paymentReference` và gọi `IPaymentQRCode.generateQRCode()`.
+- `PayPalPaymentMethod`: kiểm tra cả `settings.cardEnabled` lẫn tính hợp lệ của tỷ giá qua `usdQuote()`, sinh cặp `returnState` / `digest(returnState)` và gọi `IPaymentCard.createOrder()`.
 
-
-### 4.4. Strategy cho khởi tạo thanh toán
-
-Trước refactor, PayOrderController đã truyền hai callback quote và callProvider vào luồng chung. Tuy nhiên, lớp này vẫn dựng PendingPaymentRequest riêng cho từng cổng và tự ghép danh sách phương thức. Khi đổi chính sách báo giá PayPal hoặc nội dung QR, cần sửa lớp điều phối. Đây là điểm cần cải thiện về SRP và OCP.
-
-Strategy gom các hành vi thay đổi cùng nhau vào một hợp đồng gồm gateway, availability() và prepare(). VietQRPaymentMethod tạo yêu cầu VND và nội dung QR. PayPalPaymentMethod phụ trách báo giá USD và cặp return state/hash. PaymentsModule đăng ký hai Strategy. Tham khảo Refactoring.Guru, Strategy: https://refactoring.guru/design-patterns/strategy
-
-Trước, generateQRCode và startPayPalPayment tự dựng yêu cầu rồi truyền callback vào initiate. Sau, hai entry point gọi cùng một quy trình với gateway tương ứng. Mã rút gọn từ implementation mới:
+`PaymentsModule` đăng ký hai lớp này dưới token `PAYMENT_METHOD_STRATEGIES`. Nhờ đó, `PayOrderController` trở thành Context: cả `generateQRCode()` lẫn `startPayPalPayment()` đều đi chung qua `initiate(gateway, sessionId, invoiceId)`, không còn biết chi tiết báo giá hay cách ghép payload của từng cổng:
 
 ```typescript
-const method = this.methods.find(candidate => candidate.gateway === gateway);
-if (!method) throw new PaymentConfigurationException();
-const { request, start } = method.prepare(sessionId, invoiceId);
-const { attempt, isNew } = await this.records.registerPending(request);
-if (!isNew) return toPublicAttempt(attempt);
-// Gọi start(attempt) rồi lưu kết quả trong luồng xử lý lỗi hiện có.
+async initiate(gateway: Gateway, sessionId: string, invoiceId: number) {
+  const method = this.methods.find(candidate => candidate.gateway === gateway);
+  if (!method) throw new PaymentConfigurationException();
+  const { request, start } = method.prepare(sessionId, invoiceId);
+  const { attempt, isNew } = await this.records.registerPending(request);
+  if (!isNew) return toPublicAttempt(attempt);
+  try {
+    const saved = await this.records.markPending(
+      request.sessionId, request.invoiceId, attempt.attemptId, await start(attempt),
+    );
+    if (!saved) throw new PaymentOutcomeUnknownException();
+    return toPublicAttempt(saved);
+  } catch (error) {
+    await this.records.markFailed(
+      request.sessionId, request.invoiceId, attempt.attemptId, error,
+    );
+    throw error instanceof PaymentException ? error : new PaymentOutcomeUnknownException();
+  }
+}
 ```
 
-PayOrderController (Context) dùng PaymentMethodStrategy. Hai Concrete Strategy phụ thuộc vào IPaymentQRCode hoặc IPaymentCard. Adapter tiếp tục dịch dữ liệu của API ngoài. Controller lấy trạng thái phương thức qua các Strategy đã đăng ký và giữ cờ sandboxTestCallback. Các route, xử lý capture và callback giữ hợp đồng hiện hành.
+Tương tự, `getPaymentMethods()` chỉ duyệt danh sách `this.methods` để gom kết quả `availability()` theo từng cổng và giữ nguyên cờ `sandboxTestCallback`. Các route HTTP, bước `confirmPayPalPayment()` (capture/reconcile qua `IPaymentCard`) và luồng callback VietQR vẫn giữ nguyên hành vi cũ.
 
-Test dùng Strategy giả chứng minh luồng chung có thể dùng registry và tái sử dụng attempt mà không gọi nhà cung cấp. Test PayPal kiểm tra báo giá, trường hợp thiếu quote và sự tương ứng giữa return state gửi đi với hash lưu lại. Các kiểm thử gốc về khởi tạo QR và ghi lỗi vẫn chạy.
+### 4.4. Kiểm thử và kết quả chạy thực tế
 
-Cải thiện SRP nằm ở việc tách chính sách theo phương thức khỏi quản lý vòng đời attempt. OCP cải thiện trong luồng điều phối chung. Tích hợp một cổng mới vẫn có thể cần mở rộng Gateway, cấu hình, persistence và giao diện. Tập trung Strategy ở khởi tạo giúp tránh gộp capture và refund vào một interface chung không phù hợp với VietQR.
+Nhóm biên dịch backend bằng `npm run build -w @aims/api` và chạy toàn bộ bộ unit test với `node --require ./scripts/no-unit-network.cjs --test --test-reporter=tap apps/api/test/*.test.cjs` (mọi kết nối mạng `fetch`/TCP đều bị chặn và outbox worker ở trạng thái tắt). Log biên dịch và báo cáo TAP được lưu tại `Evidence/api-build.log` và `Evidence/unit-tests.tap`.
 
-## 5. Results & Discussion
+- **Tổng kết:** Build TypeScript không có lỗi; **137/137 unit tests đạt** (0 lỗi, 0 bỏ qua).
+- **Factory Method (`apps/api/test/media-creator.test.cjs`, 6 tests):** `FM-REGISTRY` và `FM-EXTEND` kiểm tra đăng ký 4 loại media và khả năng kế thừa thêm Creator mới; 4 test bổ sung (`FM-INVALID`, `FM-DELEGATE`, `FM-TRANSACTION`, `FM-FAILURE`) xác nhận từ chối khóa lạ/`__proto__`/`toString`, chuyển đúng `input`/`tx`/`productId` cho handler và lan truyền nguyên lỗi để controller rollback.
+- **Strategy (`apps/api/test/place-order.test.cjs`, 2 test mới cùng `ORD-04`, `ORD-05`, `ORD-08`):** kiểm tra `PayOrderController` đọc `availability()` từ registry và tái sử dụng attempt đang chờ mà không gọi lại cổng; kiểm tra `PayPalPaymentMethod` quy đổi USD, báo trạng thái `MISSING_CURRENCY_QUOTE` khi thiếu tỷ giá và đảm bảo `returnState` gửi đi khớp đúng với `returnStateHash` lưu vào bản ghi.
+- **Adapter (`apps/api/test/paypal.test.cjs`, `apps/api/test/vietqr.test.cjs`):** dùng `HttpTransport` giả để kiểm tra ánh xạ dữ liệu hai chiều, định dạng số tiền, từ chối phản hồi sai lệch và chuyển đổi mã lỗi.
 
-| Khía cạnh | Kết quả | Giới hạn còn lại |
+Các kết quả trên chạy trên test double nên chưa thay thế cho kiểm thử Sandbox trực tiếp với PayPal/VietQR hoặc đo độ phủ mã. File integration test `apps/api/e2e/payments.test.cjs` cũng đã được cập nhật theo chữ ký constructor mới của `PayOrderController` để chạy cùng PostgreSQL.
+
+## 5. Đánh giá kết quả và hạn chế còn lại
+
+| Khía cạnh | Cải thiện đạt được | Hạn chế còn tồn đọng |
 |---|---|---|
-| SRP | Handler gom quy tắc và ghi chi tiết của một loại; Adapter gom dịch giao thức | ProductManagementController vẫn gánh lịch sử, quota, stock và SQL |
-| OCP | Thêm Handler/Creator không sửa validate/save của Creator | Cần đăng ký loại và đổi schema/DTO/catalog/UI; updateProduct vẫn liệt kê bốn bảng khi xóa |
-| LSP | Creator mới tuân hợp đồng validate/save, lỗi được truyền nguyên | Một double không chứng minh tất cả subtype và transaction ở production |
-| ISP | MediaTypeHandler có hai operation phục vụ đúng lifecycle | IPaymentCard còn gộp refund; IPaymentQRCode kéo readStatus nội bộ vào adapter |
-| DIP | Creator dùng MediaTypeHandler; payment client dùng các Target | Controller còn phụ thuộc Database cụ thể; adapter tự tạo client/mapper |
-| Bảo trì | Tên vai trò được chú thích tại code; tài liệu đối chiếu tên thật | Không tuyên bố đã sửa hết SOLID hoặc loại bỏ mọi nhánh theo gateway |
+| SRP | `MediaTypeHandler` gom quy tắc và SQL theo từng loại; Adapter gom dịch giao thức; `PaymentMethodStrategy` tách chính sách khởi tạo khỏi vòng đời attempt | `ProductManagementController` vẫn kiêm lịch sử, quota xóa và điều chỉnh tồn kho; `AIMSPaymentService` còn gánh giữ tồn kho và đối soát |
+| OCP | Thêm loại media không phải sửa `validate()`/`save()` của Creator; thêm chiến lược khởi tạo không sửa `PayOrderController.initiate()` | Thêm media vẫn phải cập nhật registry, schema/DTO/UI và danh sách 4 bảng khi xóa trong `updateProduct()`; thêm cổng mới vẫn cần mở rộng `Gateway`, `PAYMENT_SETTINGS` và luồng xác nhận |
+| LSP | Các Creator/Handler, Adapter và Strategy đều tuân thủ hợp đồng đầu vào/đầu ra và giữ nguyên ngoại lệ nghiệp vụ | Unit test dùng double nên chưa chứng minh toàn bộ tình huống transaction đồng thời trên PostgreSQL thực |
+| ISP | `MediaTypeHandler` (2 phương thức) và `PaymentMethodStrategy` (3 thành viên) gọn, sát nhu cầu client | `IPaymentCard` vẫn gộp thanh toán và hoàn tiền; `IPaymentQRCode` vẫn giữ `checkPaymentStatus` chỉ đọc dữ liệu nội bộ |
+| DIP | Creator phụ thuộc `MediaTypeHandler`; `PayOrderController` phụ thuộc `PaymentMethodStrategy` và `IPaymentCard`; hai Strategy phụ thuộc Target | Controller còn phụ thuộc trực tiếp `Database` và `AIMSPaymentService`; hai Adapter vẫn tự `new` client/mapper trong constructor |
 
-Pattern làm tăng số lớp và chi phí tra cứu. Với bốn media có quy tắc khác nhau và hai API ngoài không cùng giao diện, sự phân tách có lý do. Không thêm Abstract Factory vì hiện chưa cần tạo một họ nhiều Product có ràng buộc tương thích; không thêm Decorator vì mục tiêu không phải chồng hành vi trên cùng một interface.
-
-Bốn sản phẩm gốc được chuyển nguyên byte vào GoodDesign/DesignPattern/{FactoryMethod,Adapter}/ và kiểm tra SHA-256. Report.md, PDF tổng hợp, sơ đồ và bằng chứng kiểm thử hoàn thiện khả năng kiểm tra bài nộp. Source chính thức vẫn ở Programming/ để tránh hai bản implementation lệch nhau.
-
-### Release Flow và trạng thái nộp
-
-Nhánh feature/design-pattern đã merge PR #13 nên không tái sử dụng. Bản sửa dùng bugfix/design-pattern-submission từ main 5683e4b, commit Conventional Commits và PR về main. Nhánh release/design-pattern hiện có phải trỏ tới snapshot main đã review/merge; không tự đưa commit chưa review lên release. Báo cáo này không tuyên bố PR của bản sửa đã được duyệt. Nếu đây là sửa sau deadline, cần xác nhận chính sách hotfix/thời hạn với giảng viên trước khi cập nhật release đã nộp.
-
-### Tài liệu tham khảo và mốc đối chiếu
-
-[1] Refactoring.Guru. Factory Method, mục Intent/Structure. https://refactoring.guru/design-patterns/factory-method
-
-[2] Refactoring.Guru. Adapter, mục Intent/Object adapter. https://refactoring.guru/design-patterns/adapter
-
-[3] Classwork. Lab 00: Release Flow Guidelines, bảng Branching policy và các bước 1-4 (bản người dùng cung cấp trong _reference/; không đưa bản sao tài liệu môn học vào commit).
-
-[4] Git: 52a1d9e (Factory Method), 92652f1 (test), fd90970 (tài liệu), 5683e4b (baseline main). Những mốc này phân biệt phần kế thừa và phần kiểm tra/sửa lần này.
+Về đánh đổi thiết kế, việc tách thêm các lớp Creator, Handler, Adapter và Strategy làm tăng số file và một bước tra cứu khi đọc luồng, nhưng bù lại cô lập rõ những phần thường thay đổi nhất (4 loại sản phẩm và 2 cổng thanh toán khác biệt giao thức). Nhóm cũng không cố áp thêm Abstract Factory hay Decorator vì hệ thống chưa cần tạo họ đối tượng có ràng buộc tương thích chéo và không cần chồng hành vi động lên cùng một interface.

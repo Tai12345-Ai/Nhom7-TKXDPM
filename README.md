@@ -10,4 +10,4 @@ Phát triển trên nhánh feature từ main, dùng Conventional Commits và m�
 
 ## Design Pattern
 
-Bộ nộp Factory Method và Adapter: [GoodDesign/DesignPattern](GoodDesign/DesignPattern/README.md), gồm báo cáo tổng hợp, tài liệu gốc, sơ đồ và bằng chứng kiểm thử.
+Tài liệu Factory Method, Adapter và Strategy: [GoodDesign/DesignPattern](GoodDesign/DesignPattern/README.md), gồm báo cáo tổng hợp, poster, sơ đồ và kết quả kiểm thử.
