@@ -28,6 +28,13 @@ export type { PayPalConfig } from './paypal.mapper';
  *   createPayPalHttpClient (đúng mẫu 'new VNPayService()' của Lab 12). Chỉ thay được HttpTransport khi test.
  *   → Cải tiến: inject orders, payments, mapper qua constructor; PaymentsModule factory lắp ráp.
  */
+/**
+ * Design Pattern - Object Adapter.
+ * Target: IPaymentCard; Adapter: PayPalPaymentService; Client: PayOrderController.
+ * Adaptees: PayPalOrdersClient/PayPalPaymentsClient. PayPalMapper translates AIMS requests and
+ * provider responses/errors, so checkout does not depend on PayPal's wire format or endpoint API.
+ * Composition implements adaptation; constructor-created collaborators remain a documented DIP limit.
+ */
 export class PayPalPaymentService implements IPaymentCard {
   private readonly orders: PayPalOrdersClient;
   private readonly payments: PayPalPaymentsClient;

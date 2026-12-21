@@ -1,9 +1,10 @@
+import { PayPalPaymentMethod, VietQRPaymentMethod } from './payment-method.strategy';
 import { Module } from '@nestjs/common';
 import { APP_CONFIG, AppConfig, paypalEnabled, vietqrEnabled } from '../infrastructure/config';
 import { CustomerModule } from '../customer/customer.module';
 import { AIMSPaymentService } from './aims-payment.service';
 import { FetchTransport } from './http-client';
-import { PayOrderController } from './pay-order.controller';
+import { PAYMENT_METHOD_STRATEGIES, PayOrderController } from './pay-order.controller';
 import { PaymentReconciliationJob } from './payment-reconciliation.service';
 import { PaymentApi, VietQRCallbackApi } from './payment.api';
 import { PAYMENT_CARD, PAYMENT_QR, PAYMENT_RECORD, PAYMENT_SETTINGS, PaymentSettings, VIETQR_SANDBOX_TOOL } from './payment.ports';
@@ -35,6 +36,12 @@ const transport = new FetchTransport();
   controllers: [PaymentApi, VietQRCallbackApi],
   providers: [
     AIMSPaymentService, PayOrderController, PaymentReconciliationJob,
+    {
+      provide: PAYMENT_METHOD_STRATEGIES,
+      inject: [PAYMENT_QR, PAYMENT_CARD, PAYMENT_SETTINGS],
+      useFactory: (qr: ConstructorParameters<typeof VietQRPaymentMethod>[0], card: ConstructorParameters<typeof PayPalPaymentMethod>[0], settings: PaymentSettings) =>
+        [new VietQRPaymentMethod(qr, settings), new PayPalPaymentMethod(card, settings)],
+    },
     { provide: PAYMENT_RECORD, useExisting: AIMSPaymentService },
     { provide: PAYMENT_SETTINGS, inject: [APP_CONFIG], useFactory: ({ vietqr, paypal }: AppConfig): PaymentSettings => ({
       qrEnabled: vietqrEnabled(vietqr), cardEnabled: paypalEnabled(paypal), bankAccount: vietqr.bankAccount, merchantId: paypal.merchantId,
