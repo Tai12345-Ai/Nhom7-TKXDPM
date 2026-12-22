@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Database, Queryable } from '../infrastructure/database';
 import { InvalidInputException, InvalidOrderStateException, ResourceNotFoundException } from '../exceptions/aims.exceptions';
 import { enqueueOutboxEvent } from '../notifications/outbox-events';
-import { PaymentException, PaymentOutcomeUnknownException, RefundFailedException } from '../payments/payment.exceptions';
+import { PaymentException, PaymentOutcomeUnknownException, PaymentPendingException, RefundFailedException } from '../payments/payment.exceptions';
 import { PAYMENT_CARD } from '../payments/payment.ports';
 import { IPaymentCard } from '../payments/payment.types';
 import { requireActiveRole, requireRole, StaffUser } from '../staff/staff-authorization';
@@ -122,26 +122,16 @@ export class OrderReviewService {
       WHERE r."paymentTransactionId"=$1`, [paymentTransactionId])).rows[0];
     if (!row || row.gateway !== 'PAYPAL' || !row.captureId) throw new RefundFailedException();
     if (row.status === 'SUCCESS') return;
-    if (row.status === 'UNKNOWN' && !row.providerRefundId) throw new PaymentOutcomeUnknownException();
+    let result;
     try {
       const amount = { value: Number(row.providerAmount).toFixed(2), currency: 'USD' as const };
-      let result;
-      if (row.providerRefundId) result = await this.card.getRefundStatus(row.providerRefundId, amount);
-      else {
-        const claimed = await this.db.query('UPDATE "RefundTransaction" SET "status"=\'UNKNOWN\' WHERE "refundTransactionId"=$1 AND "status" IN (\'PENDING\',\'FAILED\') RETURNING "refundTransactionId"', [row.refundTransactionId]);
+      if (row.providerRefundId) {
+        result = await this.card.getRefundStatus(row.providerRefundId, amount);
+      } else {
+        const claimed = await this.db.query('UPDATE "RefundTransaction" SET "status"=\'UNKNOWN\' WHERE "refundTransactionId"=$1 AND "status" IN (\'PENDING\',\'FAILED\',\'UNKNOWN\') RETURNING "refundTransactionId"', [row.refundTransactionId]);
         if (!claimed.rowCount) throw new PaymentOutcomeUnknownException();
         result = await this.card.refundCapture(row.captureId, amount, row.refundRequestId);
       }
-      await this.db.query('UPDATE "RefundTransaction" SET "providerRefundId"=$2,"status"=$3::varchar,"refundDateTime"=CASE WHEN $3::varchar=\'SUCCESS\' THEN NOW() ELSE NULL END WHERE "refundTransactionId"=$1', [row.refundTransactionId, result.providerRefundId, result.state]);
-      if (result.state !== 'SUCCESS') throw new PaymentOutcomeUnknownException();
-      // Lab 12 [LSP-02]: truyền this.db (autocommit) vào hàm giả định transaction → UPDATE RefundTransaction và INSERT OutboxEvent không nguyên tử.
-      await enqueueOutboxEvent(
-        this.db,
-        `refund-completed:${paymentTransactionId}`,
-        'REFUND_COMPLETED',
-        row.orderId ?? paymentTransactionId,
-        { paymentTransactionId, orderId: row.orderId ?? null, providerRefundId: result.providerRefundId, providerAmount: amount.value, currency: amount.currency },
-      );
     } catch (error) {
       const uncertain = !(error instanceof PaymentException) || error.uncertain;
       const nextStatus = uncertain ? 'UNKNOWN' : 'FAILED';
@@ -159,5 +149,22 @@ export class OrderReviewService {
       );
       throw error;
     }
+    const amount = { value: Number(row.providerAmount).toFixed(2), currency: 'USD' as const };
+    if (result.state === 'PENDING') {
+      await this.db.query('UPDATE "RefundTransaction" SET "providerRefundId"=$2,"status"=\'PENDING\' WHERE "refundTransactionId"=$1 AND "status"<>\'SUCCESS\'', [row.refundTransactionId, result.providerRefundId]);
+      throw new PaymentPendingException();
+    }
+    const persistSuccess = async (client: Queryable) => {
+      await client.query('UPDATE "RefundTransaction" SET "providerRefundId"=$2,"status"=\'SUCCESS\',"refundDateTime"=NOW() WHERE "refundTransactionId"=$1', [row.refundTransactionId, result.providerRefundId]);
+      await enqueueOutboxEvent(
+        client,
+        `refund-completed:${paymentTransactionId}`,
+        'REFUND_COMPLETED',
+        row.orderId ?? paymentTransactionId,
+        { paymentTransactionId, orderId: row.orderId ?? null, providerRefundId: result.providerRefundId, providerAmount: amount.value, currency: amount.currency },
+      );
+    };
+    if (typeof this.db.transaction === 'function') await this.db.transaction(persistSuccess);
+    else await persistSuccess(this.db);
   }
 }

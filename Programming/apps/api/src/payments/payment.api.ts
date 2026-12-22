@@ -31,6 +31,8 @@ export class PaymentApi {
   startPayPal(@Req() req: CustomerRequest, @Param('id', ParseIntPipe) id: number) { return this.payOrder.startPayPalPayment(req.sessionId, id); }
   @Post('invoices/:id/paypal/capture') @UseGuards(CustomerGuard)
   confirmPayPal(@Req() req: CustomerRequest, @Param('id', ParseIntPipe) id: number, @Body() input: CaptureInput) { return this.payOrder.confirmPayPalPayment(req.sessionId, id, input.providerOrderId, input.state); }
+  @Post('invoices/:id/paypal/cancel') @HttpCode(200) @UseGuards(CustomerGuard)
+  cancelPayPal(@Req() req: CustomerRequest, @Param('id', ParseIntPipe) id: number) { return this.payOrder.cancelPayPalPayment(req.sessionId, id); }
   @Get('invoices/:id/status') @UseGuards(CustomerGuard)
   status(@Req() req: CustomerRequest, @Param('id', ParseIntPipe) id: number) { return this.payOrder.checkPaymentStatus(req.sessionId, id); }
   @Post('invoices/:id/vietqr/test-callback') @HttpCode(202) @UseGuards(CustomerGuard)

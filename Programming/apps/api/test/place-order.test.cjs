@@ -125,3 +125,13 @@ test('STRATEGY PayPal persists the hash of the same return state sent to the pro
   assert.equal(digest(request.returnState), plan.request.returnStateHash);
   assert.equal(new PayPalPaymentMethod(card, settings()).availability().state, 'MISSING_CURRENCY_QUOTE');
 });
+
+// UC10 cancel/back: releases held stock on an uncaptured PENDING PayPal attempt.
+test('ORD-09 PayOrderController.cancelPayPalPayment delegates to AIMSPaymentService.cancelPendingAttempt', async () => {
+  const { PayOrderController } = require('../dist/payments/pay-order.controller');
+  let called;
+  const records = { cancelPendingAttempt: async (s, i) => { called = [s, i]; return { cancelled: true }; } };
+  const sut = new PayOrderController(records, [], {}, {}, settings());
+  assert.deepEqual(await sut.cancelPayPalPayment('session', 42), { cancelled: true });
+  assert.deepEqual(called, ['session', 42]);
+});

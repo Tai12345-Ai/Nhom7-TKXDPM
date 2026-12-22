@@ -1,7 +1,7 @@
-import { InvalidPaymentException, PaymentOutcomeUnknownException, PaymentPendingException, UnsupportedCurrencyException } from '../payment.exceptions';
+import { InvalidPaymentException, PaymentDeclinedException, PaymentOutcomeUnknownException, PaymentPendingException, UnsupportedCurrencyException } from '../payment.exceptions';
 import { CardPaymentRequest, CardPaymentSession, ProviderAmount, RefundResult, VerifiedPayment } from '../payment.types';
 
-export interface PayPalConfig { clientId: string; clientSecret: string; merchantId: string; returnUrl: string; cancelUrl: string }
+export interface PayPalConfig { clientId: string; clientSecret: string; merchantId: string; returnUrl: string; cancelUrl: string; apiBaseUrl?: string; approvalHost?: string }
 export const isPayPalIdentifier = (value: string) => typeof value === 'string' && /^[A-Za-z0-9_-]{1,108}$/.test(value);
 
 /**
@@ -15,7 +15,7 @@ export const isPayPalIdentifier = (value: string) => typeof value === 'string' &
  * PAYMENT_UNKNOWN, không bao giờ thành công.
  */
 export class PayPalMapper {
-  constructor(private readonly config: Pick<PayPalConfig, 'merchantId' | 'returnUrl' | 'cancelUrl'>) {}
+  constructor(private readonly config: Pick<PayPalConfig, 'merchantId' | 'returnUrl' | 'cancelUrl' | 'approvalHost'>) {}
 
   validateAmount(amount: ProviderAmount) {
     if (amount?.currency !== 'USD') throw new UnsupportedCurrencyException();
@@ -40,7 +40,8 @@ export class PayPalMapper {
     const approval = data?.links?.find((link: any) => link.rel === 'payer-action' || link.rel === 'approve')?.href;
     if (!isPayPalIdentifier(data?.id) || typeof approval !== 'string') throw new InvalidPaymentException();
     const url = new URL(approval);
-    if (url.protocol !== 'https:' || url.hostname !== 'www.sandbox.paypal.com') throw new InvalidPaymentException();
+    const expectedHost = this.config.approvalHost || 'www.sandbox.paypal.com';
+    if (url.protocol !== 'https:' || url.hostname !== expectedHost) throw new InvalidPaymentException();
     return { state: 'PENDING', providerOrderId: data.id, approvalUrl: approval };
   }
 
@@ -53,6 +54,7 @@ export class PayPalMapper {
     if (unit.reference_id !== expected.paymentReference || unit.payee?.merchant_id !== this.config.merchantId || !Array.isArray(captures) || captures.length !== 1) throw unverified();
     const capture = captures[0];
     if (capture.status === 'PENDING') throw new PaymentPendingException();
+    if (capture.status === 'DECLINED' || capture.status === 'FAILED') throw new PaymentDeclinedException();
     if (data.status !== 'COMPLETED' || capture.status !== 'COMPLETED' || !isPayPalIdentifier(capture.id) || capture.amount?.currency_code !== expected.amount.currency || capture.amount?.value !== expected.amount.value || !Number.isFinite(Date.parse(capture.create_time))) throw unverified();
     return { gateway: 'PAYPAL', paymentReference: expected.paymentReference, providerOrderId: orderId,
       providerTransactionId: capture.id, captureId: capture.id, amount: capture.amount.value,

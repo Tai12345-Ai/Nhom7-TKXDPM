@@ -67,6 +67,11 @@ export class PayOrderController {
     }
   }
 
+  /** UC10 cancel/back before capture: releases held stock on a READY pending PayPal attempt. */
+  cancelPayPalPayment(sessionId: string, invoiceId: number) {
+    return this.records.cancelPendingAttempt(sessionId, invoiceId);
+  }
+
   /** Status is always read from AIMS records; SUCCESS is only ever written by verified provider evidence. */
   checkPaymentStatus(sessionId: string, invoiceId: number) { return this.records.readStatus(invoiceId, sessionId); }
 

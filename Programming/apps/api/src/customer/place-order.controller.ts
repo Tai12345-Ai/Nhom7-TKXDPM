@@ -93,8 +93,16 @@ export class PlaceOrderController implements IOrderFinalizer {
         if (previous.bodyHash !== bodyHash) throw new InvalidOrderStateException('Mã gửi lại đã được dùng cho thông tin giao hàng khác.');
         return previous.invoiceId;
       }
-      const active = await client.query(`SELECT 1 FROM "PaymentAttempt" p JOIN "InvoiceAccess" a USING ("invoiceId") WHERE a."sessionId"=$1 AND p."state" IN ('INITIATING','PENDING','UNKNOWN') LIMIT 1`, [sessionId]);
-      if (active.rowCount) throw new InvalidOrderStateException('Có một thanh toán đang chờ xác nhận. Vui lòng kiểm tra trước khi tạo hóa đơn mới.');
+      const blocking = await client.query(`SELECT 1 FROM "PaymentAttempt" p JOIN "InvoiceAccess" a USING ("invoiceId")
+        WHERE a."sessionId"=$1 AND (p."state" IN ('INITIATING','UNKNOWN') OR (p."state"='PENDING' AND (p."gateway"<>'PAYPAL' OR p."captureState"<>'READY'))) LIMIT 1`, [sessionId]);
+      if (blocking.rowCount) throw new InvalidOrderStateException('Có một thanh toán đang chờ xác nhận. Vui lòng kiểm tra trước khi tạo hóa đơn mới.');
+      const abandonedPayPal = (await client.query(`UPDATE "PaymentAttempt" SET "state"='SUPERSEDED'
+        WHERE "gateway"='PAYPAL' AND "state"='PENDING' AND "captureState"='READY'
+          AND "invoiceId" IN (SELECT "invoiceId" FROM "InvoiceAccess" WHERE "sessionId"=$1)
+        RETURNING "attemptId"`, [sessionId])).rows;
+      for (const row of abandonedPayPal) {
+        await client.query('UPDATE "StockReservation" SET "state"=\'RELEASED\' WHERE "attemptId"=$1 AND "state"=\'HELD\'', [row.attemptId]);
+      }
       const lines = await this.cart.lockLines(client, sessionId);
       const totals = this.totals(lines, delivery.province);
       await client.query(`UPDATE "Invoice" SET "status"='CANCELLED' WHERE "status"='PENDING' AND "invoiceId" IN (SELECT "invoiceId" FROM "InvoiceAccess" WHERE "sessionId"=$1)`, [sessionId]);

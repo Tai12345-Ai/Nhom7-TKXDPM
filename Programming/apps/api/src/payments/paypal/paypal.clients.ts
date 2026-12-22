@@ -5,8 +5,8 @@ export const PAYPAL_SANDBOX_BASE_URL = 'https://api-m.sandbox.paypal.com';
 const idempotent = (requestId: string) => ({ 'PayPal-Request-Id': requestId, Prefer: 'return=representation' });
 
 /** Shared OAuth client (role PayPalOAuthClient: POST /v1/oauth2/token, client_credentials). */
-export function createPayPalHttpClient(credentials: { clientId: string; clientSecret: string }, transport: HttpTransport) {
-  return new PaymentHttpClient({ baseUrl: PAYPAL_SANDBOX_BASE_URL, tokenPath: '/v1/oauth2/token', username: credentials.clientId, password: credentials.clientSecret, tokenFormat: FORM_CLIENT_CREDENTIALS }, transport);
+export function createPayPalHttpClient(credentials: { clientId: string; clientSecret: string; apiBaseUrl?: string }, transport: HttpTransport) {
+  return new PaymentHttpClient({ baseUrl: credentials.apiBaseUrl || PAYPAL_SANDBOX_BASE_URL, tokenPath: '/v1/oauth2/token', username: credentials.clientId, password: credentials.clientSecret, tokenFormat: FORM_CLIENT_CREDENTIALS }, transport);
 }
 
 /**

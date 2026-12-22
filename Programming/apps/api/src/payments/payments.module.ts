@@ -1,5 +1,5 @@
 import { PayPalPaymentMethod, VietQRPaymentMethod } from './payment-method.strategy';
-import { Module } from '@nestjs/common';
+import { Inject, Injectable, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { APP_CONFIG, AppConfig, paypalEnabled, vietqrEnabled } from '../infrastructure/config';
 import { CustomerModule } from '../customer/customer.module';
 import { AIMSPaymentService } from './aims-payment.service';
@@ -33,11 +33,31 @@ const transport = new FetchTransport();
  *   kiểm tra khả dụng theo cổng đã tách sang PaymentMethodStrategy; thêm cổng mới vẫn cần cập nhật
  *   PAYMENT_SETTINGS và kiểu Gateway.
  */
+@Injectable()
+class PaymentReconciliationWorker implements OnModuleInit, OnModuleDestroy {
+  private timer?: ReturnType<typeof setInterval>;
+  private running = false;
+  constructor(private readonly job: PaymentReconciliationJob, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
+  onModuleInit() {
+    if (!this.config.outboxAutoDelivery) return;
+    this.timer = setInterval(() => {
+      if (this.running) return;
+      this.running = true;
+      void this.job.expireStaleAttempts()
+        .then(() => this.job.reconcileUnknownPayPalAttempts())
+        .catch(() => { /* attempts stay durable for next reconciliation cycle */ })
+        .finally(() => { this.running = false; });
+    }, 30_000);
+    this.timer.unref();
+  }
+  onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
+}
+
 @Module({
   imports: [CustomerModule],
   controllers: [PaymentApi, VietQRCallbackApi],
   providers: [
-    AIMSPaymentService, PayOrderController, PaymentReconciliationJob,
+    AIMSPaymentService, PayOrderController, PaymentReconciliationJob, PaymentReconciliationWorker,
     {
       provide: PAYMENT_METHOD_STRATEGIES,
       inject: [PAYMENT_QR, PAYMENT_CARD, PAYMENT_SETTINGS],

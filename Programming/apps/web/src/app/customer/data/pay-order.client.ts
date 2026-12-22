@@ -35,6 +35,11 @@ export class PayOrderClient {
     return firstValueFrom(this.http.post<PaymentStatus>(`/api/payments/invoices/${invoiceId}/paypal/capture`, { providerOrderId, state }));
   }
 
+  async cancelPayPalPayment(invoiceId: number): Promise<{ cancelled: boolean }> {
+    await this.session.ensure();
+    return firstValueFrom(this.http.post<{ cancelled: boolean }>(`/api/payments/invoices/${invoiceId}/paypal/cancel`, {}));
+  }
+
   async checkPaymentStatus(invoiceId: number): Promise<PaymentStatus> {
     await this.session.ensure();
     return firstValueFrom(this.http.get<PaymentStatus>(`/api/payments/invoices/${invoiceId}/status`));
