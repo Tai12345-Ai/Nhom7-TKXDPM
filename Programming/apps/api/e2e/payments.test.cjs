@@ -1,3 +1,4 @@
+const { VietQRPaymentMethod, PayPalPaymentMethod } = require('../dist/payments/payment-method.strategy');
 // INTEGRATION: PostgreSQL + application services. Payment providers are doubles; no payment API is called.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,7 +31,7 @@ async function fixture() {
     card: { createOrder: async r => { state = r.returnState; return { state: 'PENDING', providerOrderId: 'P' + r.paymentReference, approvalUrl: 'https://www.sandbox.paypal.com/checkoutnow?state=' + r.returnState }; }, captureOrder: async (id, r) => { captureCalls++; return { gateway: 'PAYPAL', providerOrderId: id, captureId: 'C' + r.paymentReference, providerTransactionId: 'C' + r.paymentReference, paymentReference: r.paymentReference, amount: r.amount.value, currency: 'USD', content: r.paymentReference, transactionDateTime: new Date().toISOString() }; } } };
   const checkout = new PlaceOrderController(db, cart);
   const records = new AIMSPaymentService(db, checkout);
-  const payOrder = new PayOrderController(records, providers.qr, providers.card, {}, settings);
+  const payOrder = new PayOrderController(records, [new VietQRPaymentMethod(providers.qr, settings), new PayPalPaymentMethod(providers.card, settings)], providers.card, {}, settings);
   // Facade keeps each test focused on the flow: records for evidence/status, PayOrderController for gateways.
   const sut = { initiate: (s, i, gateway) => gateway === 'PAYPAL' ? payOrder.startPayPalPayment(s, i) : payOrder.generateQRCode(s, i),
     capture: (s, i, orderId, state) => payOrder.confirmPayPalPayment(s, i, orderId, state),

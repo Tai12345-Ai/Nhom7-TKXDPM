@@ -20,9 +20,8 @@ playwright-report/
 # Preserved incomplete USB dependency install
 .npm-incomplete-*/
 
-# Design Pattern: poster sources, poster PNG and markdown drafts (submit DOCX + poster PDF)
-DesignPattern/*/poster.html
-DesignPattern/*/assets/
-DesignPattern/*/*-Poster.png
-DesignPattern/*/*.md
-DesignPattern/README.md
+# Design Pattern render intermediates
+GoodDesign/DesignPattern/**/poster.html
+GoodDesign/DesignPattern/**/assets/
+GoodDesign/DesignPattern/**/*-Poster.png
+!GoodDesign/DesignPattern/Evidence/api-build.log

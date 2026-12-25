@@ -25,6 +25,13 @@ export type { VietQRConfig } from './vietqr-payment.mapper';
  * [DIP-03] VI PHẠM. Constructor tự new VietQRApiClient và VietQRPaymentMapper.
  *   → Cải tiến: inject client/mapper (hoặc factory) từ PaymentsModule.
  */
+/**
+ * Design Pattern - Object Adapter.
+ * Target: IPaymentQRCode; Adapter: VietQRPaymentService; Client: VietQRPaymentMethod.
+ * VietQRApiClient is the Adaptee and VietQRPaymentMapper translates/validates its wire contract.
+ * The client receives AIMS QRCode data without knowing VietQR's request/response field names.
+ * checkPaymentStatus still reads AIMS records, a documented ISP limit of the current Target.
+ */
 export class VietQRPaymentService implements IPaymentQRCode {
   private readonly client: VietQRApiClient;
   private readonly mapper = new VietQRPaymentMapper();

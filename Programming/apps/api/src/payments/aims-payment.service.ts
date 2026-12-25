@@ -147,6 +147,24 @@ export class AIMSPaymentService implements IPaymentRecordPort {
     });
   }
 
+  /** Cancels an uncaptured PENDING PayPal attempt (captureState=READY) and releases its stock hold. */
+  async cancelPendingAttempt(sessionId: string, invoiceId: number): Promise<{ cancelled: boolean }> {
+    return this.db.transaction(async client => {
+      await this.lockInvoice(client, sessionId, invoiceId);
+      const attempt = (await client.query(`UPDATE "PaymentAttempt"
+        SET "state"='FAILED'
+        WHERE "attemptId"=(
+          SELECT "attemptId" FROM "PaymentAttempt"
+          WHERE "invoiceId"=$1 AND "gateway"='PAYPAL' AND "state"='PENDING' AND "captureState"='READY'
+          ORDER BY "attemptId" DESC LIMIT 1 FOR UPDATE
+        )
+        RETURNING "attemptId"`, [invoiceId])).rows[0];
+      if (!attempt) return { cancelled: false };
+      await this.releaseReservation(client, attempt.attemptId);
+      return { cancelled: true };
+    });
+  }
+
   /**
    * Verifies the PayPal return (order id + one-time state) and takes a short capture lease. READ means a
    * previous capture may have happened, so only a read-only reconciliation is allowed.

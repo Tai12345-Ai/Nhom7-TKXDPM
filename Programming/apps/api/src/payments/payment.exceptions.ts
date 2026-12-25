@@ -175,7 +175,7 @@ export function mapProviderError(status: number, body: unknown): PaymentExceptio
   const issue = (body as { details?: { issue?: string }[] } | null)?.details?.[0]?.issue;
   if (status === 401 || status === 403) return new PaymentAuthenticationException();
   if (issue === 'INSTRUMENT_DECLINED' || issue === 'TRANSACTION_REFUSED') return new PaymentDeclinedException();
-  if (issue === 'ORDER_ALREADY_CAPTURED') return new PaymentOutcomeUnknownException();
+  if (issue === 'ORDER_ALREADY_CAPTURED' || issue === 'CAPTURE_FULLY_REFUNDED') return new PaymentOutcomeUnknownException();
   // Do not guess provider-specific codes for insufficient funds. Unmapped 4xx remain generic.
   if (status === 408 || status === 409 || status === 429 || status >= 500) return new PaymentOutcomeUnknownException();
   return new InvalidPaymentException();

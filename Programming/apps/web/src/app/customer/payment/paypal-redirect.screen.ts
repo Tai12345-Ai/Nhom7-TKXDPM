@@ -34,9 +34,12 @@ import { PaymentFailureDialog } from './payment-failure.dialog';
             <div class="totals__grand totals__grand--external"><dt>Số tiền thanh toán qua PayPal</dt><dd>{{ a.providerAmount }} {{ a.currency }}</dd></div>
           </dl>
           <p class="caption">Tỷ giá {{ a.vndPerUnit }} VND/{{ a.currency }} · nguồn {{ a.quoteSource }} · lúc {{ a.quotedAt | dateTime }}. Số tiền USD được làm tròn tới cent.</p>
+          @if (a.state === 'UNKNOWN') {
+            <div class="callout callout--warning">Giao dịch PayPal trước đó đang được đối soát. Vui lòng không thanh toán lại để tránh bị trừ tiền hai lần.</div>
+          }
           <div class="form-actions">
             <button type="button" class="btn btn--ghost" (click)="backToInvoice()"><aims-icon name="back" [size]="18" /> Về hóa đơn</button>
-            <button type="button" class="btn btn--external btn--lg" [disabled]="!a.approvalUrl" (click)="redirectToApproval(a.approvalUrl!)">Đồng ý và tiếp tục với PayPal →</button>
+            <button type="button" class="btn btn--external btn--lg" [disabled]="!a.approvalUrl || a.state === 'UNKNOWN'" (click)="redirectToApproval(a.approvalUrl!)">Đồng ý và tiếp tục với PayPal →</button>
           </div>
         } @else if (busy()) {
           <div class="skeleton-block" role="status">Đang tạo giao dịch PayPal…</div>
@@ -71,7 +74,12 @@ export class PayPalRedirectScreen {
   async start() {
     this.busy.set(true);
     try {
-      this.attempt.set(await this.payOrder.startPayPalPayment(this.invoiceId));
+      const attempt = await this.payOrder.startPayPalPayment(this.invoiceId);
+      if (attempt.state === 'SUCCESS') {
+        await this.router.navigate(['/checkout/invoices', this.invoiceId, 'complete'], { replaceUrl: true });
+        return;
+      }
+      this.attempt.set(attempt);
     } catch (error) {
       this.failureDialog().displayPaymentFailure('PayPal', errorMessage(error));
     } finally {
@@ -80,7 +88,12 @@ export class PayPalRedirectScreen {
   }
 
   redirectToApproval(approvalUrl: string) { window.location.assign(approvalUrl); }
-  backToInvoice() { void this.router.navigate(['/checkout/invoices', this.invoiceId]); }
+  async backToInvoice() {
+    if (this.attempt()?.state === 'PENDING') {
+      await this.payOrder.cancelPayPalPayment(this.invoiceId).catch(() => undefined);
+    }
+    void this.router.navigate(['/checkout/invoices', this.invoiceId]);
+  }
 }
 
 /**
@@ -132,10 +145,19 @@ export class PayPalReturnScreen {
       return;
     }
     try {
-      const status = await this.payOrder.confirmPayPalPayment(this.invoiceId, paymentReference, state);
-      const outcome = classifyPayment(status);
+      let status = await this.payOrder.confirmPayPalPayment(this.invoiceId, paymentReference, state);
+      let outcome = classifyPayment(status);
+      for (let retry = 0; outcome === 'WAITING' && retry < 3; retry++) {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        status = await this.payOrder.checkPaymentStatus(this.invoiceId);
+        outcome = classifyPayment(status);
+      }
       if (outcome === 'SUCCESS' || outcome === 'NEEDS_REVIEW') {
         await this.router.navigate(['/checkout/invoices', this.invoiceId, 'complete'], { replaceUrl: true });
+        return;
+      }
+      if (outcome === 'WAITING') {
+        this.finish('Giao dịch PayPal đang được xác nhận. Vui lòng kiểm tra lại hóa đơn sau ít giây và không thanh toán lại.');
         return;
       }
       this.finish('PayPal chưa xác nhận giao dịch.');
@@ -148,6 +170,9 @@ export class PayPalReturnScreen {
 
   handleCancel() {
     this.cancelled.set(true);
+    if (this.invoiceId > 0) {
+      void this.payOrder.cancelPayPalPayment(this.invoiceId).catch(() => undefined);
+    }
     this.finish('Chưa có khoản tiền nào bị trừ. Giỏ hàng và hóa đơn vẫn được giữ.');
   }
 

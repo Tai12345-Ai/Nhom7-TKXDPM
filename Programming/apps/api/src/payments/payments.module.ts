@@ -1,9 +1,10 @@
-import { Module } from '@nestjs/common';
+import { PayPalPaymentMethod, VietQRPaymentMethod } from './payment-method.strategy';
+import { Inject, Injectable, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { APP_CONFIG, AppConfig, paypalEnabled, vietqrEnabled } from '../infrastructure/config';
 import { CustomerModule } from '../customer/customer.module';
 import { AIMSPaymentService } from './aims-payment.service';
 import { FetchTransport } from './http-client';
-import { PayOrderController } from './pay-order.controller';
+import { PAYMENT_METHOD_STRATEGIES, PayOrderController } from './pay-order.controller';
 import { PaymentReconciliationJob } from './payment-reconciliation.service';
 import { PaymentApi, VietQRCallbackApi } from './payment.api';
 import { PAYMENT_CARD, PAYMENT_QR, PAYMENT_RECORD, PAYMENT_SETTINGS, PaymentSettings, VIETQR_SANDBOX_TOOL } from './payment.ports';
@@ -28,13 +29,41 @@ const transport = new FetchTransport();
  * Lab 12 - SOLID · PIC: Trần Hoài Nam, Ngô Vũ Minh
  * [DIP] Đạt. Composition root: nơi duy nhất new lớp cụ thể (FetchTransport, VietQR*, PayPal*) và gắn với
  *   token interface. Khi sửa DIP-03, các client/mapper của subsystem cũng nên được tạo tại đây.
- * [OCP-01] Thêm cổng mới hiện phải sửa factory PAYMENT_SETTINGS; nên dùng multi-provider PaymentMethodStrategy.
+ * [OCP-01] ĐÃ CẢI TIẾN một phần (Design Pattern: Strategy, PAYMENT_METHOD_STRATEGIES). Khởi tạo và
+ *   kiểm tra khả dụng theo cổng đã tách sang PaymentMethodStrategy; thêm cổng mới vẫn cần cập nhật
+ *   PAYMENT_SETTINGS và kiểu Gateway.
  */
+@Injectable()
+class PaymentReconciliationWorker implements OnModuleInit, OnModuleDestroy {
+  private timer?: ReturnType<typeof setInterval>;
+  private running = false;
+  constructor(private readonly job: PaymentReconciliationJob, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
+  onModuleInit() {
+    if (!this.config.outboxAutoDelivery) return;
+    this.timer = setInterval(() => {
+      if (this.running) return;
+      this.running = true;
+      void this.job.expireStaleAttempts()
+        .then(() => this.job.reconcileUnknownPayPalAttempts())
+        .catch(() => { /* attempts stay durable for next reconciliation cycle */ })
+        .finally(() => { this.running = false; });
+    }, 30_000);
+    this.timer.unref();
+  }
+  onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
+}
+
 @Module({
   imports: [CustomerModule],
   controllers: [PaymentApi, VietQRCallbackApi],
   providers: [
-    AIMSPaymentService, PayOrderController, PaymentReconciliationJob,
+    AIMSPaymentService, PayOrderController, PaymentReconciliationJob, PaymentReconciliationWorker,
+    {
+      provide: PAYMENT_METHOD_STRATEGIES,
+      inject: [PAYMENT_QR, PAYMENT_CARD, PAYMENT_SETTINGS],
+      useFactory: (qr: ConstructorParameters<typeof VietQRPaymentMethod>[0], card: ConstructorParameters<typeof PayPalPaymentMethod>[0], settings: PaymentSettings) =>
+        [new VietQRPaymentMethod(qr, settings), new PayPalPaymentMethod(card, settings)],
+    },
     { provide: PAYMENT_RECORD, useExisting: AIMSPaymentService },
     { provide: PAYMENT_SETTINGS, inject: [APP_CONFIG], useFactory: ({ vietqr, paypal }: AppConfig): PaymentSettings => ({
       qrEnabled: vietqrEnabled(vietqr), cardEnabled: paypalEnabled(paypal), bankAccount: vietqr.bankAccount, merchantId: paypal.merchantId,

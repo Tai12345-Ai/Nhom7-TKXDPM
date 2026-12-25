@@ -1,5 +1,5 @@
 import { HttpTransport } from '../http-client';
-import { InvalidPaymentException, PaymentConfigurationException, PaymentDeclinedException, PaymentOutcomeUnknownException } from '../payment.exceptions';
+import { InvalidPaymentException, PaymentConfigurationException, PaymentDeclinedException, PaymentOutcomeUnknownException, PaymentPendingException } from '../payment.exceptions';
 import { CardPaymentRequest, CardPaymentSession, IPaymentCard, ProviderAmount, RefundResult, VerifiedPayment } from '../payment.types';
 import { createPayPalHttpClient, PayPalOrdersClient, PayPalPaymentsClient } from './paypal.clients';
 import { isPayPalIdentifier, PayPalConfig, PayPalMapper } from './paypal.mapper';
@@ -27,6 +27,15 @@ export type { PayPalConfig } from './paypal.mapper';
  * [DIP-03] VI PHẠM. Constructor tự new PayPalOrdersClient, PayPalPaymentsClient, PayPalMapper và
  *   createPayPalHttpClient (đúng mẫu 'new VNPayService()' của Lab 12). Chỉ thay được HttpTransport khi test.
  *   → Cải tiến: inject orders, payments, mapper qua constructor; PaymentsModule factory lắp ráp.
+ */
+/**
+ * Design Pattern - Object Adapter.
+ * Target: IPaymentCard; Adapter: PayPalPaymentService.
+ * Clients: PayPalPaymentMethod (createOrder), PayOrderController (capture/reconcile),
+ * PaymentReconciliationJob (reconcile), OrderReviewService (refund).
+ * Adaptees: PayPalOrdersClient/PayPalPaymentsClient. PayPalMapper translates AIMS requests and
+ * provider responses/errors, so checkout does not depend on PayPal's wire format or endpoint API.
+ * Composition implements adaptation; constructor-created collaborators remain a documented DIP limit.
  */
 export class PayPalPaymentService implements IPaymentCard {
   private readonly orders: PayPalOrdersClient;
@@ -58,6 +67,7 @@ export class PayPalPaymentService implements IPaymentCard {
       return this.mapper.verifyCapture(await this.orders.captureOrder(orderId, captureRequestId), orderId, expected);
     }
     if (order?.status === 'VOIDED') throw new PaymentDeclinedException();
+    if (order?.status === 'CREATED' || order?.status === 'PAYER_ACTION_REQUIRED') throw new PaymentPendingException();
     return this.mapper.verifyCapture(order, orderId, expected);
   }
   async refundCapture(captureId: string, amount: ProviderAmount, requestId: string): Promise<RefundResult> {

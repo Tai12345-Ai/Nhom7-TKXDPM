@@ -1,0 +1,54 @@
+classDiagram
+  class ProductManagementController
+  class MediaProductCreator {
+    <<abstract>>
+    #createHandler() MediaTypeHandler
+    +validate(input) void
+    +save(tx, id, input) Promise~void~
+  }
+  class MediaTypeHandler {
+    <<interface>>
+    +validate(input) void
+    +insertDetails(tx, id, input) Promise~void~
+  }
+  ProductManagementController --> MediaProductCreator : uses
+  MediaProductCreator ..> MediaTypeHandler : factory result
+  BookCreator --|> MediaProductCreator
+  CDCreator --|> MediaProductCreator
+  DVDCreator --|> MediaProductCreator
+  NewspaperCreator --|> MediaProductCreator
+  BookHandler ..|> MediaTypeHandler
+  CDHandler ..|> MediaTypeHandler
+  DVDHandler ..|> MediaTypeHandler
+  NewspaperHandler ..|> MediaTypeHandler
+  BookCreator ..> BookHandler : creates
+  CDCreator ..> CDHandler : creates
+  DVDCreator ..> DVDHandler : creates
+  NewspaperCreator ..> NewspaperHandler : creates
+
+%% Strategy + Object Adapter (payment subsystem)
+  class PaymentMethodStrategy {
+    <<interface>>
+    +gateway Gateway
+    +availability()
+    +prepare(sessionId, invoiceId)
+  }
+  class IPaymentCard {
+    <<interface>>
+  }
+  class IPaymentQRCode {
+    <<interface>>
+  }
+  PayOrderController --> PaymentMethodStrategy : selects
+  PayOrderController --> IPaymentCard : capture / reconcile
+  VietQRPaymentMethod ..|> PaymentMethodStrategy
+  PayPalPaymentMethod ..|> PaymentMethodStrategy
+  VietQRPaymentMethod --> IPaymentQRCode : uses
+  PayPalPaymentMethod --> IPaymentCard : uses
+  PayPalPaymentService ..|> IPaymentCard
+  VietQRPaymentService ..|> IPaymentQRCode
+  PayPalPaymentService --> PayPalOrdersClient
+  PayPalPaymentService --> PayPalPaymentsClient
+  PayPalPaymentService --> PayPalMapper
+  VietQRPaymentService --> VietQRApiClient
+  VietQRPaymentService --> VietQRPaymentMapper

@@ -1,3 +1,4 @@
+import { InvalidInputException } from '../../exceptions/aims.exceptions';
 import { Queryable } from '../../infrastructure/database';
 import { ProductInput } from '../product-validation';
 import { BookHandler, CDHandler, DVDHandler, MediaTypeHandler, NewspaperHandler } from './media-type-handlers';
@@ -30,5 +31,8 @@ const CREATORS: Record<ProductInput['category'], MediaProductCreator> = {
   BOOK: new BookCreator(), CD: new CDCreator(), DVD: new DVDCreator(), NEWSPAPER: new NewspaperCreator(),
 };
 export function mediaCreatorFor(category: ProductInput['category']): MediaProductCreator {
+  // Factory registry boundary: inherited Object keys are not registered ConcreteCreators.
+  // Fail with the application error contract instead of returning undefined or a prototype member.
+  if (!Object.hasOwn(CREATORS, category)) throw new InvalidInputException('Loại media chưa được đăng ký.');
   return CREATORS[category];
 }

@@ -98,3 +98,47 @@ test('PP-15 PayPalPaymentService.reconcileOrder rejects VOIDED order as PaymentD
   await assert.rejects(() => sut.reconcileOrder('ORDER1', request(), 'capture-request'), e => e instanceof PaymentDeclinedException);
   assert.equal(calls.length, 2);
 });
+// Capture DECLINED/FAILED is terminal, not uncertain.
+test('PP-16 PayPalPaymentService.captureOrder classifies DECLINED capture as PaymentDeclinedException', async () => {
+  const { PaymentDeclinedException } = require('../dist/payments/payment.exceptions');
+  const payload = capture();
+  payload.purchase_units[0].payments.captures[0].status = 'DECLINED';
+  const { sut } = fixture([token(), { status: 201, body: payload }]);
+  await assert.rejects(() => sut.captureOrder('ORDER1', request(), 'capture-request'), e => e instanceof PaymentDeclinedException);
+});
+// Unapproved order during reconciliation is still pending, not corrupted evidence.
+test('PP-17 PayPalPaymentService.reconcileOrder classifies PAYER_ACTION_REQUIRED as PaymentPendingException', async () => {
+  const { PaymentPendingException } = require('../dist/payments/payment.exceptions');
+  const { sut } = fixture([token(), { status: 200, body: { id: 'ORDER1', status: 'PAYER_ACTION_REQUIRED' } }]);
+  await assert.rejects(() => sut.reconcileOrder('ORDER1', request(), 'capture-request'), e => e instanceof PaymentPendingException);
+});
+// CAPTURE_FULLY_REFUNDED must be treated as uncertain for reconciliation, not FAILED.
+test('PP-18 PayPalPaymentService.refundCapture maps CAPTURE_FULLY_REFUNDED to PAYMENT_UNKNOWN', async () => {
+  const { sut } = fixture([token(), { status: 422, body: { details: [{ issue: 'CAPTURE_FULLY_REFUNDED' }] } }]);
+  await assert.rejects(() => sut.refundCapture('CAPTURE1', { value: '9.02', currency: 'USD' }, 'refund-request'), e => e.code === 'PAYMENT_UNKNOWN');
+});
+// PaymentReconciliationJob: reconciles UNKNOWN attempts and records verified success or terminal decline.
+test('PP-19 PaymentReconciliationJob reconciles UNKNOWN PayPal attempts', async () => {
+  const { PaymentReconciliationJob } = require('../dist/payments/payment-reconciliation.service');
+  const { PaymentDeclinedException } = require('../dist/payments/payment.exceptions');
+  const recorded = [], failed = [];
+  const rows = [
+    { attemptId: 1, invoiceId: 10, sessionId: 's1', paymentReference: 'REF1', providerOrderId: 'ORD1', providerAmount: '9.02', createRequestId: 'cr1', captureRequestId: 'cap1' },
+    { attemptId: 2, invoiceId: 11, sessionId: 's2', paymentReference: 'REF2', providerOrderId: 'ORD2', providerAmount: '5.00', createRequestId: 'cr2', captureRequestId: 'cap2' },
+  ];
+  const db = { query: async () => ({ rows }) };
+  const records = {
+    recordSuccessIfNew: async v => { recorded.push(v.captureId); },
+    markFailed: async (s, i, a) => { failed.push(a); },
+  };
+  const card = {
+    reconcileOrder: async orderId => {
+      if (orderId === 'ORD1') return { captureId: 'CAP1' };
+      throw new PaymentDeclinedException();
+    },
+  };
+  const processed = await new PaymentReconciliationJob(db, records, card).reconcileUnknownPayPalAttempts(10);
+  assert.equal(processed, 2);
+  assert.deepEqual(recorded, ['CAP1']);
+  assert.deepEqual(failed, [2]);
+});

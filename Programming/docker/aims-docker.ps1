@@ -19,8 +19,8 @@ switch ($Action) {
   'Logs' { Invoke-Compose -Arguments @('logs','--tail','100','postgres') }
   'Config' { Invoke-Compose -Arguments @('config','--quiet') }
   'Backup' {
-    $backupRoot = 'F:\DockerData\AIMS\backups'
-    if (-not (Test-Path -LiteralPath 'F:\')) { throw 'Drive F is unavailable.' }
+    $backupRoot = 'D:\DockerData\AIMS\backups'
+    if (-not (Test-Path -LiteralPath 'D:\')) { throw 'Drive D is unavailable.' }
     [IO.Directory]::CreateDirectory($backupRoot) | Out-Null
     $name = 'aims-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0,8) + '.dump'
     $containerPath = '/tmp/' + $name

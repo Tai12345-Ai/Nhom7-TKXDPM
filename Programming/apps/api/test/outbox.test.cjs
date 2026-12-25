@@ -70,3 +70,31 @@ test('EMAIL-03 NotificationService sends refund confirmation and PM failure aler
   assert.equal(sent[0].to, 'customer@example.com'); assert.match(sent[0].text, /REF1/);
   assert.equal(sent[1].to, 'pm@example.com'); assert.match(sent[1].text, /#10/);
 });
+// UC18: PENDING refund persists providerRefundId + PENDING without overwriting to UNKNOWN or alerting PM.
+test('EMAIL-REFUND-PENDING OrderReviewService.retryRefund preserves PENDING state without false alert', async () => {
+  const { OrderReviewService } = require('../dist/manager/order-review.service');
+  const { PaymentPendingException } = require('../dist/payments/payment.exceptions');
+  const writes = [];
+  const row = { refundTransactionId: 1, orderId: 10, attemptId: 2, reviewerUserId: 5, status: 'PENDING', gateway: 'PAYPAL', captureId: 'CAPTURE1', providerAmount: '9.02', refundRequestId: 'refund-request' };
+  const db = { query: async (sql, params) => {
+    if (sql.startsWith('SELECT')) return { rows: [row] };
+    writes.push({ sql, params });
+    return { rows: [row], rowCount: 1 };
+  } };
+  const card = { refundCapture: async () => ({ providerRefundId: 'REFUND_PEND', state: 'PENDING' }) };
+  await assert.rejects(() => new OrderReviewService(db, card).retryRefund(1), e => e instanceof PaymentPendingException);
+  assert.ok(writes.some(w => w.sql.includes("SET \"providerRefundId\"=$2,\"status\"='PENDING'") && w.params[1] === 'REFUND_PEND'));
+  assert.ok(!writes.some(w => w.sql.includes('"OutboxEvent"') && w.params[1] === 'REFUND_FAILED_ALERT'));
+});
+// UC18: UNKNOWN refund without providerRefundId recovers idempotently using the same refundRequestId and commits SUCCESS atomically.
+test('EMAIL-REFUND-RECOVERY OrderReviewService.retryRefund recovers UNKNOWN refund idempotently inside transaction', async () => {
+  const { OrderReviewService } = require('../dist/manager/order-review.service');
+  let txUsed = false, usedRequestId = null;
+  const row = { refundTransactionId: 1, orderId: 10, attemptId: 2, reviewerUserId: 5, status: 'UNKNOWN', providerRefundId: null, gateway: 'PAYPAL', captureId: 'CAPTURE1', providerAmount: '9.02', refundRequestId: 'same-idemp-key' };
+  const query = async sql => (sql.startsWith('SELECT') ? { rows: [row] } : { rows: [row], rowCount: 1 });
+  const db = { query, transaction: async fn => { txUsed = true; return fn({ query }); } };
+  const card = { refundCapture: async (_cap, _amt, reqId) => { usedRequestId = reqId; return { providerRefundId: 'REFUND2', state: 'SUCCESS' }; } };
+  await new OrderReviewService(db, card).retryRefund(1);
+  assert.equal(usedRequestId, 'same-idemp-key');
+  assert.equal(txUsed, true);
+});

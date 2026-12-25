@@ -1,3 +1,4 @@
+const { VietQRPaymentMethod, PayPalPaymentMethod } = require('../dist/payments/payment-method.strategy');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { InvalidDeliveryInfoException } = require('../dist/exceptions/aims.exceptions');
@@ -37,7 +38,7 @@ test('ORD-04 PayOrderController.generateQRCode delegates invoice payment to IPay
   const records = { registerPending: async r => { calls.push(['register', r.gateway, r.currency]); return { attempt: attemptRow(), isNew: true }; },
     markPending: async (s, i, a, qr) => ({ ...attemptRow(), state: 'PENDING', qrCode: qr.qrCode }) };
   const qr = { generateQRCode: async r => { calls.push(['qr', r.paymentReference, r.amountVnd]); return { state: 'PENDING', qrCode: 'qr-data', qrReference: 'ref', bankAccount: '123', content: 'AIMS1', amountVnd: r.amountVnd, paymentReference: r.paymentReference }; } };
-  const sut = new PayOrderController(records, qr, {}, {}, settings());
+  const sut = new PayOrderController(records, [new VietQRPaymentMethod(qr, settings())], {}, {}, settings());
   assert.equal((await sut.generateQRCode('session', 1)).state, 'PENDING');
   assert.deepEqual(calls, [['register', 'VIETQR', 'VND'], ['qr', 'AIMS1', 225500]]);
 });
@@ -48,7 +49,7 @@ test('ORD-05 PayOrderController preserves cart on failed payment', async () => {
   const records = { registerPending: async () => ({ attempt: { ...attemptRow(), gateway: 'PAYPAL', providerAmount: '9.02', currency: 'USD' }, isNew: true }),
     markFailed: async (s, i, attemptId, error) => { failed.push([attemptId, error.message]); } };
   const card = { createOrder: async () => { throw new Error('payment failed'); } };
-  const sut = new PayOrderController(records, {}, card, {}, { ...settings(), quote: { vndPerUsd: '25000', source: 'SYNTHETIC_TEST_FIXTURE', quotedAt: Date.now() - 1000, expiresAt: Date.now() + 60000 } });
+  const sut = new PayOrderController(records, [new PayPalPaymentMethod(card, settings())], card, {}, settings());
   await assert.rejects(() => sut.startPayPalPayment('session', 1), e => e.code === 'PAYMENT_UNKNOWN');
   assert.deepEqual(failed, [[7, 'payment failed']]); assert.equal(cart.marker.length, 1);
 });
@@ -81,8 +82,56 @@ test('ORD-08 PayOrderController.generateQRCode prefixes AIMS to VietQR content',
   const records = { registerPending: async () => ({ attempt: attemptRow(), isNew: true }),
     markPending: async (s, i, a, qr) => ({ ...attemptRow(), state: 'PENDING', qrCode: qr.qrCode, content: qr.content }) };
   const qr = { generateQRCode: async r => { sentContent = r.content; return { state: 'PENDING', qrCode: 'qr-data', qrReference: 'ref', bankAccount: '123', content: r.content, amountVnd: r.amountVnd, paymentReference: r.paymentReference }; } };
-  const sut = new PayOrderController(records, qr, {}, {}, settings());
+  const sut = new PayOrderController(records, [new VietQRPaymentMethod(qr, settings())], {}, {}, settings());
   const result = await sut.generateQRCode('session', 1);
   assert.equal(sentContent, 'AIMSAIMS1');
   assert.equal(result.content, 'AIMSAIMS1');
+});
+
+test('STRATEGY registry supplies capabilities and reuses attempts without calling the provider', async () => {
+  const { PayOrderController } = require('../dist/payments/pay-order.controller');
+  const strategy = {
+    gateway: 'VIETQR',
+    availability: () => ({ enabled: true, state: 'CONFIGURED_UNVERIFIED' }),
+    prepare: (sessionId, invoiceId) => ({
+      request: { sessionId, invoiceId },
+      start: () => assert.fail('An existing attempt must not start a new provider call'),
+    }),
+  };
+  const records = {
+    registerPending: async request => {
+      assert.deepEqual(request, { sessionId: 'session', invoiceId: 1 });
+      return { attempt: { ...attemptRow(), state: 'PENDING' }, isNew: false };
+    },
+  };
+  const sut = new PayOrderController(records, [strategy], {}, {}, settings());
+  assert.deepEqual(sut.getPaymentMethods(), {
+    vietqr: { enabled: true, state: 'CONFIGURED_UNVERIFIED' },
+    sandboxTestCallback: false,
+  });
+  assert.equal((await sut.generateQRCode('session', 1)).state, 'PENDING');
+});
+
+test('STRATEGY PayPal persists the hash of the same return state sent to the provider', async () => {
+  const { digest } = require('../dist/payments/aims-payment.service');
+  const card = { createOrder: async request => request };
+  const config = { ...settings(), quote: { vndPerUsd: '25000', source: 'TEST', quotedAt: Date.now() - 1000, expiresAt: Date.now() + 60000 } };
+  const method = new PayPalPaymentMethod(card, config);
+  assert.equal(method.availability().enabled, true);
+  const plan = method.prepare('session', 1);
+  assert.equal(plan.request.quote(225500).providerAmount, '9.02');
+  const request = await plan.start({ ...attemptRow(), providerAmount: '9.02' });
+  assert.equal(request.amount.value, '9.02');
+  assert.equal(digest(request.returnState), plan.request.returnStateHash);
+  assert.equal(new PayPalPaymentMethod(card, settings()).availability().state, 'MISSING_CURRENCY_QUOTE');
+});
+
+// UC10 cancel/back: releases held stock on an uncaptured PENDING PayPal attempt.
+test('ORD-09 PayOrderController.cancelPayPalPayment delegates to AIMSPaymentService.cancelPendingAttempt', async () => {
+  const { PayOrderController } = require('../dist/payments/pay-order.controller');
+  let called;
+  const records = { cancelPendingAttempt: async (s, i) => { called = [s, i]; return { cancelled: true }; } };
+  const sut = new PayOrderController(records, [], {}, {}, settings());
+  assert.deepEqual(await sut.cancelPayPalPayment('session', 42), { cancelled: true });
+  assert.deepEqual(called, ['session', 42]);
 });
