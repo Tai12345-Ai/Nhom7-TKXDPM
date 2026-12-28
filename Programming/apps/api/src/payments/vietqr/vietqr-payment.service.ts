@@ -22,8 +22,8 @@ export type { VietQRConfig } from './vietqr-payment.mapper';
  * [OCP][LSP] Đạt. Hiện thực IPaymentQRCode, thay thế được bằng double trong test.
  * [ISP-02] VI PHẠM. Phải hiện thực checkPaymentStatus không client nào dùng, kéo theo phụ thuộc
  *   IPaymentRecordPort (dữ liệu AIMS) vào subsystem cổng. → Cải tiến: bỏ method khỏi IPaymentQRCode.
- * [DIP-03] VI PHẠM. Constructor tự new VietQRApiClient và VietQRPaymentMapper.
- *   → Cải tiến: inject client/mapper (hoặc factory) từ PaymentsModule.
+ * [DIP-03] ĐÃ CẢI TIẾN. Constructor hỗ trợ inject VietQRApiClient và VietQRPaymentMapper tùy chọn
+ *   (giữ mặc định tương thích ngược khi chưa truyền deps).
  */
 /**
  * Design Pattern - Object Adapter.
@@ -34,9 +34,15 @@ export type { VietQRConfig } from './vietqr-payment.mapper';
  */
 export class VietQRPaymentService implements IPaymentQRCode {
   private readonly client: VietQRApiClient;
-  private readonly mapper = new VietQRPaymentMapper();
-  constructor(private readonly config: VietQRConfig, transport: HttpTransport, private readonly records: Pick<IPaymentRecordPort, 'readStatus'>) {
-    this.client = new VietQRApiClient(config, transport);
+  private readonly mapper: VietQRPaymentMapper;
+  constructor(
+    private readonly config: VietQRConfig,
+    transport: HttpTransport,
+    private readonly records: Pick<IPaymentRecordPort, 'readStatus'>,
+    deps?: { client?: VietQRApiClient; mapper?: VietQRPaymentMapper },
+  ) {
+    this.client = deps?.client ?? new VietQRApiClient(config, transport);
+    this.mapper = deps?.mapper ?? new VietQRPaymentMapper();
   }
   async generateQRCode(request: QRPaymentRequest): Promise<QRCode> {
     const body = this.mapper.build(request, this.config);

@@ -20,8 +20,9 @@ export interface VietQRTestCallbackRequest { bankAccount: string; content: strin
  */
 export class VietQRApiClient {
   private readonly http: PaymentHttpClient;
-  constructor(credentials: { username: string; password: string }, transport: HttpTransport) {
-    this.http = new PaymentHttpClient({ baseUrl: VIETQR_SANDBOX_BASE_URL, tokenPath: '/vqr/api/token_generate', username: credentials.username, password: credentials.password, tokenFormat: JSON_EMPTY_BODY }, transport);
+  constructor(credentials: { username: string; password: string; apiBaseUrl?: string }, transport: HttpTransport) {
+    const baseUrl = (credentials.apiBaseUrl || VIETQR_SANDBOX_BASE_URL).replace(/\/+$/, '');
+    this.http = new PaymentHttpClient({ baseUrl, tokenPath: '/vqr/api/token_generate', username: credentials.username, password: credentials.password, tokenFormat: JSON_EMPTY_BODY }, transport);
   }
   obtainAccessToken() { return this.http.obtainAccessToken(); }
   generate(request: VietQRGenerateRequest): Promise<any> { return this.http.request('/vqr/api/qr/generate-customer', { body: request }); }

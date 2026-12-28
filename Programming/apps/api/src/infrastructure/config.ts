@@ -2,6 +2,7 @@ import { CurrencyQuote } from '../payments/currency';
 
 export interface VietQRSettings {
   username: string; password: string; bankCode: string; bankAccount: string; accountName: string;
+  apiBaseUrl?: string;
   callbackUsername: string; callbackPassword: string; callbackSigningKey: string;
   /** Sandbox-only helper; never enabled in production. */
   sandboxCallbackEnabled: boolean;
@@ -39,6 +40,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     vietqr: {
       username: env.VIETQR_USERNAME ?? '', password: env.VIETQR_PASSWORD ?? '', bankCode: env.VIETQR_BANK_CODE ?? '',
       bankAccount: env.VIETQR_BANK_ACCOUNT ?? '', accountName: env.VIETQR_ACCOUNT_NAME ?? '',
+      apiBaseUrl: env.VIETQR_API_BASE_URL || 'https://dev.vietqr.org',
       callbackUsername: env.VIETQR_CALLBACK_USERNAME ?? '', callbackPassword: env.VIETQR_CALLBACK_PASSWORD ?? '',
       callbackSigningKey: env.VIETQR_CALLBACK_SIGNING_KEY ?? '',
       sandboxCallbackEnabled: !production && env.VIETQR_TEST_CALLBACK_ENABLED === 'true',

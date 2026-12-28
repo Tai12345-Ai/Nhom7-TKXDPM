@@ -2,7 +2,7 @@ import { InvalidPaymentRequestException, InvalidProviderResponseException, Payme
 import { QRCode, QRPaymentRequest } from '../payment.types';
 import { VietQRGenerateRequest } from './vietqr-api-client';
 
-export interface VietQRConfig { username: string; password: string; bankCode: string; bankAccount: string; userBankName: string }
+export interface VietQRConfig { username: string; password: string; bankCode: string; bankAccount: string; userBankName: string; apiBaseUrl?: string }
 
 /**
  * Lab 11 - Coupling và Cohesion
