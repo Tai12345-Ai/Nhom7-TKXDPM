@@ -1,7 +1,7 @@
 import { InvalidPaymentException, PaymentDeclinedException, PaymentOutcomeUnknownException, PaymentPendingException, UnsupportedCurrencyException } from '../payment.exceptions';
 import { CardPaymentRequest, CardPaymentSession, ProviderAmount, RefundResult, VerifiedPayment } from '../payment.types';
 
-export interface PayPalConfig { clientId: string; clientSecret: string; merchantId: string; returnUrl: string; cancelUrl: string; apiBaseUrl?: string; approvalHost?: string }
+export interface PayPalConfig { clientId: string; clientSecret: string; merchantId: string; returnUrl: string; cancelUrl: string; apiBaseUrl?: string; approvalHost?: string; allowInsecureLocalApproval?: boolean }
 export const isPayPalIdentifier = (value: string) => typeof value === 'string' && /^[A-Za-z0-9_-]{1,108}$/.test(value);
 
 /**
@@ -15,7 +15,7 @@ export const isPayPalIdentifier = (value: string) => typeof value === 'string' &
  * PAYMENT_UNKNOWN, không bao giờ thành công.
  */
 export class PayPalMapper {
-  constructor(private readonly config: Pick<PayPalConfig, 'merchantId' | 'returnUrl' | 'cancelUrl' | 'approvalHost'>) {}
+  constructor(private readonly config: Pick<PayPalConfig, 'merchantId' | 'returnUrl' | 'cancelUrl' | 'approvalHost' | 'allowInsecureLocalApproval'>) {}
 
   validateAmount(amount: ProviderAmount) {
     if (amount?.currency !== 'USD') throw new UnsupportedCurrencyException();
@@ -39,9 +39,12 @@ export class PayPalMapper {
   toSession(data: any): CardPaymentSession {
     const approval = data?.links?.find((link: any) => link.rel === 'payer-action' || link.rel === 'approve')?.href;
     if (!isPayPalIdentifier(data?.id) || typeof approval !== 'string') throw new InvalidPaymentException();
-    const url = new URL(approval);
+    let url: URL;
+    try { url = new URL(approval); } catch { throw new InvalidPaymentException(); }
     const expectedHost = this.config.approvalHost || 'www.sandbox.paypal.com';
-    if (url.protocol !== 'https:' || url.hostname !== expectedHost) throw new InvalidPaymentException();
+    const isLocalHost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    const allowedProtocol = url.protocol === 'https:' || (url.protocol === 'http:' && this.config.allowInsecureLocalApproval === true && isLocalHost);
+    if (!allowedProtocol || url.hostname !== expectedHost) throw new InvalidPaymentException();
     return { state: 'PENDING', providerOrderId: data.id, approvalUrl: approval };
   }
 

@@ -8,7 +8,7 @@ export interface VietQRSettings {
   sandboxCallbackEnabled: boolean;
 }
 export interface PayPalSettings {
-  clientId: string; clientSecret: string; merchantId: string; returnUrl: string; cancelUrl: string; apiBaseUrl?: string; approvalHost?: string; quote?: CurrencyQuote;
+  clientId: string; clientSecret: string; merchantId: string; returnUrl: string; cancelUrl: string; apiBaseUrl?: string; approvalHost?: string; allowInsecureLocalApproval?: boolean; quote?: CurrencyQuote;
 }
 export interface SmtpSettings { host: string; port: number; secure: boolean; user: string; password: string; from: string }
 export interface AppConfig {
@@ -50,6 +50,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       returnUrl: appOrigin + '/payment-return', cancelUrl: appOrigin + '/payment-return',
       apiBaseUrl: env.PAYPAL_API_BASE_URL || 'https://api-m.sandbox.paypal.com',
       approvalHost: env.PAYPAL_APPROVAL_HOST || 'www.sandbox.paypal.com',
+      allowInsecureLocalApproval: !production && ['localhost', '127.0.0.1'].includes(env.PAYPAL_APPROVAL_HOST || ''),
       quote: env.PAYPAL_VND_PER_USD && env.PAYPAL_QUOTE_SOURCE
         ? { vndPerUsd: env.PAYPAL_VND_PER_USD, source: env.PAYPAL_QUOTE_SOURCE, quotedAt: Date.parse(env.PAYPAL_QUOTED_AT ?? ''), expiresAt: Date.parse(env.PAYPAL_QUOTE_EXPIRES_AT ?? '') }
         : undefined,
