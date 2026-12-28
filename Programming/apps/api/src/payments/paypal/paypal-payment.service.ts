@@ -24,9 +24,8 @@ export type { PayPalConfig } from './paypal.mapper';
  * [LSP] Đạt. Hiện thực đủ 5 operation của IPaymentCard, không ném UnsupportedOperation; lỗi đều là
  *   PaymentException theo hợp đồng.
  * [ISP-01] Bị buộc gộp thanh toán và hoàn tiền trong một interface (xem payment.types.ts).
- * [DIP-03] VI PHẠM. Constructor tự new PayPalOrdersClient, PayPalPaymentsClient, PayPalMapper và
- *   createPayPalHttpClient (đúng mẫu 'new VNPayService()' của Lab 12). Chỉ thay được HttpTransport khi test.
- *   → Cải tiến: inject orders, payments, mapper qua constructor; PaymentsModule factory lắp ráp.
+ * [DIP-03] Đã khắc phục: constructor hỗ trợ inject tùy chọn orders, payments, mapper qua deps
+ *   (giữ fallback tạo mặc định để tương thích ngược với caller chỉ truyền config và transport).
  */
 /**
  * Design Pattern - Object Adapter.
@@ -35,18 +34,22 @@ export type { PayPalConfig } from './paypal.mapper';
  * PaymentReconciliationJob (reconcile), OrderReviewService (refund).
  * Adaptees: PayPalOrdersClient/PayPalPaymentsClient. PayPalMapper translates AIMS requests and
  * provider responses/errors, so checkout does not depend on PayPal's wire format or endpoint API.
- * Composition implements adaptation; constructor-created collaborators remain a documented DIP limit.
+ * Composition implements adaptation; collaborators can be injected via constructor or created by default.
  */
 export class PayPalPaymentService implements IPaymentCard {
   private readonly orders: PayPalOrdersClient;
   private readonly payments: PayPalPaymentsClient;
   private readonly mapper: PayPalMapper;
-  constructor(private readonly config: PayPalConfig, transport: HttpTransport) {
-    // Lab 12 [DIP-03]: tự khởi tạo collaborator cụ thể → nên inject qua constructor.
-    const http = createPayPalHttpClient(config, transport);
-    this.orders = new PayPalOrdersClient(http);
-    this.payments = new PayPalPaymentsClient(http);
-    this.mapper = new PayPalMapper(config);
+  constructor(
+    private readonly config: PayPalConfig,
+    transport: HttpTransport,
+    deps?: { orders?: PayPalOrdersClient; payments?: PayPalPaymentsClient; mapper?: PayPalMapper },
+  ) {
+    // Lab 12 [DIP-03]: hỗ trợ inject collaborator qua constructor; fallback giữ tương thích ngược.
+    const http = deps?.orders && deps?.payments ? undefined : createPayPalHttpClient(config, transport);
+    this.orders = deps?.orders ?? new PayPalOrdersClient(http!);
+    this.payments = deps?.payments ?? new PayPalPaymentsClient(http!);
+    this.mapper = deps?.mapper ?? new PayPalMapper(config);
   }
   async createOrder(request: CardPaymentRequest): Promise<CardPaymentSession> {
     this.mapper.validateAmount(request.amount);

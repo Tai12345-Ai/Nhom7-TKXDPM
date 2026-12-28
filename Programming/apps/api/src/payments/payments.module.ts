@@ -8,6 +8,8 @@ import { PAYMENT_METHOD_STRATEGIES, PayOrderController } from './pay-order.contr
 import { PaymentReconciliationJob } from './payment-reconciliation.service';
 import { PaymentApi, VietQRCallbackApi } from './payment.api';
 import { PAYMENT_CARD, PAYMENT_QR, PAYMENT_RECORD, PAYMENT_SETTINGS, PaymentSettings, VIETQR_SANDBOX_TOOL } from './payment.ports';
+import { createPayPalHttpClient, PayPalOrdersClient, PayPalPaymentsClient } from './paypal/paypal.clients';
+import { PayPalMapper } from './paypal/paypal.mapper';
 import { PayPalPaymentService } from './paypal/paypal-payment.service';
 import { VietQRApiClient } from './vietqr/vietqr-api-client';
 import { VietQRCallbackService } from './vietqr/callback.service';
@@ -75,7 +77,14 @@ class PaymentReconciliationWorker implements OnModuleInit, OnModuleDestroy {
     { provide: PAYMENT_QR, inject: [APP_CONFIG, AIMSPaymentService, VietQRApiClient], useFactory: ({ vietqr }: AppConfig, records: AIMSPaymentService, client: VietQRApiClient) =>
       new VietQRPaymentService({ username: vietqr.username, password: vietqr.password, bankCode: vietqr.bankCode, bankAccount: vietqr.bankAccount, userBankName: vietqr.accountName, apiBaseUrl: vietqr.apiBaseUrl }, transport, records, { client, mapper: new VietQRPaymentMapper() }) },
     { provide: VIETQR_SANDBOX_TOOL, inject: [APP_CONFIG, VietQRApiClient], useFactory: ({ vietqr }: AppConfig, client: VietQRApiClient) => new VietQRSandboxSimulator(vietqr, transport, client) },
-    { provide: PAYMENT_CARD, inject: [APP_CONFIG], useFactory: ({ paypal }: AppConfig) => new PayPalPaymentService(paypal, transport) },
+    { provide: PAYMENT_CARD, inject: [APP_CONFIG], useFactory: ({ paypal }: AppConfig) => {
+      const http = createPayPalHttpClient(paypal, transport);
+      return new PayPalPaymentService(paypal, transport, {
+        orders: new PayPalOrdersClient(http),
+        payments: new PayPalPaymentsClient(http),
+        mapper: new PayPalMapper(paypal),
+      });
+    } },
     { provide: VietQRInboundAuth, inject: [APP_CONFIG], useFactory: ({ vietqr }: AppConfig) =>
       new VietQRInboundAuth({ username: vietqr.callbackUsername, password: vietqr.callbackPassword, signingKey: vietqr.callbackSigningKey }) },
     { provide: VietQRCallbackService, inject: [AIMSPaymentService], useFactory: (records: AIMSPaymentService) => new VietQRCallbackService(records) },
