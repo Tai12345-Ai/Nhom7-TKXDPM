@@ -9,8 +9,10 @@ import { PaymentReconciliationJob } from './payment-reconciliation.service';
 import { PaymentApi, VietQRCallbackApi } from './payment.api';
 import { PAYMENT_CARD, PAYMENT_QR, PAYMENT_RECORD, PAYMENT_SETTINGS, PaymentSettings, VIETQR_SANDBOX_TOOL } from './payment.ports';
 import { PayPalPaymentService } from './paypal/paypal-payment.service';
+import { VietQRApiClient } from './vietqr/vietqr-api-client';
 import { VietQRCallbackService } from './vietqr/callback.service';
 import { VietQRInboundAuth } from './vietqr/inbound-auth';
+import { VietQRPaymentMapper } from './vietqr/vietqr-payment.mapper';
 import { VietQRPaymentService } from './vietqr/vietqr-payment.service';
 import { VietQRSandboxSimulator } from './vietqr/vietqr-sandbox-simulator';
 
@@ -69,9 +71,10 @@ class PaymentReconciliationWorker implements OnModuleInit, OnModuleDestroy {
       qrEnabled: vietqrEnabled(vietqr), cardEnabled: paypalEnabled(paypal), bankAccount: vietqr.bankAccount, merchantId: paypal.merchantId,
       quote: paypal.quote, sandboxCallbackEnabled: vietqr.sandboxCallbackEnabled,
     }) },
-    { provide: PAYMENT_QR, inject: [APP_CONFIG, AIMSPaymentService], useFactory: ({ vietqr }: AppConfig, records: AIMSPaymentService) =>
-      new VietQRPaymentService({ username: vietqr.username, password: vietqr.password, bankCode: vietqr.bankCode, bankAccount: vietqr.bankAccount, userBankName: vietqr.accountName }, transport, records) },
-    { provide: VIETQR_SANDBOX_TOOL, inject: [APP_CONFIG], useFactory: ({ vietqr }: AppConfig) => new VietQRSandboxSimulator(vietqr, transport) },
+    { provide: VietQRApiClient, inject: [APP_CONFIG], useFactory: ({ vietqr }: AppConfig) => new VietQRApiClient({ username: vietqr.username, password: vietqr.password, apiBaseUrl: vietqr.apiBaseUrl }, transport) },
+    { provide: PAYMENT_QR, inject: [APP_CONFIG, AIMSPaymentService, VietQRApiClient], useFactory: ({ vietqr }: AppConfig, records: AIMSPaymentService, client: VietQRApiClient) =>
+      new VietQRPaymentService({ username: vietqr.username, password: vietqr.password, bankCode: vietqr.bankCode, bankAccount: vietqr.bankAccount, userBankName: vietqr.accountName, apiBaseUrl: vietqr.apiBaseUrl }, transport, records, { client, mapper: new VietQRPaymentMapper() }) },
+    { provide: VIETQR_SANDBOX_TOOL, inject: [APP_CONFIG, VietQRApiClient], useFactory: ({ vietqr }: AppConfig, client: VietQRApiClient) => new VietQRSandboxSimulator(vietqr, transport, client) },
     { provide: PAYMENT_CARD, inject: [APP_CONFIG], useFactory: ({ paypal }: AppConfig) => new PayPalPaymentService(paypal, transport) },
     { provide: VietQRInboundAuth, inject: [APP_CONFIG], useFactory: ({ vietqr }: AppConfig) =>
       new VietQRInboundAuth({ username: vietqr.callbackUsername, password: vietqr.callbackPassword, signingKey: vietqr.callbackSigningKey }) },
