@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Database, Queryable } from '../infrastructure/database';
 import { DeletionQuotaExceededException, InvalidInputException, InvalidOrderStateException, ResourceNotFoundException } from '../exceptions/aims.exceptions';
 import { requireActiveRole, requireActiveRoleForRead } from '../staff/staff-authorization';
-import { COMMON_COLUMNS as common, integer, normalizeProduct, ProductInput, SUBTYPES, text, validateProduct } from './product-validation';
+import { ProductDetailsReader } from '../products/product-details.reader';
+import { COMMON_COLUMNS as common, integer, normalizeProduct, ProductInput, text, validateProduct } from './product-validation';
 import { MediaProductCreator, mediaCreatorFor } from './media/media-product-creator';
 export type { ProductInput } from './product-validation';
 
@@ -14,7 +15,7 @@ const MAX_DELETE_PER_DAY = 20;
  *
  * Coupling
  * - Common. Sửa MediaProduct và bảng subtype mà ProductCatalogController đọc; tồn kho dùng chung
- *   với CartController, AIMSPaymentService, PlaceOrderController và OrderReviewService (theo schema).
+ *   với CartController, StockReservationService, OrderFinalizer và OrderReviewService (theo schema).
  * - Data. Nhận userId, productId, danh sách id xóa, số lượng và lý do. category tra bảng SUBTYPES
  *   (dữ liệu) để chọn bảng/cột subtype. Kiểm tra dữ liệu đã tách sang validateProduct; kiểm tra quyền
  *   dùng requireActiveRole chung (trước đây mỗi lớp tự viết authorize).
@@ -25,25 +26,19 @@ const MAX_DELETE_PER_DAY = 20;
  * phẩm và tồn kho.
  */
 /**
- * Lab 12 - Design Principles (SOLID) · PIC: Vũ Tuấn Minh (UC11)
+ * Lab 12 - Design Principles (SOLID) · PIC: Vũ Tuấn Minh (UC11, UC12, UC13)
  *
- * [SRP-04] VI PHẠM. Lớp gánh năm trách nhiệm: CUD MediaProduct, ghi bảng subtype và credits/tracks/sections
- *   (subtype), ghi nhật ký ProductHistory (history), chính sách quota xóa 10/lần - 20/ngày (removeProducts)
- *   và điều chỉnh tồn kho (adjustStock). Mỗi quy tắc nghiệp vụ đổi đều sửa cùng một lớp gần 190 dòng.
- *   → Cải tiến: ProductRepository + MediaTypeHandler (OCP-02), ProductHistoryRecorder, DeletionQuotaPolicy,
- *   StockAdjustmentService; controller chỉ điều phối transaction và kiểm tra quyền.
- * [OCP-02] ĐÃ CẢI TIẾN một phần (Design Pattern: Factory Method, thư mục media/). Kiểm tra riêng và ghi
- *   chi tiết theo loại nay qua MediaProductCreator → MediaTypeHandler, không còn rẽ nhánh theo category.
- *   Còn lại: danh sách cứng 4 bảng khi xóa chi tiết (updateProduct), ProductCatalogController và
- *   ProductFormDialog.
+ * [SRP-04] CHẤP NHẬN. Thêm/sửa/xóa, hạn mức xóa, điều chỉnh tồn và lịch sử cùng khóa một dòng MediaProduct và phải ghi trong cùng
+ *   transaction, nên lớp có cohesion communicational. Kiểm tra dữ liệu, dữ liệu riêng theo loại và đọc chi tiết đã tách ra.
+ * [OCP-02] ĐÃ SỬA (Design Pattern: Factory Method, thư mục media/). Kiểm tra, ghi và xóa chi tiết theo loại đều qua
+ *   MediaProductCreator → MediaTypeHandler; đọc chi tiết qua MediaDetailsLoader. Không còn danh sách cứng 4 bảng.
  * [LSP] Không có kế thừa. requireActiveRole luôn nhận client transaction (đúng giả định khóa, xem LSP-02).
  * [ISP] Đạt. Mỗi operation nhận đúng userId/productId/input.
- * [DIP-01] VI PHẠM. Phụ thuộc lớp cụ thể Database và SQL nhiều bảng. → Cải tiến: IProductRepository,
- *   IStockRepository, IProductHistory do package manager định nghĩa.
+ * [DIP-01] CHẤP NHẬN. SQL nằm ngay trong lớp vì hệ thống chỉ chạy PostgreSQL; thêm repository lúc này chỉ tăng số lớp mà chưa có hiện thực thứ hai (SDD 5.3.2).
  */
 @Injectable()
 export class ProductManagementController {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: Database, private readonly reader: ProductDetailsReader) {}
   async listProducts(userId: number, page = 1, keyword = '') {
     if (!Number.isInteger(page) || page < 1 || page > 100000) throw new InvalidInputException('Trang không hợp lệ.');
     if (typeof keyword !== 'string' || keyword.length > 100) throw new InvalidInputException('Từ khóa tối đa 100 ký tự.');
@@ -58,22 +53,6 @@ export class ProductManagementController {
   private history(client: Queryable, userId: number, productId: number, operation: string, details: unknown, titleSnapshot: string | null = null, barcodeSnapshot: string | null = null) {
     return client.query('INSERT INTO "ProductHistory" ("productId","productIdSnapshot","userId","operationType","changeDetails","productTitleSnapshot","barcodeSnapshot") VALUES ($1,$1,$2,$3,$4,$5,$6)',
       [productId, userId, operation, JSON.stringify(details), titleSnapshot, barcodeSnapshot]);
-  }
-  /** Toàn bộ thông tin sản phẩm (kể cả bảng riêng theo loại) để lịch sử cho thấy giá trị cũ của mọi trường. */
-  // Lab 12 [SRP-04]: thuộc ProductHistoryRecorder khi tách lớp.
-  private async snapshot(client: Queryable, row: any) {
-    const id = row.productId, subtype = SUBTYPES[row.category as ProductInput['category']], details: Record<string, unknown> = {};
-    if (subtype) {
-      const columns = [...subtype.required, ...subtype.optional];
-      const stored = (await client.query(`SELECT ${columns.map(c => c.endsWith('Date') ? `"${c}"::text AS "${c}"` : `"${c}"`).join(',')} FROM "${subtype.table}" WHERE "productId"=$1`, [id])).rows[0];
-      if (stored) for (const column of columns) details[column] = stored[column];
-    }
-    const names = async (sql: string) => (await client.query(sql, [id])).rows.map(r => r.name);
-    return { ...row, details,
-      authors: await names('SELECT a."name" FROM "Author" a JOIN "BookAuthor" b USING ("authorId") WHERE b."productId"=$1 ORDER BY a."authorId"'),
-      artists: await names('SELECT a."name" FROM "Artist" a JOIN "CDArtist" c USING ("artistId") WHERE c."productId"=$1 ORDER BY a."artistId"'),
-      tracks: (await client.query('SELECT "title","length" FROM "Track" WHERE "productId"=$1 ORDER BY "trackId"', [id])).rows,
-      sections: await names('SELECT "name" FROM "NewspaperSection" WHERE "productId"=$1 ORDER BY "sectionId"') };
   }
   /** Kiểm tra chung rồi để creator của đúng loại media kiểm tra phần riêng (Factory Method). */
   private prepare(input: ProductInput): MediaProductCreator {
@@ -103,13 +82,10 @@ export class ProductManagementController {
       // Biểu mẫu không sửa tồn kho: hàng bán ra trong lúc đang sửa không được làm mất công nhập hoặc ghi đè số tồn.
       if (input.version !== undefined) input.stockQuantity = previous.stockQuantity;
       else if (previous.stockQuantity !== input.stockQuantity) throw new InvalidInputException('Đổi tồn kho phải dùng chức năng điều chỉnh và ghi lý do.');
-      const before = await this.snapshot(client, previous);
+      const before = await this.reader.describe(previous, client);
       await client.query(`UPDATE "MediaProduct" SET ${common.map((c, i) => `"${c}"=$${i + 2}`).join(',')},"version"="version"+1 WHERE "productId"=$1`, [productId, ...common.map(c => input[c])]);
       // Owned subtype data is replaceable; financial/product-operation snapshots remain immutable.
-      await client.query('DELETE FROM "BookAuthor" WHERE "productId"=$1', [productId]);
-      await client.query('DELETE FROM "CDArtist" WHERE "productId"=$1', [productId]);
-      // Lab 12 [OCP-02]: danh sách bảng subtype cố định → MediaTypeHandler.deleteDetails().
-      for (const table of ['Book', 'CD', 'DVD', 'Newspaper']) await client.query(`DELETE FROM "${table}" WHERE "productId"=$1`, [productId]);
+      await mediaCreatorFor(previous.category).remove(client, productId);
       await creator.save(client, productId, input);
       await this.history(client, userId, productId, 'EDIT', { before, after: input }, input.title, input.barcode);
       return { productId };
@@ -129,7 +105,7 @@ export class ProductManagementController {
       await client.query(`INSERT INTO "ProductDeletionQuota" ("userId","businessDate","deletedCount") VALUES ($1,${day},$2) ON CONFLICT ("userId","businessDate") DO UPDATE SET "deletedCount"="ProductDeletionQuota"."deletedCount"+EXCLUDED."deletedCount"`, [userId, ids.length]);
       const deleted: number[] = [], deactivated: number[] = [];
       for (const row of products) {
-        await this.history(client, userId, row.productId, row.stockQuantity === 0 ? 'DELETE' : 'DEACTIVATE', await this.snapshot(client, row), row.title ?? null, row.barcode ?? null);
+        await this.history(client, userId, row.productId, row.stockQuantity === 0 ? 'DELETE' : 'DEACTIVATE', await this.reader.describe(row, client), row.title ?? null, row.barcode ?? null);
         if (row.stockQuantity === 0) {
           // Unpaid cart entries may reference an unavailable item; financial records retain snapshots.
           await client.query('DELETE FROM "CartLine" WHERE "productId"=$1', [row.productId]);

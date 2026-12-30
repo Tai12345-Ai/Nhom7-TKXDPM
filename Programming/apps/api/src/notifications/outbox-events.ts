@@ -19,13 +19,8 @@ export interface OutboxEvent { eventId?: number; eventType: OutboxEventType | st
  */
 /**
  * Lab 12 - SOLID · PIC: Dương Thanh Minh, Ngô Vũ Minh, Vũ Tuấn Minh
- * [DIP-05] VI PHẠM. Hàm tĩnh cụ thể được PlaceOrderController, OrderReviewService, UserAccountController,
- *   AuthenticationController import trực tiếp: control class phụ thuộc chi tiết bảng OutboxEvent, không
- *   thay được khi test. → Cải tiến: interface IDomainEventPublisher {publish(tx, event)} inject qua DI;
- *   OutboxEventPublisher là hiện thực PostgreSQL.
- * [LSP-02] VI PHẠM. Tham số Queryable chấp nhận cả Database (autocommit) lẫn client transaction, nhưng
- *   hàm giả định 'ghi trong cùng transaction nghiệp vụ'. Mọi nơi gọi hiện nay đều truyền client của
- *   transaction (OrderReviewService.retryRefund đã sửa) nhưng kiểu dữ liệu chưa ngăn được việc gọi sai. → Cải tiến: kiểu TransactionContext riêng.
+ * [DIP-05] CHẤP NHẬN. Hàm chỉ ghi một dòng bằng client được truyền vào nên khi test vẫn thay được qua client; không cần thêm interface.
+ * [LSP-02] CHẤP NHẬN CÓ KIỂM SOÁT. Phải truyền client của transaction đang mở; mọi nơi gọi hiện nay đều làm đúng (xem Database).
  */
 export function enqueueOutboxEvent(client: Queryable, dedupKey: string, eventType: OutboxEventType, aggregateId: number, payload: unknown) {
   return client.query(`INSERT INTO "OutboxEvent" ("dedupKey","eventType","aggregateId","payload") VALUES ($1,$2,$3,$4) ON CONFLICT ("dedupKey") DO NOTHING`,

@@ -1,4 +1,4 @@
-import { CurrencyQuote } from '../payments/currency';
+import type { CurrencyQuote } from '../entities/currency-quote';
 
 export interface VietQRSettings {
   username: string; password: string; bankCode: string; bankAccount: string; accountName: string;

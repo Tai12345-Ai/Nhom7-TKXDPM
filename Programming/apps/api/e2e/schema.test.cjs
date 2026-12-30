@@ -19,15 +19,16 @@ async function actor() {
   return (await pool.query('INSERT INTO "UserAccount" ("roleId","email","passwordHash") VALUES ($1,$2,\'test-only-not-a-login-hash\') RETURNING "userId"', [role.roleId, randomUUID() + '@example.com'])).rows[0].userId;
 }
 function book() { return { title: 'Book', category: 'BOOK', description: 'Description', height: 20, width: 10, length: 2, weight: 1, barcode: randomUUID(), originalValue: 100000, currentPrice: 100000, stockQuantity: 0, details: { coverType: 'paperback', publisher: 'P', publicationDate: '2026-01-01' }, authors: ['A', 'B'] }; }
+const detailsReader = () => new (require('../dist/products/product-details.reader').ProductDetailsReader)(db, require('../dist/products/media-details.loader').defaultMediaDetailsLoaders());
 test('DB-01 minimal Book permits optional fields to remain NULL', async () => {
   const { ProductManagementController } = require('../dist/manager/product-management.controller');
-  const { productId } = await new ProductManagementController(db).addProduct(await actor(), book());
+  const { productId } = await new ProductManagementController(db, detailsReader()).addProduct(await actor(), book());
   const row = (await pool.query('SELECT * FROM "Book" WHERE "productId"=$1', [productId])).rows[0];
   assert.equal(row.numberOfPages, null); assert.equal(row.language, null); assert.equal(row.genre, null);
   assert.equal((await pool.query('SELECT COUNT(*)::int AS n FROM "BookAuthor" WHERE "productId"=$1', [productId])).rows[0].n, 2);
 });
 test('DB-02 physical zero-stock deletion retains product history and stock-adjustment snapshots', async () => {
-  const { ProductManagementController } = require('../dist/manager/product-management.controller'); const sut = new ProductManagementController(db);
+  const { ProductManagementController } = require('../dist/manager/product-management.controller'); const sut = new ProductManagementController(db, detailsReader());
   const user = await actor(), { productId } = await sut.addProduct(user, book());
   await sut.adjustStock(user, productId, 1, 'Received'); await sut.adjustStock(user, productId, -1, 'Damaged');
   await sut.removeProducts(user, [productId]);
@@ -40,7 +41,7 @@ test('DB-03 invalid product price is rejected by PostgreSQL independent of servi
   await assert.rejects(() => pool.query('INSERT INTO "MediaProduct" (title,category,"originalValue","currentPrice") VALUES (\'Bad\',\'BOOK\',100000,59999)'), e => e.code === '23514');
 });
 test('DB-04 concurrent delete quota never exceeds twenty for the same manager', async () => {
-  const { ProductManagementController } = require('../dist/manager/product-management.controller'); const sut = new ProductManagementController(db); const user = await actor();
+  const { ProductManagementController } = require('../dist/manager/product-management.controller'); const sut = new ProductManagementController(db, detailsReader()); const user = await actor();
   const ids = []; for (let i = 0; i < 21; i++) ids.push((await sut.addProduct(user, book())).productId);
   await sut.removeProducts(user, ids.slice(0, 10));
   const results = await Promise.allSettled([sut.removeProducts(user, ids.slice(10, 20)), sut.removeProducts(user, [ids[20]])]);
@@ -55,11 +56,11 @@ test('DB-05 migrations can be reapplied without changing existing data', async (
 });
 test('DB-06 live product reference cannot disagree with its historical identity snapshot', async () => {
   const { ProductManagementController } = require('../dist/manager/product-management.controller'); const user = await actor();
-  const { productId } = await new ProductManagementController(db).addProduct(user, book());
+  const { productId } = await new ProductManagementController(db, detailsReader()).addProduct(user, book());
   await assert.rejects(() => pool.query('INSERT INTO "ProductHistory" ("productId","productIdSnapshot","userId","operationType") VALUES ($1,$2,$3,\'EDIT\')', [productId, productId + 1, user]), e => e.code === '23514');
 });
 test('DB-07 editing reuses authors, records old details, detects a second editor and can be sold again', async () => {
-  const { ProductManagementController } = require('../dist/manager/product-management.controller'); const sut = new ProductManagementController(db), user = await actor();
+  const { ProductManagementController } = require('../dist/manager/product-management.controller'); const sut = new ProductManagementController(db, detailsReader()), user = await actor();
   const input = { ...book(), authors: ['Nguyễn Nhật Ánh DB-07'], stockQuantity: 5 }, { productId } = await sut.addProduct(user, input);
   const authors = async () => (await pool.query('SELECT 1 FROM "Author" WHERE "name"=\'Nguyễn Nhật Ánh DB-07\'')).rowCount;
   await pool.query('UPDATE "MediaProduct" SET "stockQuantity"=4 WHERE "productId"=$1', [productId]); // Khách vừa mua một cuốn trong lúc biểu mẫu đang mở.

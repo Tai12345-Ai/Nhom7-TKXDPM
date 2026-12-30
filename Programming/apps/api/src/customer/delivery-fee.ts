@@ -4,14 +4,23 @@ export interface InvoiceTotals extends DeliveryFee {
   subtotalExVAT: number; vatAmount: number; subtotalIncVAT: number; weight: number; totalAmount: number;
 }
 
-const METROPOLITAN = ['hanoi', 'hochiminh', 'tphochiminh', 'hcm', 'tphcm'];
+/** Một vùng giao hàng: giá cho khối lượng đầu, sau đó mỗi 0,5 kg cộng thêm ADDITIONAL_FEE. */
+interface ShippingZone { cities?: readonly string[]; initialWeightKg: number; initialFee: number }
+/** Thêm vùng mới thì thêm một dòng trước dòng cuối; dòng cuối áp dụng cho mọi nơi còn lại. */
+const SHIPPING_ZONES: readonly ShippingZone[] = [
+  { cities: ['hanoi', 'hochiminh', 'tphochiminh', 'hcm', 'tphcm'], initialWeightKg: 3, initialFee: 22_500 },
+  { initialWeightKg: 1.5, initialFee: 40_000 },
+];
+const ADDITIONAL_FEE = 3_500, ADDITIONAL_STEP_KG = 0.5;
 const FREE_SHIPPING_THRESHOLD = 200_000; // Q7: strictly greater than, before VAT.
 const MAX_SHIPPING_SUPPORT = 25_000;
 
-export function isMetropolitan(province: string): boolean {
+function zoneOf(province: string): ShippingZone {
   const city = province.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[.\s]/g, '');
-  return METROPOLITAN.includes(city);
+  return SHIPPING_ZONES.find(zone => !zone.cities || zone.cities.includes(city))!;
 }
+/** Khối lượng tính phí của một dòng hàng. Đổi cách tính (ví dụ theo độ cồng kềnh dài x rộng x cao / 6000) chỉ sửa hàm này. */
+const chargeableWeight = (line: PricedLine) => line.weight * line.quantity;
 
 /**
  * Activity PlaceOrderController_calculateDeliveryFee (Lab 06, OTH-09..13): first 3 kg (metropolitan)
@@ -24,18 +33,13 @@ export function isMetropolitan(province: string): boolean {
  * Lab 12 - Design Principles (SOLID) · PIC: Dương Thanh Minh (UC08)
  *
  * [SRP] Đạt. Hàm thuần, chỉ tính phí theo khối lượng, tỉnh và tạm tính.
- * [OCP-04] VI PHẠM (mức thấp). Vùng giao hàng được mã hóa cứng bằng toán tử ba ngôi
- *   (metropolitan ? 22.500đ/3kg : 40.000đ/1,5kg) và chỉ có một quy tắc hỗ trợ phí (> 200.000đ).
- *   Thêm vùng mới (ví dụ ngoại thành) hoặc khuyến mãi mới buộc sửa hàm đang chạy đúng và test lại.
- *   → Cải tiến: interface ShippingZone {matches(province), baseFee(weight)} và ShippingPromotion
- *   {discount(subtotal, fee)}; calculateInvoiceTotals nhận danh sách policy được inject.
+ * [OCP-04] ĐÃ SỬA. Vùng giao hàng là dữ liệu trong SHIPPING_ZONES nên thêm vùng không phải sửa công thức. Không dùng Strategy vì
+ *   các vùng chỉ khác nhau về số liệu, không khác về thuật toán.
  */
 export function calculateDeliveryFee(weight: number, province: string, subtotalExVAT: number): DeliveryFee {
   if (!Number.isFinite(weight) || weight <= 0) throw new Error('Tổng khối lượng không hợp lệ.');
-  const metropolitan = isMetropolitan(province);
-  const initialWeight = metropolitan ? 3 : 1.5;
-  // Lab 12 [OCP-04]: hai vùng giá mã hóa cứng; thêm vùng mới phải sửa dòng này → ShippingZone strategy.
-  const baseDeliveryFee = (metropolitan ? 22_500 : 40_000) + Math.max(0, Math.ceil((weight - initialWeight - 1e-9) / 0.5)) * 3_500;
+  const zone = zoneOf(province), extraSteps = Math.max(0, Math.ceil((weight - zone.initialWeightKg - 1e-9) / ADDITIONAL_STEP_KG));
+  const baseDeliveryFee = zone.initialFee + extraSteps * ADDITIONAL_FEE;
   if (!Number.isSafeInteger(baseDeliveryFee)) throw new Error('Phí giao hàng vượt giới hạn số nguyên an toàn.');
   const shippingPromotion = subtotalExVAT > FREE_SHIPPING_THRESHOLD ? Math.min(baseDeliveryFee, MAX_SHIPPING_SUPPORT) : 0;
   return { baseDeliveryFee, shippingPromotion, deliveryFee: baseDeliveryFee - shippingPromotion };
@@ -58,7 +62,7 @@ export function calculateInvoiceTotals(lines: PricedLine[], province: string): I
   if (!Number.isSafeInteger(subtotalExVAT) || subtotalExVAT > 1_000_000_000_000) throw new Error('Giá trị giỏ hàng vượt giới hạn.');
   // Monetary arithmetic is integer VND; VAT rounds half up to the nearest dong.
   const vatAmount = Math.round(subtotalExVAT / 10);
-  const weight = lines.reduce((sum, line) => sum + line.weight * line.quantity, 0);
+  const weight = lines.reduce((sum, line) => sum + chargeableWeight(line), 0);
   const fee = calculateDeliveryFee(weight, province, subtotalExVAT);
   const totalAmount = subtotalExVAT + vatAmount + fee.deliveryFee;
   if (!Number.isSafeInteger(totalAmount)) throw new Error('Tổng phí vượt giới hạn số nguyên an toàn.');

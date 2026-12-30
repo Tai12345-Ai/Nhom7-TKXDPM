@@ -1,7 +1,7 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { isEmail } from 'class-validator';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { APP_CONFIG, AppConfig, loadConfig } from '../infrastructure/config';
+import { APP_CONFIG, AppConfig } from '../infrastructure/config';
 import { Database, Queryable } from '../infrastructure/database';
 import { InvalidInputException, ResourceNotFoundException } from '../exceptions/aims.exceptions';
 import { enqueueOutboxEvent } from '../notifications/outbox-events';
@@ -30,17 +30,16 @@ const STATUSES = ['ACTIVE', 'BLOCKED', 'DEACTIVATED'];
  * màn hình UserFormDialog gửi một bản vá duy nhất.
  */
 /**
- * Lab 12 - SOLID · PIC: cả nhóm (UC19-UC21 chưa có PIC riêng trong TESTING.md)
+ * Lab 12 - SOLID · PIC: Dương Thanh Minh (UC19, UC20, UC21)
  * [SRP] Đạt (Lab 11: communicational trên tài khoản nhân viên). [OCP][LSP] Không vi phạm.
- * [ISP-06] Nhận AppConfig để lấy appOrigin. [DIP-01/05/07] VI PHẠM: Database + SQL 5 bảng,
- *   enqueueOutboxEvent, và fallback `config ?? loadConfig()` đọc thẳng môi trường.
- *   → Cải tiến: IUserAccountRepository, IDomainEventPublisher, inject APP_ORIGIN bắt buộc.
+ * [ISP-06][DIP-07] ĐÃ SỬA. Chỉ nhận phần cấu hình cần dùng (appOrigin) qua DI, không còn tự đọc biến môi trường.
+ * [DIP-01] CHẤP NHẬN. SQL nằm ngay trong lớp vì hệ thống chỉ chạy PostgreSQL; thêm repository lúc này chỉ tăng số lớp mà chưa có hiện thực thứ hai (SDD 5.3.2).
  */
 @Injectable()
 export class UserAccountController {
   private readonly appOrigin: string;
-  constructor(private readonly db: Database, private readonly passwords: Passwords, @Optional() @Inject(APP_CONFIG) config?: AppConfig) {
-    this.appOrigin = (config ?? loadConfig()).appOrigin;
+  constructor(private readonly db: Database, private readonly passwords: Passwords, @Inject(APP_CONFIG) config: Pick<AppConfig, 'appOrigin'>) {
+    this.appOrigin = config.appOrigin;
   }
   /** Global admin lock keeps the "at least one active Administrator" invariant race-free. */
   private async authorize(client: Queryable, actor: StaffUser) {

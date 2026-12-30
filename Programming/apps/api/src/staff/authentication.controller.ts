@@ -23,7 +23,7 @@ const digest = (token: string) => createHash('sha256').update(token).digest('hex
  *
  * Coupling
  * - Common. Dùng UserAccount, Role, StaffSession, PasswordReset, AuditLog và OutboxEvent với
- *   UserAccountController, ProductManagementController, OrderReviewService; OutboxEvent qua
+ *   UserAccountController, ProductManagementController, OrderReviewService, RefundService; OutboxEvent qua
  *   enqueueOutboxEvent.
  * - Data. find/logout nhận đúng token phiên (trước đây nhận cả Express Request - stamp coupling).
  *   changePassword chỉ dùng userId và email của StaffUser.
@@ -36,10 +36,9 @@ const digest = (token: string) => createHash('sha256').update(token).digest('hex
  * thông tin định danh.
  */
 /**
- * Lab 12 - SOLID · PIC: cả nhóm
+ * Lab 12 - SOLID · PIC: Trần Hoài Nam (UC22, UC23), Dương Thanh Minh (UC21)
  * [SRP] Chấp nhận được: đăng nhập, phiên và mật khẩu cùng dữ liệu định danh. [OCP][LSP][ISP] Không vi phạm.
- * [DIP-01/05] VI PHẠM. Database + SQL (UserAccount, StaffSession, PasswordReset, AuditLog) và
- *   enqueueOutboxEvent. Điểm đạt: băm mật khẩu qua Passwords được inject.
+ * [DIP-01] CHẤP NHẬN. SQL nằm ngay trong lớp vì hệ thống chỉ chạy PostgreSQL; thêm repository lúc này chỉ tăng số lớp mà chưa có hiện thực thứ hai (SDD 5.3.2). Băm mật khẩu qua Passwords được inject.
  */
 @Injectable()
 export class AuthenticationController {

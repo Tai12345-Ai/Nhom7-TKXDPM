@@ -13,6 +13,14 @@ before(async () => {
   db = { query: (sql, params) => pool.query(sql, params), transaction: async work => { const c = await pool.connect(); try { await c.query('BEGIN'); const value = await work(c); await c.query('COMMIT'); return value; } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); } } };
 });
 after(async () => { if (pool) await pool.end(); if (admin) { assert.match(schema, /^aims_payment_[a-f0-9]{32}$/); await admin.query(`DROP SCHEMA "${schema}" CASCADE`); await admin.end(); } });
+const detailsReader = () => new (require('../dist/products/product-details.reader').ProductDetailsReader)(db, require('../dist/products/media-details.loader').defaultMediaDetailsLoaders());
+function services(card = {}) {
+  const { StockReservationService } = require('../dist/products/stock-reservation.service'), { ReconciliationRecorder } = require('../dist/payments/reconciliation-recorder');
+  const { OrderFinalizer } = require('../dist/orders/order-finalizer'), { RefundService } = require('../dist/manager/refund.service');
+  const { OrderReviewService } = require('../dist/manager/order-review.service'), { ReconciliationService } = require('../dist/manager/reconciliation.service');
+  const stock = new StockReservationService(), cases = new ReconciliationRecorder(), finalizer = new OrderFinalizer(stock), refunds = new RefundService(db, card, cases);
+  return { stock, cases, finalizer, refunds, reviews: new OrderReviewService(db, refunds, cases), reconciliation: new ReconciliationService(db, finalizer, refunds, stock) };
+}
 async function fixture() {
   const { AIMSPaymentService } = require('../dist/payments/aims-payment.service');
   const { PayOrderController } = require('../dist/payments/pay-order.controller');
@@ -29,8 +37,9 @@ async function fixture() {
   const providers = {
     qr: { generateQRCode: async r => { qrCalls++; return { state: 'PENDING', qrCode: 'qr-data', qrReference: 'qr-' + r.paymentReference, content: 'VQR ' + r.paymentReference, bankAccount: '123', amountVnd: r.amountVnd, paymentReference: r.paymentReference }; } },
     card: { createOrder: async r => { state = r.returnState; return { state: 'PENDING', providerOrderId: 'P' + r.paymentReference, approvalUrl: 'https://www.sandbox.paypal.com/checkoutnow?state=' + r.returnState }; }, captureOrder: async (id, r) => { captureCalls++; return { gateway: 'PAYPAL', providerOrderId: id, captureId: 'C' + r.paymentReference, providerTransactionId: 'C' + r.paymentReference, paymentReference: r.paymentReference, amount: r.amount.value, currency: 'USD', content: r.paymentReference, transactionDateTime: new Date().toISOString() }; } } };
-  const checkout = new PlaceOrderController(db, cart);
-  const records = new AIMSPaymentService(db, checkout);
+  const { stock, cases, finalizer } = services();
+  const checkout = new PlaceOrderController(db, cart, stock);
+  const records = new AIMSPaymentService(db, finalizer, stock, cases);
   const payOrder = new PayOrderController(records, [new VietQRPaymentMethod(providers.qr, settings), new PayPalPaymentMethod(providers.card, settings)], providers.card, {}, settings);
   // Facade keeps each test focused on the flow: records for evidence/status, PayOrderController for gateways.
   const sut = { initiate: (s, i, gateway) => gateway === 'PAYPAL' ? payOrder.startPayPalPayment(s, i) : payOrder.generateQRCode(s, i),
@@ -100,14 +109,14 @@ test('PAY-08 rejecting a PayPal-paid order queues and executes exactly one full 
   const order = (await f.sut.readStatus(f.invoice.invoiceId, f.session)).order;
   const role = (await pool.query('SELECT "roleId" FROM "Role" WHERE "roleName"=\'PRODUCT_MANAGER\'')).rows[0];
   const user = (await pool.query('INSERT INTO "UserAccount" ("roleId","email","passwordHash") VALUES ($1,$2,\'test-only\') RETURNING "userId"', [role.roleId, randomUUID() + '@example.com'])).rows[0];
-  const { OrderReviewService } = require('../dist/manager/order-review.service'), actor = { ...user, roleName: 'PRODUCT_MANAGER' }; let refundCalls = 0;
+  const actor = { ...user, roleName: 'PRODUCT_MANAGER' }; let refundCalls = 0;
   const card = { refundCapture: async (id, amount) => { refundCalls++; assert.ok(id.startsWith('C')); assert.notEqual(id, attempt.providerOrderId); assert.equal(amount.currency, 'USD'); return { state: 'SUCCESS', providerRefundId: 'R' + attempt.paymentReference }; } };
-  const reviews = new OrderReviewService(db, card);
+  const { reviews, refunds } = services(card);
   await reviews.reject(actor, order.orderId, 'Unable to deliver');
   await reviews.reject(actor, order.orderId, 'Unable to deliver');
   const event = (await pool.query('SELECT * FROM "OutboxEvent" WHERE "eventType"=\'PAYPAL_REFUND\' AND "aggregateId"=(SELECT "paymentTransactionId" FROM "PaymentTransaction" WHERE "invoiceId"=$1)', [f.invoice.invoiceId])).rows[0];
   const { OutboxDispatcher } = require('../dist/notifications/outbox');
-  const dispatcher = new OutboxDispatcher(db); dispatcher.register('PAYPAL_REFUND', e => reviews.retryRefund(Number(e.aggregateId)));
+  const dispatcher = new OutboxDispatcher(db); dispatcher.register('PAYPAL_REFUND', e => refunds.retryRefund(Number(e.aggregateId)));
   await dispatcher.deliver(event); await dispatcher.deliver(event);
   assert.equal(refundCalls, 1);
   assert.equal((await pool.query('SELECT "status" FROM "RefundTransaction" WHERE "paymentTransactionId"=$1', [event.aggregateId])).rows[0].status, 'SUCCESS');
@@ -127,8 +136,7 @@ async function manager() {
   return { ...(await pool.query('INSERT INTO "UserAccount" ("roleId","email","passwordHash") VALUES ($1,$2,\'test-only\') RETURNING "userId"', [role.roleId, randomUUID() + '@example.com'])).rows[0], roleName: 'PRODUCT_MANAGER' };
 }
 function reconciliation(f, card = {}) {
-  const { OrderReviewService } = require('../dist/manager/order-review.service'), { ReconciliationService } = require('../dist/manager/reconciliation.service');
-  const reviews = new OrderReviewService(db, card); return { reviews, cases: new ReconciliationService(db, f.checkout, reviews) };
+  const { reviews, refunds, reconciliation: cases } = services(card); return { reviews, refunds, cases };
 }
 const caseOf = async (cases, pm, f) => (await cases.listCases(pm)).items.find(c => c.invoiceId === f.invoice.invoiceId);
 test('PAY-10 leaving an unpaid QR frees stock and never blocks the next invoice', async () => {
@@ -150,7 +158,7 @@ test('PAY-12 the job expires only attempts that are not being captured and rotat
   await pool.query('UPDATE "PaymentAttempt" SET "holdExpiresAt"=NOW()-INTERVAL \'1 second\' WHERE "paymentReference"=ANY($1)', [refs]);
   await pool.query('UPDATE "PaymentAttempt" SET "captureState"=\'IN_PROGRESS\',"captureStartedAt"=NOW()-INTERVAL \'2 minutes\' WHERE "paymentReference"=ANY($1)', [refs.slice(1)]);
   const asked = [], card = { reconcileOrder: async id => { asked.push(id); if (id === paying.providerOrderId) throw new PaymentPendingException(); return busy.providers.card.captureOrder(id, { paymentReference: other.paymentReference, amount: { value: Number((await attemptOf(other.paymentReference)).providerAmount).toFixed(2) } }); } };
-  const job = new PaymentReconciliationJob(db, later.records, card); await job.expireStaleAttempts();
+  const job = new PaymentReconciliationJob(db, later.records, card, services().stock); await job.expireStaleAttempts();
   assert.equal((await attemptOf(qr.paymentReference)).state, 'EXPIRED'); assert.equal(await held(idle), 0);
   assert.equal((await attemptOf(paying.paymentReference)).state, 'PENDING'); assert.equal(await held(busy), 1);
   await job.reconcileUnknownPayPalAttempts(1); await job.reconcileUnknownPayPalAttempts(1);
@@ -189,25 +197,25 @@ test('PAY-16 rejecting a bank-transfer order opens a refund case that needs a wr
   const mail = (await pool.query('SELECT "payload" FROM "OutboxEvent" WHERE "eventType"=\'PAYMENT_REVIEW_REFUNDED\' AND "aggregateId"=$1', [f.invoice.invoiceId])).rows[0]; assert.equal(mail.payload.amountVnd, f.invoice.totals.totalAmount);
 });
 test('PAY-17 a pending PayPal refund is reported as pending, not as an error', async () => {
-  const f = await fixture(), pm = await manager(), { reviews } = reconciliation(f, { refundCapture: async () => ({ state: 'PENDING', providerRefundId: 'RP1' }), getRefundStatus: async () => ({ state: 'PENDING', providerRefundId: 'RP1' }) });
+  const f = await fixture(), pm = await manager(), { reviews, refunds } = reconciliation(f, { refundCapture: async () => ({ state: 'PENDING', providerRefundId: 'RP1' }), getRefundStatus: async () => ({ state: 'PENDING', providerRefundId: 'RP1' }) });
   const attempt = await f.sut.initiate(f.session, f.invoice.invoiceId, 'PAYPAL'); await f.sut.capture(f.session, f.invoice.invoiceId, attempt.providerOrderId, f.state());
   const { orderId } = (await f.sut.readStatus(f.invoice.invoiceId, f.session)).order; assert.equal((await reviews.reject(pm, orderId, 'x')).status, 'REJECTED');
-  assert.deepEqual(await reviews.retryRefundForOrder(pm, orderId), { orderId, status: 'PENDING' });
+  assert.deepEqual(await refunds.retryRefundForOrder(pm, orderId), { orderId, status: 'PENDING' });
 });
 test('PAY-18 stock held by the same customer does not make their own cart unavailable', async () => {
   const f = await fixture(); await f.cart.updateQuantity(f.session, f.product.productId, 20); const invoice = await f.checkout.prepareInvoice(f.session, deliveryInfo, randomUUID());
   await f.sut.initiate(f.session, invoice.invoiceId, 'VIETQR'); const cart = await f.cart.getCart(f.session); assert.equal(cart.items[0].availableStockQuantity, 20); assert.equal(cart.hasStockIssue, false);
-  const { ProductCatalogController } = require('../dist/customer/product-catalog.controller'); assert.equal((await new ProductCatalogController(db).getProductDetails(f.product.productId)).availableStockQuantity, 0);
+  const { ProductCatalogController } = require('../dist/customer/product-catalog.controller'); assert.equal((await new ProductCatalogController(db, detailsReader()).getProductDetails(f.product.productId)).availableStockQuantity, 0);
 });
 // UC18: một khoản PayPal chỉ được trả lại một lần, dù qua PayPal hay do Product Manager tự chuyển.
 async function rejectedPayPalOrder(card) {
-  const f = await fixture(), pm = await manager(), { cases, reviews } = reconciliation(f, card);
+  const f = await fixture(), pm = await manager(), { cases, reviews, refunds } = reconciliation(f, card);
   const attempt = await f.sut.initiate(f.session, f.invoice.invoiceId, 'PAYPAL'); await f.sut.capture(f.session, f.invoice.invoiceId, attempt.providerOrderId, f.state());
   const { orderId } = (await f.sut.readStatus(f.invoice.invoiceId, f.session)).order; await reviews.reject(pm, orderId, 'Hết hàng thực tế');
   const paymentTransactionId = (await pool.query('SELECT "paymentTransactionId" FROM "PaymentTransaction" WHERE "invoiceId"=$1', [f.invoice.invoiceId])).rows[0].paymentTransactionId;
   const open = async () => (await cases.listCases(pm)).items.filter(c => c.invoiceId === f.invoice.invoiceId);
   const refund = async () => (await pool.query('SELECT "status" FROM "RefundTransaction" WHERE "paymentTransactionId"=$1', [paymentTransactionId])).rows[0].status;
-  return { f, pm, cases, reviews, orderId, paymentTransactionId, open, refund };
+  return { f, pm, cases, reviews, refunds, orderId, paymentTransactionId, open, refund };
 }
 const { InvalidPaymentException, ProviderAuthenticationException, PaymentOutcomeUnknownException } = require('../dist/payments/payment.exceptions');
 test('PAY-19 a refund recorded as paid by hand is never sent to PayPal again', async () => {
@@ -215,11 +223,11 @@ test('PAY-19 a refund recorded as paid by hand is never sent to PayPal again', a
   const s = await rejectedPayPalOrder(card); assert.equal(await s.refund(), 'FAILED'); assert.equal(calls, 1);
   const [found] = await s.open(); assert.ok(found.actions.includes('MANUAL_REFUND'));
   await s.cases.resolve(s.pm, found.caseId, 'MANUAL_REFUND', 'FT19'); paypalUp = true;
-  const { OutboxDispatcher } = require('../dist/notifications/outbox'); const outbox = new OutboxDispatcher(db); outbox.register('PAYPAL_REFUND', e => s.reviews.retryRefund(Number(e.aggregateId)));
+  const { OutboxDispatcher } = require('../dist/notifications/outbox'); const outbox = new OutboxDispatcher(db); outbox.register('PAYPAL_REFUND', e => s.refunds.retryRefund(Number(e.aggregateId)));
   await pool.query('UPDATE "OutboxEvent" SET "availableAt"=NOW() WHERE "eventType"=\'PAYPAL_REFUND\''); while (await outbox.runOnce(['PAYPAL_REFUND']));
   assert.equal(calls, 1, 'tác vụ nền đã hoàn tiền thêm lần nữa');
   assert.equal((await pool.query('SELECT "state" FROM "OutboxEvent" WHERE "dedupKey"=$1', ['refund:' + s.paymentTransactionId])).rows[0].state, 'SENT');
-  await assert.rejects(() => s.reviews.retryRefundForOrder(s.pm, s.orderId), /đã được hoàn thủ công/); assert.equal(calls, 1);
+  await assert.rejects(() => s.refunds.retryRefundForOrder(s.pm, s.orderId), /đã được hoàn thủ công/); assert.equal(calls, 1);
   assert.equal((await s.f.sut.readStatus(s.f.invoice.invoiceId, s.f.session)).refundState, 'SUCCESS');
 });
 test('PAY-20 a refund with an unclear PayPal result cannot be recorded as paid by hand', async () => {
@@ -228,12 +236,12 @@ test('PAY-20 a refund with an unclear PayPal result cannot be recorded as paid b
   const [found] = await s.open(); assert.deepEqual(found.actions, ['REFUND_PAYPAL', 'NO_ACTION']);
   await assert.rejects(() => s.cases.resolve(s.pm, found.caseId, 'MANUAL_REFUND', 'FT20'), /không còn phù hợp/);
   // Lần thử sau hỏng vì xác thực không có nghĩa là lệnh gửi trước đó đã thất bại.
-  error = new ProviderAuthenticationException(); await assert.rejects(() => s.reviews.retryRefund(s.paymentTransactionId)); assert.equal(await s.refund(), 'UNKNOWN');
+  error = new ProviderAuthenticationException(); await assert.rejects(() => s.refunds.retryRefund(s.paymentTransactionId)); assert.equal(await s.refund(), 'UNKNOWN');
   clear = true; assert.equal((await s.cases.resolve(s.pm, found.caseId, 'REFUND_PAYPAL', '')).status, 'RESOLVED'); assert.equal(await s.refund(), 'SUCCESS');
 });
 test('PAY-21 recording a refund by hand closes every open case of the same payment', async () => {
   let error = new PaymentOutcomeUnknownException(); const s = await rejectedPayPalOrder({ refundCapture: async () => { throw error; } });
-  error = new InvalidPaymentException(); await assert.rejects(() => s.reviews.retryRefund(s.paymentTransactionId)); assert.equal(await s.refund(), 'FAILED');
+  error = new InvalidPaymentException(); await assert.rejects(() => s.refunds.retryRefund(s.paymentTransactionId)); assert.equal(await s.refund(), 'FAILED');
   const cases = await s.open(); assert.deepEqual(cases.map(c => c.reason).sort(), ['REFUND_FAILED', 'REFUND_UNKNOWN']);
   await s.cases.resolve(s.pm, cases[0].caseId, 'MANUAL_REFUND', 'FT21'); assert.equal((await s.open()).length, 0);
   await assert.rejects(() => s.cases.resolve(s.pm, cases[1].caseId, 'MANUAL_REFUND', 'FT21-2'), /đã được xử lý/);
@@ -241,20 +249,20 @@ test('PAY-21 recording a refund by hand closes every open case of the same payme
 test('PAY-22 a manager cannot record a manual refund while PayPal is processing the same refund', async () => {
   let mode = 'fail', release, started; const running = new Promise(r => { started = r; });
   const s = await rejectedPayPalOrder({ refundCapture: async () => { if (mode === 'fail') throw new ProviderAuthenticationException(); started(); await new Promise(r => { release = r; }); return { state: 'SUCCESS', providerRefundId: 'RF22' }; } });
-  const [found] = await s.open(); mode = 'slow'; const retry = s.reviews.retryRefund(s.paymentTransactionId); await running;
+  const [found] = await s.open(); mode = 'slow'; const retry = s.refunds.retryRefund(s.paymentTransactionId); await running;
   await assert.rejects(() => s.cases.resolve(s.pm, found.caseId, 'MANUAL_REFUND', 'FT22'), /không còn phù hợp/);
   release(); await retry; assert.equal(await s.refund(), 'SUCCESS'); assert.equal((await s.open()).length, 0);
 });
 test('PAY-23 failing to read an existing PayPal refund leaves its result unclear, not failed', async () => {
   const s = await rejectedPayPalOrder({ refundCapture: async () => ({ state: 'PENDING', providerRefundId: 'RF23' }), getRefundStatus: async () => { throw new ProviderAuthenticationException(); } });
-  assert.equal(await s.refund(), 'PENDING'); await assert.rejects(() => s.reviews.retryRefund(s.paymentTransactionId)); assert.equal(await s.refund(), 'UNKNOWN');
+  assert.equal(await s.refund(), 'PENDING'); await assert.rejects(() => s.refunds.retryRefund(s.paymentTransactionId)); assert.equal(await s.refund(), 'UNKNOWN');
   assert.ok((await s.open()).every(c => !c.actions.includes('MANUAL_REFUND')));
 });
 test('PAY-24 recording by hand and retrying through PayPal at the same moment never both succeed', async () => {
   for (let i = 0; i < 8; i++) {
     let paid = 0, up = false; const s = await rejectedPayPalOrder({ refundCapture: async () => { if (!up) throw new ProviderAuthenticationException(); paid++; return { state: 'SUCCESS', providerRefundId: 'RF24-' + i }; } });
     const [found] = await s.open(); up = true;
-    const [manual] = await Promise.allSettled([s.cases.resolve(s.pm, found.caseId, 'MANUAL_REFUND', 'FT24'), s.reviews.retryRefund(s.paymentTransactionId)]);
+    const [manual] = await Promise.allSettled([s.cases.resolve(s.pm, found.caseId, 'MANUAL_REFUND', 'FT24'), s.refunds.retryRefund(s.paymentTransactionId)]);
     assert.equal(paid + (manual.status === 'fulfilled' ? 1 : 0), 1);
   }
 });

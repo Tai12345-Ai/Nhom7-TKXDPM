@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Database } from '../infrastructure/database';
 import { AIMSException } from '../exceptions/aims.exceptions';
-import { PaymentException } from '../payments/payment.exceptions';
 import { OutboxEvent } from './outbox-events';
 
 /** 1, 2, 4... phút, tối đa 6 giờ; sau 12 lần (hơn một ngày) thì dừng để khỏi gửi mãi tới địa chỉ hỏng. */
@@ -29,10 +28,8 @@ export type OutboxHandler = (event: OutboxEvent) => Promise<void>;
  *
  * [SRP] Đạt. Lease job → handler → ghi SENT/FAILED.
  * [OCP] Đạt (ví dụ tốt). Handler đăng ký theo eventType qua register(); thêm sự kiện không sửa dispatcher.
- * [LSP-01] Client của AIMSException phải tách riêng PaymentException (error.code) và AIMSException
- *   (error.name) để lấy mã lỗi.
- * [DIP-06] VI PHẠM. Hạ tầng notifications import PaymentException của package payments chỉ để đọc code.
- *   → Cải tiến: AIMSException có thuộc tính code chung (LSP-01), dispatcher chỉ phụ thuộc exceptions.
+ * [LSP-01][DIP-06] ĐÃ SỬA. Đọc code và uncertain từ AIMSException nên không còn import package payments.
+ * [ISP] Đạt. OutboxHandler chỉ là một hàm.
  */
 @Injectable()
 export class OutboxDispatcher {
@@ -60,11 +57,10 @@ export class OutboxDispatcher {
       await this.db.query('UPDATE "OutboxEvent" SET "state"=\'SENT\',"sentAt"=NOW(),"leaseToken"=NULL,"lockedUntil"=NULL,"lastError"=NULL WHERE "eventId"=$1 AND "leaseToken"=$2', [event.eventId, lease]);
     } catch (error) {
       // No recipient, token, password or raw provider error is included in operational error storage.
-      // Lab 12 [DIP-06][LSP-01]: downcast sang PaymentException của package payments.
-      const code = error instanceof PaymentException ? error.code : error instanceof AIMSException ? error.name : 'DELIVERY_FAILED';
+      const known = error instanceof AIMSException ? error : undefined, code = known?.code ?? 'DELIVERY_FAILED';
       const attempts = Number((event as { attempts?: number }).attempts ?? 0) + 1;
       // Hoàn tiền còn đang chờ PayPal thì không bao giờ bỏ, chỉ giãn thời gian hỏi lại.
-      const giveUp = attempts >= MAX_ATTEMPTS && !(error instanceof PaymentException && error.uncertain);
+      const giveUp = attempts >= MAX_ATTEMPTS && !known?.uncertain;
       await this.db.query('UPDATE "OutboxEvent" SET "state"=$4,"availableAt"=NOW()+$5*INTERVAL \'1 minute\',"leaseToken"=NULL,"lockedUntil"=NULL,"lastError"=$3 WHERE "eventId"=$1 AND "leaseToken"=$2', [event.eventId, lease, code, giveUp ? 'ABANDONED' : 'FAILED', retryDelayMinutes(attempts)]);
     }
     return true;

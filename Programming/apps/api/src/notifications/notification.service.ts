@@ -13,9 +13,7 @@ const REFUND_TEXT: Record<string, string> = { FAILED: 'bị PayPal từ chối',
 /** Design interface INotificationService (Lab 06 / Lab 07). messageId makes SMTP delivery idempotent per outbox event. */
 /**
  * Lab 12 - SOLID · ISP-03 · PIC: Dương Thanh Minh (UC08), Ngô Vũ Minh (UC18)
- * [ISP-03] VI PHẠM. Một interface 7 operation cho ba nhóm client khác nhau: xác nhận đơn (UC08), quyết định
- *   đơn/hoàn tiền/đối soát (UC17-18) và thông báo bảo mật (UC19-21). Đổi chữ ký sendRefundFailureAlert ảnh hưởng mọi
- *   hiện thực/double. → Cải tiến: IOrderNotifier, IRefundNotifier, ISecurityNotifier.
+ * [ISP-03] CHẤP NHẬN. Các operation chỉ có một bên gọi là registerNotificationHandlers, nên tách ba interface chưa giảm phụ thuộc nào.
  */
 export interface INotificationService {
   sendOrderConfirmation(invoiceId: number, messageId: string): Promise<void>;
@@ -51,11 +49,9 @@ const SECURITY_TEXT: Record<SecurityAction, (n: SecurityNotice) => { subject: st
 /**
  * Lab 12 - Design Principles (SOLID) · PIC: Dương Thanh Minh, Ngô Vũ Minh
  *
- * [SRP-06] VI PHẠM. Mỗi operation vừa truy vấn SQL 6 bảng, vừa soạn nội dung email, vừa gửi. Hai lý do
- *   thay đổi độc lập: schema dữ liệu và câu chữ/template. → Cải tiến: NotificationDataReader (đọc dữ liệu)
- *   + EmailTemplate cho từng loại (giống SECURITY_TEXT đã làm) + EmailSender.
+ * [SRP-06] CHẤP NHẬN. Mỗi operation đọc dữ liệu, soạn và gửi đúng một email, dài vài dòng; tách lớp template khi có nhiều ngôn ngữ/kênh gửi.
  * [OCP] Đạt một phần: thông báo bảo mật dùng bảng SECURITY_TEXT; thêm email nghiệp vụ mới vẫn phải sửa lớp.
- * [LSP] Đạt. [DIP-01] VI PHẠM: Database cụ thể; điểm đạt: gửi qua EmailSender (token EMAIL_SENDER).
+ * [LSP] Đạt. [DIP] Gửi qua EmailSender (token EMAIL_SENDER). [DIP-01] CHẤP NHẬN. SQL nằm ngay trong lớp vì hệ thống chỉ chạy PostgreSQL; thêm repository lúc này chỉ tăng số lớp mà chưa có hiện thực thứ hai (SDD 5.3.2).
  */
 @Injectable()
 export class NotificationService implements INotificationService {

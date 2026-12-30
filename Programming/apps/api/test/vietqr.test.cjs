@@ -38,7 +38,7 @@ for (const [id, patch] of [['07', { amount: '225501' }], ['08', { orderId: 'OTHE
   // Decision table: one conflicting/missing correlation field invalidates the provider response.
   test(`VQR-${id} VietQRPaymentService.generateQRCode rejects mismatching response ${JSON.stringify(patch)}`, async () => {
     const { sut } = fixture([token(), { status: 200, body: { ...qr(), ...patch } }]);
-    await assert.rejects(() => sut.generateQRCode(request()), e => e.code === 'INVALID_PAYMENT');
+    await assert.rejects(() => sut.generateQRCode(request()), e => e.code === 'PROVIDER_RESPONSE_INVALID');
   });
 }
 // UC09: timeout has an uncertain outcome; never convert a network error into success/failure evidence.
@@ -69,7 +69,7 @@ test('VQR-15 VietQRPaymentService.generateQRCode throws InvalidProviderResponseE
   const { InvalidProviderResponseException } = require('../dist/payments/payment.exceptions');
   const { sut } = fixture([token(), { status: 200, body: { ...qr(), orderId: 'OTHER' } }]);
   await assert.rejects(() => sut.generateQRCode(request()),
-    e => e instanceof InvalidProviderResponseException && e.code === 'INVALID_PAYMENT');
+    e => e instanceof InvalidProviderResponseException && e.code === 'PROVIDER_RESPONSE_INVALID' && e.httpStatus === 502);
 });
 // Real sandbox compatibility: PaymentHttpClient accepts string expires_in ("300") from token_generate.
 test('VQR-16 VietQRPaymentService.generateQRCode accepts string expires_in in token response', async () => {

@@ -12,6 +12,8 @@ export interface MediaTypeHandler {
   validate(input: ProductInput): void;
   /** Ghi bảng subtype và dữ liệu con (credits, tracks, sections) trong transaction của controller. */
   insertDetails(tx: Queryable, productId: number, input: ProductInput): Promise<void>;
+  /** Xóa bảng subtype; dữ liệu con (credits, tracks, sections) bị xóa theo ON DELETE CASCADE. */
+  deleteDetails(tx: Queryable, productId: number): Promise<void>;
 }
 
 type Subtype = (typeof SUBTYPES)[keyof typeof SUBTYPES];
@@ -19,6 +21,9 @@ type Subtype = (typeof SUBTYPES)[keyof typeof SUBTYPES];
 async function insertSubtypeRow(tx: Queryable, schema: Subtype, productId: number, details: Record<string, any>) {
   const columns = [...schema.required, ...schema.optional];
   await tx.query(`INSERT INTO "${schema.table}" ("productId",${columns.map(c => `"${c}"`).join(',')}) VALUES ($1,${columns.map((_, i) => '$' + (i + 2)).join(',')})`, [productId, ...columns.map(c => details[c] ?? null)]);
+}
+async function deleteSubtypeRow(tx: Queryable, schema: Subtype, productId: number) {
+  await tx.query(`DELETE FROM "${schema.table}" WHERE "productId"=$1`, [productId]);
 }
 function requireCredits(names: string[] | undefined) {
   if (!Array.isArray(names) || !names.length || names.some(n => !text(n, 100))) throw new InvalidInputException('Cần ít nhất một tác giả/nghệ sĩ.');
@@ -41,6 +46,7 @@ export class BookHandler implements MediaTypeHandler {
     await insertSubtypeRow(tx, SUBTYPES.BOOK, productId, input.details);
     await insertCredits(tx, productId, input.authors!, 'Author', 'authorId', 'BookAuthor');
   }
+  deleteDetails(tx: Queryable, productId: number) { return deleteSubtypeRow(tx, SUBTYPES.BOOK, productId); }
 }
 
 export class CDHandler implements MediaTypeHandler {
@@ -53,6 +59,7 @@ export class CDHandler implements MediaTypeHandler {
     await insertCredits(tx, productId, input.artists!, 'Artist', 'artistId', 'CDArtist');
     for (const track of input.tracks!) await tx.query('INSERT INTO "Track" ("productId","title","length") VALUES ($1,$2,$3)', [productId, track.title, track.length]);
   }
+  deleteDetails(tx: Queryable, productId: number) { return deleteSubtypeRow(tx, SUBTYPES.CD, productId); }
 }
 
 export class DVDHandler implements MediaTypeHandler {
@@ -62,6 +69,7 @@ export class DVDHandler implements MediaTypeHandler {
   async insertDetails(tx: Queryable, productId: number, input: ProductInput) {
     await insertSubtypeRow(tx, SUBTYPES.DVD, productId, input.details);
   }
+  deleteDetails(tx: Queryable, productId: number) { return deleteSubtypeRow(tx, SUBTYPES.DVD, productId); }
 }
 
 export class NewspaperHandler implements MediaTypeHandler {
@@ -70,4 +78,5 @@ export class NewspaperHandler implements MediaTypeHandler {
     await insertSubtypeRow(tx, SUBTYPES.NEWSPAPER, productId, input.details);
     for (const section of input.sections ?? []) await tx.query('INSERT INTO "NewspaperSection" ("productId","name") VALUES ($1,$2)', [productId, section]);
   }
+  deleteDetails(tx: Queryable, productId: number) { return deleteSubtypeRow(tx, SUBTYPES.NEWSPAPER, productId); }
 }

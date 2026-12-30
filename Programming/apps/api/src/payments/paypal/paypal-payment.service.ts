@@ -23,7 +23,7 @@ export type { PayPalConfig } from './paypal.mapper';
  * [OCP] Đạt. Mở rộng qua IPaymentCard, AIMS không cần sửa khi đổi hiện thực.
  * [LSP] Đạt. Hiện thực đủ 5 operation của IPaymentCard, không ném UnsupportedOperation; lỗi đều là
  *   PaymentException theo hợp đồng.
- * [ISP-01] Bị buộc gộp thanh toán và hoàn tiền trong một interface (xem payment.types.ts).
+ * [ISP-01] ĐÃ SỬA. Hiện thực hai interface vai trò ICardPayment (thu tiền) và ICardRefund (hoàn tiền); mỗi bên gọi chỉ thấy phần mình cần.
  * [DIP-03] Đã khắc phục: constructor hỗ trợ inject tùy chọn orders, payments, mapper qua deps
  *   (giữ fallback tạo mặc định để tương thích ngược với caller chỉ truyền config và transport).
  */
@@ -31,7 +31,7 @@ export type { PayPalConfig } from './paypal.mapper';
  * Design Pattern - Object Adapter.
  * Target: IPaymentCard; Adapter: PayPalPaymentService.
  * Clients: PayPalPaymentMethod (createOrder), PayOrderController (capture/reconcile),
- * PaymentReconciliationJob (reconcile), OrderReviewService (refund).
+ * PaymentReconciliationJob (reconcile), RefundService (refund).
  * Adaptees: PayPalOrdersClient/PayPalPaymentsClient. PayPalMapper translates AIMS requests and
  * provider responses/errors, so checkout does not depend on PayPal's wire format or endpoint API.
  * Composition implements adaptation; collaborators can be injected via constructor or created by default.

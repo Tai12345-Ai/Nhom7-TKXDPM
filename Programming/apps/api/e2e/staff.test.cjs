@@ -20,13 +20,13 @@ async function actor(roleName = 'ADMIN') {
   return { ...user, email, roleName, password };
 }
 test('STAFF-01 admin-created accounts and listings expose no password hashes', async () => {
-  const { UserAccountController } = require('../dist/admin/user-account.controller'); const sut = new UserAccountController(db, passwords); const owner = await actor();
+  const { UserAccountController } = require('../dist/admin/user-account.controller'); const sut = new UserAccountController(db, passwords, { appOrigin: 'http://localhost:4200' }); const owner = await actor();
   const user = await sut.createAccount(owner, { email: randomUUID() + '@example.com', password: 'synthetic-password-456', roleName: 'PRODUCT_MANAGER' });
   assert.equal(user.passwordHash, undefined); assert.ok((await sut.listAccounts(owner)).items.every(r => !Object.hasOwn(r, 'passwordHash')));
 });
 test('STAFF-02 email change is audited and queues notifications to old and new email', async () => {
   const { UserAccountController } = require('../dist/admin/user-account.controller'); const owner = await actor(), user = await actor('PRODUCT_MANAGER'), email = randomUUID() + '@example.com';
-  await new UserAccountController(db, passwords).updateAccount(owner, user.userId, { email });
+  await new UserAccountController(db, passwords, { appOrigin: 'http://localhost:4200' }).updateAccount(owner, user.userId, { email });
   const event = (await pool.query('SELECT * FROM "OutboxEvent" WHERE "aggregateId"=$1 AND "eventType"=\'ACCOUNT_EMAIL_CHANGED\'', [user.userId])).rows[0];
   assert.deepEqual(event.payload.emails.sort(), [user.email, email].sort());
   assert.equal((await pool.query('SELECT 1 FROM "AuditLog" WHERE "userId"=$1 AND "target"=$2', [owner.userId, String(user.userId)])).rowCount, 1);
@@ -35,10 +35,10 @@ test('STAFF-03 password reset token is one-time, not returned to admin, and revo
   const { UserAccountController } = require('../dist/admin/user-account.controller'), { AuthenticationController } = require('../dist/staff/authentication.controller');
   const owner = await actor(), user = await actor('PRODUCT_MANAGER'), auth = new AuthenticationController(db, passwords);
   const login = await auth.authenticate(user.email, user.password);
-  assert.deepEqual(await new UserAccountController(db, passwords).triggerPasswordReset(owner, user.userId), { queued: true });
+  assert.deepEqual(await new UserAccountController(db, passwords, { appOrigin: 'http://localhost:4200' }).triggerPasswordReset(owner, user.userId), { queued: true });
   const event = (await pool.query('SELECT * FROM "OutboxEvent" WHERE "aggregateId"=$1 AND "eventType"=\'PASSWORD_RESET\'', [user.userId])).rows[0];
   assert.deepEqual(event.payload, {}); // Đọc được bảng OutboxEvent cũng không lấy được liên kết.
-  const mail = await new UserAccountController(db, passwords).issuePasswordReset(user.userId); assert.equal(mail.email, user.email);
+  const mail = await new UserAccountController(db, passwords, { appOrigin: 'http://localhost:4200' }).issuePasswordReset(user.userId); assert.equal(mail.email, user.email);
   const token = new URL(mail.resetUrl).searchParams.get('token');
   await auth.resetPassword(token, 'synthetic-new-password-456');
   await assert.rejects(() => auth.resetPassword(token, 'another-new-password-789'));
@@ -48,7 +48,7 @@ test('STAFF-03 password reset token is one-time, not returned to admin, and revo
 test('STAFF-04 role/status updates take effect on existing sessions immediately', async () => {
   const { UserAccountController } = require('../dist/admin/user-account.controller'), { AuthenticationController } = require('../dist/staff/authentication.controller');
   const owner = await actor(), user = await actor('PRODUCT_MANAGER'), auth = new AuthenticationController(db, passwords), session = await auth.authenticate(user.email, user.password);
-  await new UserAccountController(db, passwords).updateAccount(owner, user.userId, { status: 'BLOCKED' });
+  await new UserAccountController(db, passwords, { appOrigin: 'http://localhost:4200' }).updateAccount(owner, user.userId, { status: 'BLOCKED' });
   await assert.rejects(() => auth.find(session.token));
   await assert.rejects(() => auth.authenticate(user.email, user.password));
 });
@@ -70,7 +70,7 @@ test('STAFF-05 failed login counter is committed and locks only the source that 
 test('STAFF-06 temporary password must be changed; account changes notify the user; audit log is readable', async () => {
   const { UserAccountController } = require('../dist/admin/user-account.controller'), { AuthenticationController, StaffGuard } = require('../dist/staff/authentication.controller');
   const { StaffApi } = require('../dist/staff/staff.module');
-  const owner = await actor(), sut = new UserAccountController(db, passwords), auth = new AuthenticationController(db, passwords), email = randomUUID() + '@example.com';
+  const owner = await actor(), sut = new UserAccountController(db, passwords, { appOrigin: 'http://localhost:4200' }), auth = new AuthenticationController(db, passwords), email = randomUUID() + '@example.com';
   const { userId } = await sut.createAccount(owner, { email, password: 'temporary-password-1', roleName: 'PRODUCT_MANAGER' });
   const guard = new StaffGuard(auth), context = (token, handler) => ({ getHandler: () => handler, switchToHttp: () => ({ getRequest: () => ({ cookies: { aims_staff: token } }) }) });
   const first = await auth.authenticate(email, 'temporary-password-1'); assert.equal(first.user.mustChangePassword, true);

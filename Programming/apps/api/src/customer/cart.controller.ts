@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Database, Queryable } from '../infrastructure/database';
 import { money } from '../entities/money';
 import { InsufficientStockException, InvalidInputException } from '../exceptions/aims.exceptions';
+import type { ICartReader } from './place-order.controller';
 
 export interface CartLine {
   productId: number; title: string; quantity: number; weight: number; currentPrice: number; originalValue: number;
@@ -33,19 +34,15 @@ function validQuantity(productId: number, quantity: number) {
  * Cohesion - Communicational. Mọi operation cùng thao tác trên giỏ (CartLine) của một phiên.
  */
 /**
- * Lab 12 - Design Principles (SOLID) · PIC: Dương Thanh Minh (UC08)
+ * Lab 12 - Design Principles (SOLID) · PIC: Đỗ Văn Tài (UC05, UC06, UC07)
  *
  * [SRP] Đạt. Chỉ quản lý dòng giỏ của một phiên (cohesion communicational, Lab 11).
  * [OCP] Đạt. Quy tắc số lượng truyền bằng hàm nextQuantity (addItem/updateQuantity) thay cho cờ.
- * [ISP-05] VI PHẠM nhẹ (phía cung cấp). Cùng một lớp phục vụ hai nhóm client: CartApi (ghi giỏ) và
- *   PlaceOrderController (chỉ đọc/khóa dòng). → Cải tiến: tách interface ICartReader {readLines, lockLines,
- *   checkStock} và ICartEditor {getCart, addItem, updateQuantity, removeItem}; lớp hiện thực cả hai.
- * [DIP-01] VI PHẠM. Phụ thuộc Database và SQL trên CartLine/StockReservation/MediaProduct. Quy tắc tồn
- *   khả dụng (stock - held) bị viết lặp ở AIMSPaymentService, ProductManagementController.
- *   → Cải tiến: IStockAvailability (availableQuantity(productId)) dùng chung, hiện thực bằng PostgreSQL.
+ * [ISP-05] ĐÃ SỬA. PlaceOrderController chỉ thấy interface ICartReader (đọc/khóa dòng, kiểm tra tồn); phần sửa giỏ chỉ CartApi dùng.
+ * [DIP-01] CHẤP NHẬN. SQL nằm ngay trong lớp vì hệ thống chỉ chạy PostgreSQL; thêm repository lúc này chỉ tăng số lớp mà chưa có hiện thực thứ hai (SDD 5.3.2).
  */
 @Injectable()
-export class CartController {
+export class CartController implements ICartReader {
   constructor(private readonly db: Database) {}
   readLines(client: Queryable, sessionId: string) { return this.loadLines(client, LINES_SQL, sessionId); }
   /** Same view, holding FOR SHARE locks on products while an invoice snapshot is written. */

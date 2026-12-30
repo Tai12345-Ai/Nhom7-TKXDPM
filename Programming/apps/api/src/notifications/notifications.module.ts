@@ -1,7 +1,7 @@
 import { Inject, Injectable, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '../infrastructure/config';
 import { EMAIL_SENDER, SmtpEmailSender } from './email';
-import { NOTIFICATION_SERVICE, NotificationService, SecurityAction } from './notification.service';
+import { INotificationService, NOTIFICATION_SERVICE, NotificationService, SecurityAction } from './notification.service';
 import { OutboxDispatcher } from './outbox';
 import { OutboxEvent } from './outbox-events';
 
@@ -10,7 +10,7 @@ export const emailMessageId = (event: OutboxEvent) => `<aims-event-${event.event
 const messageId = emailMessageId;
 
 /** Maps email-related outbox events to INotificationService operations. Lab 11 - Cohesion Functional. */
-export function registerNotificationHandlers(outbox: OutboxDispatcher, notifications: NotificationService) {
+export function registerNotificationHandlers(outbox: OutboxDispatcher, notifications: INotificationService) {
   outbox.register('INVOICE_EMAIL', e => notifications.sendOrderConfirmation(Number(e.aggregateId), messageId(e)));
   outbox.register('ORDER_DECISION', e => notifications.sendOrderDecision(Number(e.aggregateId), messageId(e)));
   outbox.register('REFUND_COMPLETED', e => notifications.sendRefundCompleted(Number(e.payload?.paymentTransactionId ?? e.aggregateId), messageId(e)));
@@ -39,14 +39,13 @@ export function registerNotificationHandlers(outbox: OutboxDispatcher, notificat
  */
 /**
  * Lab 12 - SOLID · PIC: Dương Thanh Minh, Ngô Vũ Minh
- * [DIP-06] VI PHẠM nhẹ. OutboxWorker và registerNotificationHandlers nhận lớp cụ thể NotificationService
- *   dù module đã đăng ký token NOTIFICATION_SERVICE (INotificationService). → Cải tiến: @Inject token.
+ * [DIP-06] ĐÃ SỬA. Phụ thuộc INotificationService qua token NOTIFICATION_SERVICE thay vì lớp cụ thể.
  * [ISP-06] Nhận cả AppConfig chỉ để đọc outboxAutoDelivery.
  */
 @Injectable()
 class OutboxWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>; private running = false;
-  constructor(private readonly dispatcher: OutboxDispatcher, private readonly notifications: NotificationService, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
+  constructor(private readonly dispatcher: OutboxDispatcher, @Inject(NOTIFICATION_SERVICE) private readonly notifications: INotificationService, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
   onModuleInit() {
     registerNotificationHandlers(this.dispatcher, this.notifications);
     if (!this.config.outboxAutoDelivery) return;

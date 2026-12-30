@@ -1,7 +1,9 @@
 import { Body, Controller, Delete, Get, Inject, Injectable, Module, OnModuleDestroy, OnModuleInit, Param, ParseIntPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
-import { CustomerModule } from '../customer/customer.module';
-import { ProductCatalogController } from '../customer/product-catalog.controller';
+import { OrdersModule } from '../orders/orders.module';
+import { ProductsModule } from '../products/products.module';
+import { ManagedProductQuery } from './managed-product.query';
+import { RefundService } from './refund.service';
 import { APP_CONFIG, AppConfig } from '../infrastructure/config';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { OutboxDispatcher } from '../notifications/outbox';
@@ -30,18 +32,16 @@ class ResolveCase { @IsIn([...RECONCILIATION_ACTIONS]) action!: ReconciliationAc
  * class vẫn tự kiểm tra lại trong transaction. Cohesion - Communicational: cùng dữ liệu sản phẩm.
  */
 /**
- * Lab 12 - SOLID · PIC: Vũ Tuấn Minh (UC11), Đỗ Văn Tài (UC04)
- * [DIP-04] VI PHẠM. Boundary của package manager phụ thuộc lớp cụ thể ProductCatalogController của package
- *   customer (getManagedProductDetails). Hai package bị gắn với nhau qua chi tiết hiện thực.
- *   → Cải tiến: interface IManagedProductQuery do manager định nghĩa; customer (hoặc repository) hiện thực.
+ * Lab 12 - SOLID · PIC: Vũ Tuấn Minh (UC11, UC12, UC13)
+ * [DIP-04] ĐÃ SỬA. Dùng ManagedProductQuery của chính package manager, không còn phụ thuộc ProductCatalogController của customer.
  * [SRP][OCP][LSP][ISP] Đạt. Chỉ chuyển HTTP ↔ lời gọi control class.
  */
 @Controller('staff/products')
 @UseGuards(StaffGuard)
 export class ProductManagementApi {
-  constructor(private readonly products: ProductManagementController, private readonly catalog: ProductCatalogController) {}
+  constructor(private readonly products: ProductManagementController, private readonly details: ManagedProductQuery) {}
   @Get() list(@Req() req: StaffRequest, @Query('page') page = '1', @Query('q') q = '') { return this.products.listProducts(req.staff.userId, Number(page), q); }
-  @Get(':id') details(@Req() req: StaffRequest, @Param('id', ParseIntPipe) id: number) { requireRole(req.staff, 'PRODUCT_MANAGER'); return this.catalog.getManagedProductDetails(id); }
+  @Get(':id') detail(@Req() req: StaffRequest, @Param('id', ParseIntPipe) id: number) { requireRole(req.staff, 'PRODUCT_MANAGER'); return this.details.getManagedProductDetails(id); }
   @Post() create(@Req() req: StaffRequest, @Body() input: ProductInput) { requireRole(req.staff, 'PRODUCT_MANAGER'); return this.products.addProduct(req.staff.userId, input); }
   @Put(':id') edit(@Req() req: StaffRequest, @Param('id', ParseIntPipe) id: number, @Body() input: ProductInput) { requireRole(req.staff, 'PRODUCT_MANAGER'); return this.products.updateProduct(req.staff.userId, id, input); }
   @Delete() remove(@Req() req: StaffRequest, @Body() input: DeleteProducts) { requireRole(req.staff, 'PRODUCT_MANAGER'); return this.products.removeProducts(req.staff.userId, input.ids); }
@@ -78,15 +78,15 @@ export class ReconciliationApi {
 }
 
 /**
- * Subscribes OrderReviewService.retryRefund to PAYPAL_REFUND outbox events (inversion: notifications knows nothing about refunds).
+ * Subscribes RefundService.retryRefund to PAYPAL_REFUND outbox events (inversion: notifications knows nothing about refunds).
  * Hoàn tiền dở dang được thử lại mỗi 30 giây kể cả khi OUTBOX_AUTO_DELIVERY (gửi email) đang tắt.
  */
 @Injectable()
 class RefundOutboxSubscriber implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>; private running = false;
-  constructor(private readonly outbox: OutboxDispatcher, private readonly reviews: OrderReviewService, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
+  constructor(private readonly outbox: OutboxDispatcher, private readonly refunds: RefundService, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
   onModuleInit() {
-    this.outbox.register('PAYPAL_REFUND', event => this.reviews.retryRefund(Number(event.aggregateId)));
+    this.outbox.register('PAYPAL_REFUND', event => this.refunds.retryRefund(Number(event.aggregateId)));
     if (!this.config.paymentReconciliation) return;
     this.timer = setInterval(() => {
       if (this.running) return; this.running = true;
@@ -99,14 +99,14 @@ class RefundOutboxSubscriber implements OnModuleInit, OnModuleDestroy {
 /**
  * Lab 11 - Coupling và Cohesion
  *
- * Coupling - DI. Dùng StaffGuard (StaffModule), ProductCatalogController (CustomerModule), IPaymentCard
- * (PaymentsModule) và OutboxDispatcher (NotificationsModule) qua export của từng module.
+ * Coupling - DI. Dùng StaffGuard (StaffModule), ProductDetailsReader và StockReservationService (ProductsModule),
+ * IOrderFinalizer (OrdersModule), ICardRefund (PaymentsModule) và OutboxDispatcher (NotificationsModule) qua export của từng module.
  *
  * Cohesion - Functional (mức package). Nghiệp vụ của Product Manager: sản phẩm, tồn kho, duyệt đơn, đối soát thanh toán.
  */
 @Module({
-  imports: [StaffModule, CustomerModule, PaymentsModule, NotificationsModule],
+  imports: [StaffModule, ProductsModule, OrdersModule, PaymentsModule, NotificationsModule],
   controllers: [ProductManagementApi, PendingOrderApi, ReconciliationApi],
-  providers: [ProductManagementController, PendingOrderController, OrderReviewService, ReconciliationService, RefundOutboxSubscriber],
+  providers: [ProductManagementController, ManagedProductQuery, PendingOrderController, OrderReviewService, RefundService, ReconciliationService, RefundOutboxSubscriber],
 })
 export class ManagerModule {}

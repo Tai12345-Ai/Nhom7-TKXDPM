@@ -1,5 +1,5 @@
+import type { CurrencyQuote } from '../entities/currency-quote';
 import { ExchangeQuoteExpiredException, PaymentConfigurationException } from './payment.exceptions';
-export interface CurrencyQuote { vndPerUsd: string; source: string; quotedAt: number; expiresAt: number }
 /** Exact integer arithmetic; conversion/rounding is disclosed and its quote persisted before payment. */
 export function usdQuote(amountVnd: number, quote: CurrencyQuote | undefined, now = Date.now()) {
   if (!quote || !Number.isSafeInteger(amountVnd) || amountVnd <= 0 || !/^\d{1,12}(\.\d{1,8})?$/.test(quote.vndPerUsd)

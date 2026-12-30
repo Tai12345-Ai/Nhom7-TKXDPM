@@ -1,9 +1,13 @@
 
-Running 4 tests using 1 worker
+Running 7 tests using 1 worker
 
-  ok 1 tests\browser\checkout.spec.cjs:9:1 › catalog → cart → delivery → persistent unpaid invoice (7.2s)
-  ok 2 tests\browser\checkout.spec.cjs:55:1 › mobile catalog, details dialog and cart quantity changes (2.3s)
-  ok 3 tests\browser\staff.spec.cjs:23:1 › Product Manager: add, edit, adjust stock, deactivate a book and query its history (UC11–UC14) (4.2s)
-  ok 4 tests\browser\staff.spec.cjs:81:1 › Administrator: create account, queue password reset, block and change role (UC19–UC21) (2.8s)
+  ok 1 tests\browser\checkout.spec.cjs:9:1 › catalog → cart → delivery → persistent unpaid invoice (6.7s)
+  ok 2 tests\browser\checkout.spec.cjs:55:1 › mobile catalog, details dialog and cart quantity changes (2.2s)
+  -  3 tests\browser\payment.spec.cjs:31:1 › VietQR: leaving the QR screen cancels it, a new QR is paid, the manager approves the order (UC08, UC09, UC16)
+  -  4 tests\browser\payment.spec.cjs:52:1 › Choosing PayPal in a second tab hides the QR code of the first tab (UC09, UC10)
+  -  5 tests\browser\payment.spec.cjs:67:1 › PayPal: cancel, pay again, the manager rejects and the money is refunded (UC10, UC17, UC18)
+  ok 6 tests\browser\staff.spec.cjs:23:1 › Product Manager: add, edit, adjust stock, deactivate a book and query its history (UC11–UC14) (5.7s)
+  ok 7 tests\browser\staff.spec.cjs:81:1 › Administrator: create account, queue password reset, block and change role (UC19–UC21) (3.6s)
 
-  4 passed (18.6s)
+  3 skipped
+  4 passed (21.2s)

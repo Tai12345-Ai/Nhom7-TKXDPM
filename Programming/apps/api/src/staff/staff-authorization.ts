@@ -23,9 +23,7 @@ const ACTIVE_ROLE_SQL = 'SELECT u."userId",u."status",r."roleName" FROM "UserAcc
 /** Re-checks role and ACTIVE status inside the transaction and locks the actor row (serializes per actor). */
 /**
  * Lab 12 - SOLID · LSP-02 · PIC: Vũ Tuấn Minh, Ngô Vũ Minh
- * [LSP-02] Hàm cần client của transaction đang mở (FOR UPDATE để tuần tự hóa thao tác của actor) nhưng
- *   kiểu Queryable cũng nhận Database; khi đó khóa nhả ngay và quota/invariant không còn được bảo vệ.
- *   Các call site hiện tại đều đúng. → Cải tiến: đổi tham số thành TransactionContext.
+ * [LSP-02] CHẤP NHẬN CÓ KIỂM SOÁT. Phải truyền client của transaction đang mở để khóa có tác dụng; mọi nơi gọi đều làm đúng.
  */
 export async function requireActiveRole(client: Queryable, userId: number, role: StaffRole) {
   checkActive((await client.query(ACTIVE_ROLE_SQL + ' FOR UPDATE OF u', [userId])).rows[0], role);

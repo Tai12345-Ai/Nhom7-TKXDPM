@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, ParseIntPipe, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { IsString, Length } from 'class-validator';
 import { Response } from 'express';
-import { CustomerGuard, CustomerRequest } from '../customer/session';
+import { CustomerGuard, CustomerRequest } from '../session/customer-session';
 import { PayOrderController } from './pay-order.controller';
 import { PaymentAuthenticationException, PaymentException, PaymentPersistenceException } from './payment.exceptions';
 import { VietQRCallbackService } from './vietqr/callback.service';

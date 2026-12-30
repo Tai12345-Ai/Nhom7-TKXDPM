@@ -6,13 +6,13 @@ Khách mua hàng không cần tài khoản, thanh toán bằng VietQR hoặc Pay
 
 ## Thành viên
 
-| Họ và tên | MSSV | Use case chính |
-|---|---|---|
-| Dương Thanh Minh | 20230047 | UC08 Đặt hàng |
-| Ngô Vũ Minh | 20230084 | UC10 Thanh toán PayPal, UC18 Hoàn tiền |
-| Vũ Tuấn Minh | 20230053 | UC11 Thêm, sửa, xóa sản phẩm |
-| Trần Hoài Nam | 20230054 | UC09 Thanh toán VietQR |
-| Đỗ Văn Tài | 20230062 | UC02 Tìm sản phẩm, UC04 Xem chi tiết sản phẩm |
+| Họ và tên | MSSV | Use case chính | Use case phụ |
+|---|---|---|---|
+| Dương Thanh Minh | 20230047 | UC08 Đặt hàng | UC19 Quản lý tài khoản, UC20 Phân vai trò, UC21 Đặt lại mật khẩu |
+| Ngô Vũ Minh | 20230084 | UC10 Thanh toán PayPal, UC18 Hoàn tiền | UC16 Duyệt đơn hàng, UC17 Từ chối đơn hàng |
+| Vũ Tuấn Minh | 20230053 | UC11 Thêm, sửa, xóa sản phẩm | UC12 Điều chỉnh tồn kho, UC13 Xem lịch sử sản phẩm |
+| Trần Hoài Nam | 20230054 | UC09 Thanh toán VietQR | UC14 Xem đơn chờ duyệt, UC15 Xem chi tiết đơn, UC22 Đăng nhập, UC23 Đổi mật khẩu |
+| Đỗ Văn Tài | 20230062 | UC02 Tìm sản phẩm, UC04 Xem chi tiết sản phẩm | UC01 Xem danh sách sản phẩm, UC03 Lọc sản phẩm, UC05 Thêm vào giỏ, UC06 Xem giỏ hàng, UC07 Cập nhật giỏ hàng |
 
 ## Công nghệ
 
@@ -64,6 +64,7 @@ Programming/
   docker/           Lệnh chạy PostgreSQL
   scripts/          Công cụ hỗ trợ
   tests/            Kiểm thử trình duyệt và bằng chứng chạy
+Capstone Project/   Sơ đồ lớp và sơ đồ tuần tự của từng thành viên
 DetailedDesign/     Thiết kế chi tiết
 GoodDesign/         Đánh giá và cải tiến thiết kế
 UnitTesting/        Bộ nộp kiểm thử đơn vị
@@ -79,6 +80,9 @@ UnitTesting/        Bộ nộp kiểm thử đơn vị
 | Lab 10 – Unit Testing | [Test plan](UnitTesting/TestPlan/TEAM-07TestPlan-UnitTest-Ver1.0.pdf) |
 | Lab 11 – Design Concepts | [Báo cáo coupling và cohesion](GoodDesign/Group07-DesignConcepts.pdf) |
 | Lab 12 – Design Principles | [Báo cáo SOLID](GoodDesign/Group07-DesignPrinciples.pdf) |
+| Capstone – Đặc tả yêu cầu (SRS) | [Group07-SRS-VI](Group07-SRS-VI.pdf) |
+| Capstone – Thiết kế phần mềm (SDD) | [Group07-SDD](Group07-SDD.pdf) |
+| Capstone – Sơ đồ chi tiết theo thành viên | [Capstone Project](Capstone%20Project/) |
 | Design Pattern | [Factory Method, Adapter và Strategy](GoodDesign/DesignPattern/README.md) |
 
 ## Quy trình làm việc

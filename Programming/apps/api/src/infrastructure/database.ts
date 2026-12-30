@@ -1,6 +1,5 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, PoolClient, QueryResult } from 'pg';
-import { loadConfig } from './config';
 
 /** The only database capability callers need: run one parameterized statement. */
 export interface Queryable { query(sql: string, params?: unknown[]): Promise<QueryResult<any>> }
@@ -19,16 +18,14 @@ export interface Queryable { query(sql: string, params?: unknown[]): Promise<Que
 /**
  * Lab 12 - SOLID · PIC: cả nhóm
  * [SRP][OCP] Đạt. [ISP] Đạt: Queryable chỉ có một operation query.
- * [LSP-02] VI PHẠM. Database và client trong transaction() cùng là Queryable nhưng không cùng ngữ nghĩa:
- *   qua Database mỗi câu lệnh tự commit nên SELECT ... FOR UPDATE (requireActiveRole) nhả khóa ngay và
- *   enqueueOutboxEvent không còn nguyên tử. → Cải tiến: tách TransactionContext cho hàm cần transaction.
- * [DIP-07] VI PHẠM nhẹ. Giá trị mặc định của constructor gọi loadConfig() (đọc process.env).
- *   → Cải tiến: bỏ mặc định, chỉ nhận connectionString từ InfrastructureModule.
+ * [LSP-02] CHẤP NHẬN CÓ KIỂM SOÁT. Database và client trong transaction() cùng là Queryable nhưng chỉ client giữ khóa. Mọi hàm cần
+ *   khóa hoặc cần ghi nguyên tử đều đặt tên tham số là client và chỉ được gọi bên trong transaction(); test tích hợp kiểm tra điều này.
+ * [DIP-07] ĐÃ SỬA. Chỉ nhận connectionString từ bên ngoài, không còn tự đọc biến môi trường.
  */
 @Injectable()
 export class Database implements OnModuleDestroy, Queryable {
   private readonly pool: Pool;
-  constructor(connectionString: string | undefined = loadConfig().databaseUrl) {
+  constructor(connectionString: string | undefined) {
     this.pool = new Pool({ connectionString, max: 10 });
     // Kết nối rảnh bị PostgreSQL ngắt phát sự kiện 'error'; không lắng nghe thì cả tiến trình API sẽ thoát.
     this.pool.on('error', error => console.error('[AIMS DB] Mất một kết nối rảnh, pool sẽ tự kết nối lại:', error.message));

@@ -11,6 +11,8 @@ const { InvalidInputException } = require('../dist/exceptions/aims.exceptions');
 const valid = (category = 'BOOK') => ({ title: 'Test', category, description: 'Test product', height: 20, width: 15, length: 2, weight: 0.5, barcode: 'TEST-001', originalValue: 100000, currentPrice: 100000, stockQuantity: 0, details: category === 'BOOK' ? { coverType: 'paperback', publisher: 'Publisher', publicationDate: '2026-01-01' } : category === 'CD' ? { recordLabel: 'Records', genre: 'Jazz' } : category === 'DVD' ? { discType: 'Blu-ray', director: 'Director', runtime: 90, studio: 'Studio', language: 'English', subtitles: 'Vietnamese' } : { editorInChief: 'Editor', publisher: 'Publisher', publicationDate: '2026-01-01' }, ...(category === 'BOOK' ? { authors: ['Author One', 'Author Two'] } : {}), ...(category === 'CD' ? { artists: ['Artist One', 'Artist Two'], tracks: [{ title: 'Track', length: 60 }] } : {}) });
 function fixture({ products = [], used = 0, held = 0 } = {}) {
   const { ProductManagementController } = require('../dist/manager/product-management.controller');
+  const { ProductDetailsReader } = require('../dist/products/product-details.reader');
+  const { defaultMediaDetailsLoaders } = require('../dist/products/media-details.loader');
   const calls = [];
   const query = async (sql, params) => {
     calls.push({ sql, params: structuredClone(params) });
@@ -23,7 +25,8 @@ function fixture({ products = [], used = 0, held = 0 } = {}) {
     if (sql.includes('INSERT INTO "Artist"')) return { rows: [{ artistId: 1 }], rowCount: 1 };
     return { rows: [], rowCount: 1 };
   };
-  return { sut: new ProductManagementController({ transaction: work => work({ query }), query }), calls };
+  const db = { transaction: work => work({ query }), query };
+  return { sut: new ProductManagementController(db, new ProductDetailsReader(db, defaultMediaDetailsLoaders())), calls };
 }
 for (const category of ['BOOK', 'CD', 'DVD', 'NEWSPAPER']) {
   // UC11 / SRS Table 19: EP minimal required fields for each subtype; optional fields omitted.
@@ -89,10 +92,12 @@ test('CUD-HELD ProductManagementController.adjustStock preserves held stock', as
 });
 // Characterization; UC11: edit one existing product, preserving stock and recording before/after history.
 test('CUD-EDIT ProductManagementController.updateProduct updates a valid single product and records history', async () => {
-  const { sut, calls } = fixture({ products: [{ productId: 1, stockQuantity: 0, title: 'Old title' }] });
+  const { sut, calls } = fixture({ products: [{ productId: 1, category: 'CD', stockQuantity: 0, title: 'Old title' }] });
   assert.deepEqual(await sut.updateProduct(1, 1, { ...valid(), title: 'New title' }), { productId: 1 });
   assert.ok(calls.some(c => c.sql.startsWith('UPDATE "MediaProduct"')));
   assert.ok(calls.some(c => c.sql.includes('INSERT INTO "ProductHistory"') && c.params[2] === 'EDIT'));
+  // Đổi CD thành sách: chỉ dọn bảng riêng của loại cũ.
+  assert.ok(calls.some(c => c.sql.includes('DELETE FROM "CD"'))); assert.ok(!calls.some(c => c.sql.includes('DELETE FROM "DVD"')));
 });
 // Characterization; UC13: history can be queried by immutable ID even after the live product is absent.
 test('CUD-HISTORY ProductManagementController.getProductHistory queries the immutable product ID snapshot', async () => {

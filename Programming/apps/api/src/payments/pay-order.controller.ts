@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AIMSPaymentService, toPublicAttempt } from './aims-payment.service';
 import { InvalidPaymentException, PaymentConfigurationException, PaymentDeclinedException, PaymentException, PaymentOutcomeUnknownException, PaymentStartFailedException } from './payment.exceptions';
 import { PAYMENT_CARD, PAYMENT_SETTINGS, PaymentSettings, VIETQR_SANDBOX_TOOL } from './payment.ports';
-import { Gateway, IPaymentCard, IVietQRSandboxTool } from './payment.types';
+import { Gateway, ICardPayment, IVietQRSandboxTool } from './payment.types';
 
 import { cardRequest, PaymentMethodStrategy } from './payment-method.strategy';
 export const PAYMENT_METHOD_STRATEGIES = Symbol('PAYMENT_METHOD_STRATEGIES');
@@ -26,17 +26,15 @@ export const PAYMENT_METHOD_STRATEGIES = Symbol('PAYMENT_METHOD_STRATEGIES');
  * [OCP-01] ĐÃ SỬA phần khởi tạo. Mỗi cổng là một PaymentMethodStrategy (VietQRPaymentMethod,
  *   PayPalPaymentMethod); initiate và getPaymentMethods duyệt registry nên thêm cổng không phải sửa hai hàm này.
  *   → Còn lại: bước xác nhận/hủy vẫn riêng cho từng cổng, kiểu Gateway và PaymentSettings vẫn phải mở rộng.
- * [LSP] Không có kế thừa. [ISP-01] Phụ thuộc IPaymentCard nhưng không dùng refundCapture/getRefundStatus.
- * [DIP-02] VI PHẠM. Phụ thuộc lớp cụ thể AIMSPaymentService dù đã có token PAYMENT_RECORD/IPaymentRecordPort.
- *   → Cải tiến: inject IPaymentAttemptLifecycle + IPaymentStatusReader (ISP-04). Điểm đạt: cổng thanh
- *   toán qua interface, cấu hình qua PaymentSettings.
+ * [LSP] Không có kế thừa. [ISP-01] ĐÃ SỬA: chỉ phụ thuộc ICardPayment, không thấy phần hoàn tiền.
+ * [DIP-02] CHẤP NHẬN. AIMSPaymentService nằm cùng package và chỉ có một hiện thực; ranh giới cần đảo phụ thuộc là hai cổng thanh toán,
+ *   và chỗ đó đã dùng interface.
  */
 @Injectable()
 export class PayOrderController {
-  // Lab 12 [DIP-02]: phụ thuộc lớp cụ thể AIMSPaymentService thay vì interface vai trò.
   constructor(private readonly records: AIMSPaymentService,
     @Inject(PAYMENT_METHOD_STRATEGIES) private readonly methods: readonly PaymentMethodStrategy[],
-    @Inject(PAYMENT_CARD) private readonly card: IPaymentCard,
+    @Inject(PAYMENT_CARD) private readonly card: ICardPayment,
     @Inject(VIETQR_SANDBOX_TOOL) private readonly sandbox: IVietQRSandboxTool,
     @Inject(PAYMENT_SETTINGS) private readonly settings: PaymentSettings) {}
 

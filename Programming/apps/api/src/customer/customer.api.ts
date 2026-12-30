@@ -7,7 +7,7 @@ import { CartController } from './cart.controller';
 import { ProductCatalogController } from './product-catalog.controller';
 import { PlaceOrderController } from './place-order.controller';
 import { AddItem, CatalogQuery, DeliveryFeeQuery, DeliveryInput, UpdateItem } from './customer.dto';
-import { CUSTOMER_SESSION_COOKIE, CustomerGuard, CustomerRequest, Sessions } from './session';
+import { CUSTOMER_SESSION_COOKIE, CustomerGuard, CustomerRequest, Sessions } from '../session/customer-session';
 
 /*
  * Boundary HTTP phía server cho các màn hình khách hàng (CustomerHomePage, ProductDetailDialog,
@@ -26,9 +26,8 @@ export class HealthApi {
 }
 
 /**
- * Lab 12 - SOLID · PIC: Dương Thanh Minh
- * [ISP-06] VI PHẠM nhẹ. Nhận toàn bộ AppConfig (DB URL, khóa VietQR/PayPal/SMTP) chỉ để đọc cờ production
- *   khi đặt cookie. → Cải tiến: inject token hẹp COOKIE_POLICY {secure, maxAge} như PaymentSettings đã làm.
+ * Lab 12 - SOLID · PIC: Đỗ Văn Tài (UC01-UC07), Dương Thanh Minh (UC08)
+ * [ISP-06] CHẤP NHẬN. Nhận AppConfig để đọc cờ production khi đặt cookie; boundary không truyền cấu hình đi tiếp.
  * [SRP][OCP][LSP][DIP] Đạt. Boundary mỏng, phụ thuộc Sessions qua DI.
  */
 @Controller('session')
