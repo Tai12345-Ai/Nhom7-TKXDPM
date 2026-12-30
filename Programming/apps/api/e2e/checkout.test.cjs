@@ -13,6 +13,8 @@ async function request(path, { cookie, body, method = 'GET', key, origin } = {})
 before(async () => {
   // Every run creates and removes only its own random schema; no existing tables are reset.
   // Fail-safe isolation even when the operator's .env enables real providers/worker.
+  // Set explicitly: CI has no .env, and the origin checks below need development mode.
+  Object.assign(process.env, { NODE_ENV: 'development', APP_ORIGIN: 'http://localhost:4200' });
   process.env.OUTBOX_AUTO_DELIVERY = 'false';
   process.env.PAYMENT_RECONCILIATION = 'false';
   process.env.VIETQR_TEST_CALLBACK_ENABLED = 'false';
