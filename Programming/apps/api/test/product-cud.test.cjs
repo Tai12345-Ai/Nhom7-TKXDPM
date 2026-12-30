@@ -101,3 +101,13 @@ test('CUD-HISTORY ProductManagementController.getProductHistory queries the immu
   const client = { query: async sql => ({ rows: sql.includes('"UserAccount"') ? [{ userId: 1, roleName: 'PRODUCT_MANAGER', status: 'ACTIVE' }] : history }) };
   assert.deepEqual(await new ProductManagementController({ transaction: work => work(client) }).getProductHistory(1, 1), history);
 });
+// UC11: chuẩn hóa khoảng trắng/hoa thường, giới hạn kích thước và thông báo bằng tiếng Việt.
+test('CUD-NORMALIZE normalizeProduct trims identity fields and validateProduct explains errors in Vietnamese', () => {
+  const { normalizeProduct, validateProduct } = require('../dist/manager/product-validation');
+  const input = { title: ' T ', category: 'BOOK', description: 'D', height: 1, width: 1, length: 1, weight: 1, barcode: ' 123 ', originalValue: 1000, currentPrice: 1000, stockQuantity: 1, details: { coverType: 'Paperback', publisher: 'P', publicationDate: '2026-01-01' } };
+  const clean = normalizeProduct(input); assert.equal(clean.barcode, '123'); assert.equal(clean.title, 'T'); assert.equal(clean.details.coverType, 'paperback');
+  assert.doesNotThrow(() => validateProduct(clean));
+  assert.throws(() => validateProduct({ ...clean, weight: 1e300 }), /Khối lượng tối đa/);
+  assert.throws(() => validateProduct({ ...clean, details: { publisher: 'P', publicationDate: '2026-01-01' } }), /Thiếu loại bìa/);
+  assert.throws(() => validateProduct({ ...clean, details: { ...clean.details, publicationDate: '0000-01-01' } }), /Ngày không hợp lệ/);
+});

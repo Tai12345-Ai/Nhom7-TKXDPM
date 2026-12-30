@@ -43,7 +43,7 @@ async function seed(pool) {
       const product = await client.query('INSERT INTO "MediaProduct" (title,category,description,height,width,length,weight,barcode,"originalValue","currentPrice","stockQuantity",status) VALUES ($1,$2,$3,23,16,3,0.7,$4,$5,$6,$7,$8) RETURNING "productId"', [titles[i], category, `Khám phá ${titles[i]} trong bộ sưu tập AIMS. Dữ liệu mẫu phục vụ phát triển và kiểm thử.`, barcode, Math.round(price * 1.1), price, i === 7 ? 0 : 20, i === 7 ? 'OUT_OF_STOCK' : 'AVAILABLE']);
       const id = product.rows[0].productId;
       if (category === 'BOOK') {
-        await client.query('INSERT INTO "Book" ("productId","coverType",publisher,"publicationDate","numberOfPages",language,genre) VALUES ($1,\'Paperback\',\'AIMS Demo Publisher\',\'2024-01-01\',320,\'English\',\'Reference\')', [id]);
+        await client.query('INSERT INTO "Book" ("productId","coverType",publisher,"publicationDate","numberOfPages",language,genre) VALUES ($1,\'paperback\',\'AIMS Demo Publisher\',\'2024-01-01\',320,\'English\',\'Reference\')', [id]);
         const author = await client.query('INSERT INTO "Author" (name) VALUES ($1) RETURNING "authorId"', [i === 0 ? 'Robert C. Martin' : `Author ${i + 1}`]);
         await client.query('INSERT INTO "BookAuthor" VALUES ($1,$2)', [id, author.rows[0].authorId]);
       } else if (category === 'CD') {
@@ -67,5 +67,7 @@ async function seed(pool) {
 module.exports = { migrate, seed };
 if (require.main === module) {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  migrate(pool).then(() => seed(pool)).then(() => console.log('Database ready: 24 demo products.')).catch(error => { console.error(error.message); process.exitCode = 1; }).finally(() => pool.end());
+  // --no-seed (npm run db:migrate): chỉ nâng cấu trúc, không thêm lại 24 sản phẩm mẫu đã bị xóa/sửa.
+  const withSeed = !process.argv.includes('--no-seed');
+  migrate(pool).then(() => withSeed ? seed(pool) : undefined).then(() => console.log(withSeed ? 'Database ready: 24 demo products.' : 'Database ready: migrations applied, no demo data added.')).catch(error => { console.error(error.message); process.exitCode = 1; }).finally(() => pool.end());
 }

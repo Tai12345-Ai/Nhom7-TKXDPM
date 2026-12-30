@@ -18,6 +18,7 @@ function priceWithinRange(group: AbstractControl): ValidationErrors | null {
   if (!original || Number.isNaN(price)) return null;
   return price * 100 < original * 60 || price * 100 > original * 120 ? { priceRange: true } : null;
 }
+const INTEGER = Validators.pattern(/^\d+$/);
 const positive = [Validators.required, Validators.min(0.001)];
 
 /**
@@ -39,7 +40,7 @@ const positive = [Validators.required, Validators.min(0.001)];
   selector: 'aims-product-form',
   imports: [Modal, ReactiveFormsModule, VndPipe],
   template: `
-    <aims-modal [heading]="editingId() ? 'Sửa sản phẩm #' + editingId() : 'Thêm sản phẩm mới'" eyebrow="SẢN PHẨM" size="lg">
+    <aims-modal [heading]="editingId() ? 'Sửa sản phẩm #' + editingId() : 'Thêm sản phẩm mới'" eyebrow="SẢN PHẨM" size="lg" [dirty]="form.dirty">
       <form #formEl id="product-form" class="form" [formGroup]="form" (ngSubmit)="submitProduct()" novalidate>
         <fieldset class="form-section">
           <legend>Thông tin chung</legend>
@@ -75,18 +76,20 @@ const positive = [Validators.required, Validators.min(0.001)];
             <div class="field">
               <label for="pf-original">Giá trị gốc <span class="req">*</span></label>
               <input id="pf-original" type="number" min="1" step="1" formControlName="originalValue">
-              @if (err('originalValue')) { <p class="field-error">Giá trị gốc là số nguyên dương.</p> }
+              @if (err('originalValue')) { <p class="field-error">Giá trị gốc là số nguyên dương (VND không có số lẻ).</p> }
             </div>
             <div class="field">
               <label for="pf-price">Giá bán hiện tại <span class="req">*</span></label>
               <input id="pf-price" type="number" min="0" step="1" formControlName="currentPrice"
                      [attr.aria-invalid]="form.hasError('priceRange')">
               @if (priceRange(); as r) { <p class="caption">Cho phép: {{ r.min | vnd }} – {{ r.max | vnd }}</p> }
+              @if (err('currentPrice')) { <p class="field-error">Giá bán là số nguyên không âm (VND không có số lẻ).</p> }
               @if (form.hasError('priceRange') && form.controls.currentPrice.dirty) { <p class="field-error">Giá phải từ 60% đến 120% giá trị gốc.</p> }
             </div>
             <div class="field">
               <label for="pf-stock">Tồn kho {{ editingId() ? '' : 'ban đầu' }} <span class="req">*</span></label>
               <input id="pf-stock" type="number" min="0" step="1" formControlName="stockQuantity" [readonly]="!!editingId()">
+              @if (err('stockQuantity')) { <p class="field-error">Tồn kho là số nguyên không âm.</p> }
               @if (editingId()) { <p class="caption">Dùng “Điều chỉnh tồn kho” để thay đổi (cần ghi lý do).</p> }
             </div>
           </div>
@@ -155,7 +158,7 @@ const positive = [Validators.required, Validators.min(0.001)];
         </fieldset>
       </form>
       <div modal-actions>
-        <button type="button" class="btn btn--ghost" (click)="modal().close()">Hủy</button>
+        <button type="button" class="btn btn--ghost" (click)="modal().requestClose()">Hủy</button>
         <button type="submit" form="product-form" class="btn btn--primary" [disabled]="busy()">
           {{ busy() ? 'Đang lưu…' : editingId() ? 'Lưu thay đổi' : 'Thêm sản phẩm' }}
         </button>
@@ -174,6 +177,8 @@ export class ProductFormDialog {
   protected readonly categories = CATEGORIES;
   protected readonly labels = CATEGORY_LABELS;
   protected readonly editingId = signal<number | null>(null);
+  /** Phiên bản lúc mở form; máy chủ từ chối lưu nếu người khác đã sửa trong lúc đó. */
+  private editingVersion: number | undefined;
   protected readonly busy = signal(false);
 
   /** Nhóm trường riêng theo loại – được dựng lại khi đổi loại media. */
@@ -183,9 +188,9 @@ export class ProductFormDialog {
     category: this.fb.control<MediaCategory>('BOOK'),
     barcode: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
     description: ['', [Validators.required, Validators.pattern(/\S/)]],
-    originalValue: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
-    currentPrice: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
-    stockQuantity: this.fb.control<number | null>(0, [Validators.required, Validators.min(0)]),
+    originalValue: this.fb.control<number | null>(null, [Validators.required, Validators.min(1), INTEGER]),
+    currentPrice: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), INTEGER]),
+    stockQuantity: this.fb.control<number | null>(0, [Validators.required, Validators.min(0), INTEGER]),
     height: this.fb.control<number | null>(null, positive),
     width: this.fb.control<number | null>(null, positive),
     length: this.fb.control<number | null>(null, positive),
@@ -214,6 +219,7 @@ export class ProductFormDialog {
   /** Mở để thêm mới (không có tham số) hoặc để sửa sản phẩm đã tải đầy đủ chi tiết. */
   open(product?: MediaProduct) {
     this.editingId.set(product?.productId ?? null);
+    this.editingVersion = product?.version;
     this.form.reset();
     this.tracks.clear();
     const tracks = product?.tracks?.length ? product.tracks : [{ title: '', length: 0 }];
@@ -239,7 +245,7 @@ export class ProductFormDialog {
     if (this.busy()) return;
     this.busy.set(true);
     try {
-      const input = this.toProductInput();
+      const input = { ...this.toProductInput(), version: this.editingVersion };
       const id = this.editingId();
       const result = id ? await this.products.updateProduct(id, input) : await this.products.addProduct(input);
       this.notices.success(id ? `Đã lưu sản phẩm #${id}.` : `Đã thêm sản phẩm #${result.productId}.`);
@@ -279,7 +285,8 @@ export class ProductFormDialog {
       const validators = field.required ? [Validators.required, Validators.pattern(/\S/)] : [];
       const existing = details.controls[field.key];
       const raw = values[field.key] ?? existing?.value ?? '';
-      const value = field.type === 'date' && raw ? String(raw).slice(0, 10) : raw as string | number;
+      const value = field.type === 'date' && raw ? String(raw).slice(0, 10)
+        : field.options?.find(o => o.value.toLowerCase() === String(raw).toLowerCase())?.value ?? raw as string | number;
       if (existing) {
         existing.setValidators(validators);
         existing.setValue(value, { emitEvent: false });

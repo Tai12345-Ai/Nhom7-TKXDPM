@@ -30,6 +30,12 @@ export class PlaceOrderClient {
     return firstValueFrom(this.http.post<InvoiceTotals>('/api/checkout/quote', info));
   }
 
+  /** Phí giao hàng chỉ phụ thuộc giỏ hàng và tỉnh nhận nên báo được ngay khi khách chọn tỉnh. */
+  async deliveryFeeFor(province: string): Promise<InvoiceTotals> {
+    await this.session.ensure();
+    return firstValueFrom(this.http.get<InvoiceTotals>('/api/checkout/delivery-fee', { params: { province } }));
+  }
+
   /** Idempotent theo key: bấm lại hoặc mạng chập chờn không tạo hai hóa đơn. */
   async prepareInvoice(info: DeliveryInfo, idempotencyKey: string): Promise<Invoice> {
     await this.session.ensure();

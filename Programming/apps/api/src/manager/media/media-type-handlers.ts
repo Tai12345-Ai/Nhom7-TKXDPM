@@ -24,9 +24,11 @@ function requireCredits(names: string[] | undefined) {
   if (!Array.isArray(names) || !names.length || names.some(n => !text(n, 100))) throw new InvalidInputException('Cần ít nhất một tác giả/nghệ sĩ.');
 }
 async function insertCredits(tx: Queryable, productId: number, names: string[], table: 'Author' | 'Artist', key: 'authorId' | 'artistId', join: 'BookAuthor' | 'CDArtist') {
-  for (const name of new Set(names)) {
-    const credit = await tx.query(`INSERT INTO "${table}" ("name") VALUES ($1) RETURNING "${key}"`, [name.trim()]);
-    await tx.query(`INSERT INTO "${join}" ("productId","${key}") VALUES ($1,$2)`, [productId, credit.rows[0][key]]);
+  for (const name of new Set(names.map(n => n.trim()))) {
+    // Dùng lại tác giả/nghệ sĩ đã có cùng tên; trước đây mỗi lần sửa sản phẩm lại sinh thêm một dòng trùng.
+    const credit = (await tx.query(`SELECT "${key}" FROM "${table}" WHERE "name"=$1 ORDER BY "${key}" LIMIT 1`, [name])).rows[0]
+      ?? (await tx.query(`INSERT INTO "${table}" ("name") VALUES ($1) RETURNING "${key}"`, [name])).rows[0];
+    await tx.query(`INSERT INTO "${join}" ("productId","${key}") VALUES ($1,$2)`, [productId, credit[key]]);
   }
 }
 

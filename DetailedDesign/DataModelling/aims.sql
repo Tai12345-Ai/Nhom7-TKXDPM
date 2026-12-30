@@ -1,3 +1,11 @@
+-- Mô hình dữ liệu nộp ở Lab 09 (20 bảng nghiệp vụ), khớp với ERD.png và DatabaseDescription.pdf cùng thư mục.
+-- Chương trình hiện chạy 33 bảng; bản đầy đủ và đúng với code: Programming/database/schema/schema.sql.
+-- 13 bảng thêm khi cài đặt:
+--   Quan hệ nhiều tác giả/nghệ sĩ: BookAuthor, CDArtist
+--   Phiên khách và giỏ hàng: CheckoutSession, CartLine, InvoiceAccess
+--   Thanh toán: PaymentAttempt, StockReservation, ReconciliationCase, OutboxEvent
+--   Nhân viên và giới hạn: StaffSession, PasswordReset, LoginThrottle, ProductDeletionQuota
+
 BEGIN;
 
 -- 1. Bảng Role

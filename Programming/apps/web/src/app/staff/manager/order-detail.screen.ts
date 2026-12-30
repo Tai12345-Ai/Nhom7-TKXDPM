@@ -3,7 +3,7 @@ import { Icon } from '../../ui/icon';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DateTimePipe, VndPipe } from '../../core/format';
-import { OrderDetails } from '../../core/models';
+import { EmailState, OrderDetails } from '../../core/models';
 import { NoticeService } from '../../core/notice.service';
 import { Modal } from '../../ui/modal';
 import { StatusBadge } from '../../ui/status-badge';
@@ -23,7 +23,7 @@ const REJECT_REASONS = ['Hết hàng trong lúc khách thanh toán', 'Không gia
   selector: 'aims-order-detail',
   imports: [Icon, RouterLink, FormsModule, Modal, StatusBadge, VndPipe, DateTimePipe],
   template: `
-    <a routerLink="/staff/orders" class="back-link"><aims-icon name="back" [size]="18" /> Danh sách đơn chờ xử lý</a>
+    <a routerLink="/staff/orders" class="back-link"><aims-icon name="back" [size]="18" /> Danh sách đơn hàng</a>
     @if (loading()) {
       <div class="card skeleton-block" role="status">Đang tải đơn hàng…</div>
     } @else if (order(); as o) {
@@ -44,9 +44,19 @@ const REJECT_REASONS = ['Hết hàng trong lúc khách thanh toán', 'Không gia
               }
             </div>
           }
+          @if (o.bankRefund; as refund) {
+            <div style="margin-top: 0.5rem;">
+              @if (refund.status === 'OPEN') {
+                <strong>Chưa hoàn tiền cho khách.</strong> Đơn trả bằng VietQR nên bạn cần chuyển khoản lại rồi ghi mã giao dịch ở
+                <a routerLink="/staff/reconciliation">Đối soát thanh toán</a> (hồ sơ #{{ refund.caseId }}).
+              } @else if (refund.resolution === 'MANUAL_REFUND') { Đã chuyển khoản hoàn tiền: {{ refund.resolutionNote }} }
+              @else { Hồ sơ hoàn tiền đã khép, không chuyển khoản: {{ refund.resolutionNote }} }
+            </div>
+          }
+          <div style="margin-top: 0.5rem;">{{ emailLabel(o.decisionEmailState) }}</div>
         </div>
       }
-      @if (o.status === 'APPROVED') { <div class="callout callout--success">Đã duyệt lúc {{ o.reviewedAt | dateTime }}. Khách hàng đã được thông báo qua email.</div> }
+      @if (o.status === 'APPROVED') { <div class="callout callout--success">Đã duyệt lúc {{ o.reviewedAt | dateTime }}. {{ emailLabel(o.decisionEmailState) }}</div> }
 
       <div class="split">
         <div class="stack">
@@ -89,14 +99,14 @@ const REJECT_REASONS = ['Hết hàng trong lúc khách thanh toán', 'Không gia
               <button type="button" class="btn btn--danger-outline btn--block" [disabled]="busy()" (click)="rejectDialog().open()"><aims-icon name="close" [size]="18" /> Từ chối đơn…</button>
               <p class="caption">Khách hàng sẽ nhận email về quyết định.
                 @if (o.payment?.gateway === 'PAYPAL') { Từ chối đơn PayPal sẽ <strong>hoàn tiền toàn bộ</strong> tự động. }
-                @else { Đơn VietQR bị từ chối cần hoàn tiền thủ công theo quy trình cửa hàng. }
+                @else { Từ chối đơn VietQR sẽ mở một hồ sơ Đối soát để bạn chuyển khoản hoàn tiền cho khách. }
               </p>
             </div>
           }
         </aside>
       </div>
 
-      <aims-modal heading="Từ chối đơn hàng" [eyebrow]="'ĐƠN #' + o.orderId" size="sm">
+      <aims-modal heading="Từ chối đơn hàng" [eyebrow]="'ĐƠN #' + o.orderId" size="sm" [dirty]="!!reason.trim()">
         <form id="reject-form" class="form" (ngSubmit)="requestReject(reason)">
           <div class="field">
             <label for="reject-reason">Lý do từ chối <span class="req">*</span></label>
@@ -106,7 +116,7 @@ const REJECT_REASONS = ['Hết hàng trong lúc khách thanh toán', 'Không gia
           @if (o.payment?.gateway === 'PAYPAL') { <p class="callout callout--warning">Hệ thống sẽ hoàn {{ o.payment?.providerAmount }} USD qua PayPal.</p> }
         </form>
         <div modal-actions>
-          <button type="button" class="btn btn--ghost" (click)="rejectDialog().close()">Hủy</button>
+          <button type="button" class="btn btn--ghost" (click)="rejectDialog().requestClose()">Hủy</button>
           <button type="submit" form="reject-form" class="btn btn--danger" [disabled]="busy() || !reason.trim()">Xác nhận từ chối</button>
         </div>
       </aims-modal>
@@ -127,6 +137,12 @@ export class OrderDetailScreen {
 
   constructor() { void this.load(); }
 
+  /** Trạng thái thật của email báo quyết định cho khách, không giả định đã gửi. */
+  protected emailLabel(state: EmailState) {
+    return { SENT: 'Khách hàng đã được báo qua email.', FAILED: 'Email báo khách chưa gửi được, hệ thống sẽ tự gửi lại.',
+      ABANDONED: 'Không gửi được email cho khách. Hãy gọi điện báo khách.' }[state as string] ?? 'Email báo khách đang chờ gửi.';
+  }
+
   async requestApprove() {
     await this.decide(() => this.client.approveOrder(this.orderId), `Đã duyệt đơn #${this.orderId}.`);
   }
@@ -140,8 +156,9 @@ export class OrderDetailScreen {
   async requestRetryRefund() {
     this.busy.set(true);
     try {
-      await this.client.retryRefund(this.orderId);
-      this.notices.success(`Đã hoàn tiền thành công cho đơn #${this.orderId}.`);
+      const { status } = await this.client.retryRefund(this.orderId);
+      if (status === 'SUCCESS') this.notices.success(`Đã hoàn tiền thành công cho đơn #${this.orderId}.`);
+      else this.notices.info('PayPal đang xử lý hoàn tiền. Hệ thống tự kiểm tra lại, bạn tải lại trang sau ít phút.');
     } catch (error) {
       this.errors.handle(error);
     } finally {

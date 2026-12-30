@@ -51,17 +51,32 @@ export class UserAccountController {
   async listAccounts(actor: StaffUser, page = 1) {
     requireRole(actor, 'ADMIN');
     if (!Number.isInteger(page) || page < 1) throw new InvalidInputException('Trang không hợp lệ.');
-    return (await this.db.query('SELECT u."userId",u."email",u."status",r."roleName" FROM "UserAccount" u JOIN "Role" r USING ("roleId") ORDER BY u."userId" LIMIT 50 OFFSET $1', [(page - 1) * 50])).rows;
+    const items = (await this.db.query('SELECT u."userId",u."email",u."status",u."mustChangePassword",r."roleName" FROM "UserAccount" u JOIN "Role" r USING ("roleId") ORDER BY u."userId" LIMIT 50 OFFSET $1', [(page - 1) * 50])).rows;
+    const totals = (await this.db.query(`SELECT COUNT(*)::int AS "total",COUNT(*) FILTER (WHERE "status"='ACTIVE')::int AS "ACTIVE",
+      COUNT(*) FILTER (WHERE "status"='BLOCKED')::int AS "BLOCKED",COUNT(*) FILTER (WHERE "status"='DEACTIVATED')::int AS "DEACTIVATED" FROM "UserAccount"`)).rows[0];
+    const { total = items.length, ...counts } = totals ?? {};
+    return { page, pageSize: 50, total, counts, items };
+  }
+  /** Nhật ký thao tác nhạy cảm (tài khoản, mật khẩu, hồ sơ đối soát), mới nhất trước. */
+  async listAuditLog(actor: StaffUser, page = 1) {
+    requireRole(actor, 'ADMIN');
+    if (!Number.isInteger(page) || page < 1 || page > 100000) throw new InvalidInputException('Trang không hợp lệ.');
+    const total = (await this.db.query('SELECT COUNT(*)::int AS "total" FROM "AuditLog"')).rows[0].total;
+    const items = (await this.db.query(`SELECT l."auditLogId",l."action",l."target",l."details",l."createdAt",u."email" AS "actorEmail",t."email" AS "targetEmail"
+      FROM "AuditLog" l LEFT JOIN "UserAccount" u USING ("userId") LEFT JOIN "UserAccount" t ON l."action" NOT LIKE 'PAYMENT_CASE%' AND t."userId"::text=l."target"
+      ORDER BY l."auditLogId" DESC LIMIT 50 OFFSET $1`, [(page - 1) * 50])).rows;
+    return { page, pageSize: 50, total, items };
   }
   async createAccount(actor: StaffUser, input: { email: string; password: string; roleName: string }) {
     requireRole(actor, 'ADMIN');
     if (!input || typeof input.email !== 'string' || !isEmail(input.email) || input.email.length > 254 || !ROLES.includes(input.roleName)) throw new InvalidInputException('Tài khoản hoặc vai trò không hợp lệ.');
-    const hash = await this.passwords.hash(input.password);
+    const hash = await this.passwords.hash(input.password); // Mật khẩu tạm: người dùng phải đổi ở lần đăng nhập đầu.
     return this.db.transaction(async client => {
       await this.authorize(client, actor);
       const role = (await client.query('SELECT "roleId" FROM "Role" WHERE "roleName"=$1', [input.roleName])).rows[0];
-      const row = (await client.query('INSERT INTO "UserAccount" ("roleId","email","passwordHash") VALUES ($1,$2,$3) RETURNING "userId","email","status"', [role.roleId, input.email.trim(), hash])).rows[0];
+      const row = (await client.query('INSERT INTO "UserAccount" ("roleId","email","passwordHash","mustChangePassword") VALUES ($1,$2,$3,TRUE) RETURNING "userId","email","status"', [role.roleId, input.email.trim(), hash])).rows[0];
       await client.query('INSERT INTO "AuditLog" ("userId","action","target","details") VALUES ($1,\'ACCOUNT_CREATED\',$2,$3)', [actor.userId, String(row.userId), JSON.stringify({ roleName: input.roleName })]);
+      await enqueueOutboxEvent(client, 'account-created:' + row.userId, 'ACCOUNT_CREATED', row.userId, { email: row.email, roleName: input.roleName, loginUrl: new URL('/staff', this.appOrigin).toString() });
       return { ...row, roleName: input.roleName };
     });
   }
@@ -82,29 +97,44 @@ export class UserAccountController {
       }
       const role = (await client.query('SELECT "roleId" FROM "Role" WHERE "roleName"=$1', [roleName])).rows[0];
       const email = patch.email?.trim() ?? previous.email;
-      await client.query('UPDATE "UserAccount" SET "email"=$2,"roleId"=$3,"status"=$4,"lockedUntil"=NULL,"loginFailures"=0 WHERE "userId"=$1', [userId, email, role.roleId, status]);
+      await client.query('UPDATE "UserAccount" SET "email"=$2,"roleId"=$3,"status"=$4 WHERE "userId"=$1', [userId, email, role.roleId, status]);
+      await client.query('UPDATE "LoginThrottle" SET "failures"=0,"lockedUntil"=NULL WHERE "userId"=$1', [userId]);
       await client.query('DELETE FROM "StaffSession" WHERE "userId"=$1', [userId]);
       await client.query('INSERT INTO "AuditLog" ("userId","action","target","details") VALUES ($1,\'ACCOUNT_UPDATED\',$2,$3)', [actor.userId, String(userId), JSON.stringify({ before: { email: previous.email, roleName: previous.roleName, status: previous.status }, after: { email, roleName, status } })]);
       if (email !== previous.email) {
         await client.query('UPDATE "PasswordReset" SET "usedAt"=NOW() WHERE "userId"=$1 AND "usedAt" IS NULL', [userId]);
         await enqueueOutboxEvent(client, 'email-changed:' + randomUUID(), 'ACCOUNT_EMAIL_CHANGED', userId, { emails: [...new Set([previous.email, email])], oldEmail: previous.email, newEmail: email });
       }
+      if (roleName !== previous.roleName) await enqueueOutboxEvent(client, 'role-changed:' + randomUUID(), 'ACCOUNT_ROLE_CHANGED', userId, { email, roleName });
+      if (status !== previous.status) await enqueueOutboxEvent(client, 'status-changed:' + randomUUID(), 'ACCOUNT_STATUS_CHANGED', userId, { email, status });
       return { userId, email, roleName, status };
     });
   }
   async triggerPasswordReset(actor: StaffUser, userId: number) {
     requireRole(actor, 'ADMIN');
-    const token = randomBytes(32).toString('hex'), hash = createHash('sha256').update(token).digest('hex');
     await this.db.transaction(async client => {
       await this.authorize(client, actor);
       const account = (await client.query('SELECT "email","status" FROM "UserAccount" WHERE "userId"=$1 FOR UPDATE', [userId])).rows[0];
       if (!account || account.status !== 'ACTIVE') throw new InvalidInputException('Tài khoản không thể đặt lại mật khẩu.');
       await client.query('UPDATE "PasswordReset" SET "usedAt"=NOW() WHERE "userId"=$1 AND "usedAt" IS NULL', [userId]);
-      await client.query('INSERT INTO "PasswordReset" ("tokenHash","userId") VALUES ($1,$2)', [hash, userId]);
       await client.query('INSERT INTO "AuditLog" ("userId","action","target") VALUES ($1,\'PASSWORD_RESET_REQUESTED\',$2)', [actor.userId, String(userId)]);
-      const url = new URL('/staff/reset-password', this.appOrigin); url.searchParams.set('token', token);
-      await enqueueOutboxEvent(client, 'password-reset:' + hash, 'PASSWORD_RESET', userId, { email: account.email, resetUrl: url.toString() });
+      await enqueueOutboxEvent(client, 'password-reset:' + randomUUID(), 'PASSWORD_RESET', userId, {});
     });
     return { queued: true }; // Token and password hashes are never returned to the Administrator.
+  }
+  /**
+   * Chạy lúc email thật sự được gửi. Mã chỉ tồn tại trong bộ nhớ và trong thư; CSDL chỉ giữ hash, nên ai đọc được
+   * bảng OutboxEvent cũng không chiếm được tài khoản. Hạn 30 phút tính từ lúc gửi. null: tài khoản không còn hoạt động.
+   */
+  async issuePasswordReset(userId: number): Promise<{ email: string; resetUrl: string } | null> {
+    const token = randomBytes(32).toString('hex');
+    return this.db.transaction(async client => {
+      const account = (await client.query('SELECT "email","status" FROM "UserAccount" WHERE "userId"=$1 FOR UPDATE', [userId])).rows[0];
+      if (!account || account.status !== 'ACTIVE') return null;
+      await client.query('UPDATE "PasswordReset" SET "usedAt"=NOW() WHERE "userId"=$1 AND "usedAt" IS NULL', [userId]);
+      await client.query('INSERT INTO "PasswordReset" ("tokenHash","userId") VALUES ($1,$2)', [createHash('sha256').update(token).digest('hex'), userId]);
+      const url = new URL('/staff/reset-password', this.appOrigin); url.searchParams.set('token', token);
+      return { email: account.email, resetUrl: url.toString() };
+    });
   }
 }

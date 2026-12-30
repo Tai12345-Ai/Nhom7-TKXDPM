@@ -16,8 +16,10 @@ export const ROLE_HOME: Record<RoleName, string> = { PRODUCT_MANAGER: '/staff/or
 export function requireRole(role: RoleName): CanActivateFn {
   return async (_route, state) => {
     const auth = inject(AuthenticationClient), router = inject(Router);
-    const user = await auth.currentUser();
+    const user = await auth.currentUser().catch(() => undefined);
+    if (user === undefined) return router.createUrlTree(['/staff/unavailable'], { queryParams: { returnUrl: state.url } });
     if (!user) return router.createUrlTree(['/staff/login'], { queryParams: { returnUrl: state.url } });
+    if (user.mustChangePassword) return router.parseUrl('/staff/change-password');
     return user.roleName === role ? true : router.parseUrl(ROLE_HOME[user.roleName]);
   };
 }
@@ -25,7 +27,8 @@ export function requireRole(role: RoleName): CanActivateFn {
 /** /staff → trang chủ theo vai trò, hoặc trang đăng nhập. */
 export const staffHome: CanActivateFn = async () => {
   const auth = inject(AuthenticationClient), router = inject(Router);
-  const user = await auth.currentUser();
+  const user = await auth.currentUser().catch(() => undefined);
+  if (user === undefined) return router.parseUrl('/staff/unavailable');
   return router.parseUrl(user ? ROLE_HOME[user.roleName] : '/staff/login');
 };
 

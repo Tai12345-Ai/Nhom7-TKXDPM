@@ -1,0 +1,44 @@
+# Chạy khi có pull request hoặc push vào main: biên dịch, lint, unit, tích hợp PostgreSQL và trình duyệt.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Programming
+    env:
+      # Mật khẩu của CSDL tạm chỉ sống trong job này.
+      DATABASE_URL: postgresql://aims:aims_ci@127.0.0.1:5432/aims
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: aims
+          POSTGRES_PASSWORD: aims_ci
+          POSTGRES_DB: aims
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U aims" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Programming/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:web
+      - run: npm run test:e2e
+      # Runner của GitHub có sẵn Google Chrome mà Playwright dùng (channel chrome).
+      - run: node scripts/browser-isolated.cjs --no-evidence
+      - run: node scripts/browser-isolated.cjs --payments

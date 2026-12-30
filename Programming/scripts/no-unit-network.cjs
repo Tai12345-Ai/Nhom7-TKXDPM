@@ -3,3 +3,4 @@ globalThis.fetch = async () => { throw new Error('UNIT_NETWORK_DISABLED: use a t
 const net = require('node:net');
 net.Socket.prototype.connect = function () { throw new Error('UNIT_NETWORK_DISABLED: use database/email mocks'); };
 process.env.OUTBOX_AUTO_DELIVERY = 'false';
+process.env.PAYMENT_RECONCILIATION = 'false';

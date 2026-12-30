@@ -3,7 +3,6 @@ import { Icon } from '../../ui/icon';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { debounceTime } from 'rxjs';
 import { VndPipe } from '../../core/format';
 import { errorMessage } from '../../core/http-error';
 import { DeliveryInfo, InvoiceTotals } from '../../core/models';
@@ -32,7 +31,7 @@ const NOT_BLANK = /\S/;
     <aims-checkout-steps current="delivery" />
     <header class="page-head">
       <h1>Thông tin giao hàng</h1>
-      <p class="muted">Nhập thông tin người nhận. Phí giao hàng và tổng tiền được tính ngay khi thông tin hợp lệ.</p>
+      <p class="muted">Nhập thông tin người nhận. Phí giao hàng và tổng tiền hiện ngay khi bạn chọn tỉnh / thành phố.</p>
     </header>
 
     @if (error()) { <div class="callout callout--danger" role="alert">{{ error() }}</div> }
@@ -77,7 +76,7 @@ const NOT_BLANK = /\S/;
               @for (location of locations(); track location) { <option [value]="location">{{ location }}</option> }
             </select>
             @if (invalid('province')) { <p id="province-err" class="field-error">Chọn tỉnh / thành phố nhận hàng.</p> }
-            <p class="caption">Nội thành Hà Nội, TP. Hồ Chí Minh: 22,500 VND cho 3 kg đầu. Tỉnh khác: 40,000 VND cho 1.5 kg đầu. Mỗi 0.5 kg tiếp theo +3,500 VND.</p>
+            <p class="caption">Hà Nội, TP. Hồ Chí Minh: 22,500 VND cho 3 kg đầu. Tỉnh khác: 40,000 VND cho 1.5 kg đầu. Mỗi 0.5 kg tiếp theo +3,500 VND.</p>
           </div>
           <div class="field">
             <label for="address">Địa chỉ chi tiết <span class="req">*</span></label>
@@ -116,7 +115,7 @@ const NOT_BLANK = /\S/;
           } @else if (displayedTotals(); as totals) {
             <aims-totals [totals]="totals" />
           } @else {
-            <p class="callout callout--info">Nhập đủ thông tin hợp lệ để xem VAT, phí giao hàng và tổng tiền.</p>
+            <p class="callout callout--info">Chọn tỉnh / thành phố để xem VAT, phí giao hàng và tổng tiền.</p>
           }
         </aside>
       </div>
@@ -152,7 +151,7 @@ export class DeliveryInfoForm {
   constructor() {
     this.form.patchValue(this.drafts.read());
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.onEdit());
-    this.form.valueChanges.pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef)).subscribe(() => void this.refreshQuote());
+    this.form.controls.province.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => void this.refreshQuote());
     void this.displayDeliveryForm();
   }
 
@@ -194,21 +193,19 @@ export class DeliveryInfoForm {
 
   private deliveryInfo(): DeliveryInfo { return this.form.getRawValue(); }
 
-  /** Mỗi lần sửa: hủy báo phí cũ, đổi idempotency key (nội dung khác = hóa đơn khác) và lưu nháp. */
+  /** Mỗi lần sửa: đổi idempotency key (nội dung khác = hóa đơn khác) và lưu nháp. */
   private onEdit() {
-    this.revision++;
-    this.displayedTotals.set(null);
-    this.quoting.set(false);
     this.idempotencyKey = crypto.randomUUID();
     this.drafts.save(this.deliveryInfo());
   }
 
   private async refreshQuote() {
-    if (this.form.invalid || this.cart.isEmpty()) return;
-    const revision = ++this.revision;
+    const revision = ++this.revision, province = this.form.controls.province.value;
+    this.displayedTotals.set(null);
+    if (!province || this.cart.isEmpty()) { this.quoting.set(false); return; }
     this.quoting.set(true);
     try {
-      const totals = await this.placeOrder.calculateDeliveryFee(this.deliveryInfo());
+      const totals = await this.placeOrder.deliveryFeeFor(province);
       if (revision === this.revision) { this.displayDeliveryFee(totals); this.error.set(''); }
     } catch (error) {
       if (revision === this.revision) this.error.set(errorMessage(error));

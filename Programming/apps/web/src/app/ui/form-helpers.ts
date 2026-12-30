@@ -12,7 +12,7 @@ export function showError(control: AbstractControl | null | undefined): boolean 
 
 export function focusFirstInvalid(form: ElementRef<HTMLElement> | HTMLElement | undefined) {
   const root = form instanceof ElementRef ? form.nativeElement : form;
-  setTimeout(() => root?.querySelector<HTMLElement>('.ng-invalid:not(form):not(fieldset):not([formgroupname])')?.focus());
+  setTimeout(() => root?.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid, textarea.ng-invalid')?.focus());
 }
 
 /** Tách danh sách tên nhập bằng dấu chấm phẩy hoặc xuống dòng. */

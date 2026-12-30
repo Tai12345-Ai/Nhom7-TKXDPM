@@ -53,7 +53,7 @@ export class LoginScreen {
 
   constructor() {
     // Đã đăng nhập thì vào thẳng trang làm việc.
-    void this.auth.currentUser().then(user => { if (user) void this.router.navigateByUrl(ROLE_HOME[user.roleName]); });
+    void this.auth.currentUser().then(user => { if (user) void this.router.navigateByUrl(ROLE_HOME[user.roleName]); }).catch(() => undefined);
   }
 
   protected invalid(name: 'email' | 'password') { return showError(this.form.controls[name]); }

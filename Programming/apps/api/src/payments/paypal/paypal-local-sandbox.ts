@@ -1,3 +1,5 @@
+import { config } from 'dotenv';
+import { resolve } from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { HttpTransport } from '../http-client';
@@ -205,6 +207,7 @@ export function startPayPalLocalSandbox(options: PayPalLocalSandboxOptions & { p
 }
 
 if (require.main === module) {
+  config({ path: resolve(__dirname, '../../../../../.env'), quiet: true });
   const port = Number(process.env.PAYPAL_LOCAL_SANDBOX_PORT || 4102);
   const { baseUrl } = startPayPalLocalSandbox({
     port, clientId: process.env.PAYPAL_CLIENT_ID || 'local-paypal-client',

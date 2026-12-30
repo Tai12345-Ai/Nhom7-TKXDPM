@@ -40,6 +40,12 @@ export class PayOrderClient {
     return firstValueFrom(this.http.post<{ cancelled: boolean }>(`/api/payments/invoices/${invoiceId}/paypal/cancel`, {}));
   }
 
+  /** Khách rời màn hình QR: hủy mã và trả lại hàng đang giữ. */
+  async cancelQRPayment(invoiceId: number): Promise<{ cancelled: boolean }> {
+    await this.session.ensure();
+    return firstValueFrom(this.http.post<{ cancelled: boolean }>(`/api/payments/invoices/${invoiceId}/vietqr/cancel`, {}));
+  }
+
   async checkPaymentStatus(invoiceId: number): Promise<PaymentStatus> {
     await this.session.ensure();
     return firstValueFrom(this.http.get<PaymentStatus>(`/api/payments/invoices/${invoiceId}/status`));
@@ -50,6 +56,11 @@ export class PayOrderClient {
     await this.session.ensure();
     await firstValueFrom(this.http.post(`/api/payments/invoices/${invoiceId}/vietqr/test-callback`, {}));
   }
+}
+
+/** Hóa đơn đã có lượt thanh toán mới hơn lượt đang hiện trên màn hình (ví dụ khách chọn PayPal ở tab khác). */
+export function isReplaced(shownReference: string | undefined, status: PaymentStatus): boolean {
+  return !!shownReference && !!status.attempt && status.attempt.paymentReference !== shownReference;
 }
 
 export type PaymentOutcome = 'SUCCESS' | 'NEEDS_REVIEW' | 'FAILED' | 'WAITING' | 'NOT_STARTED';

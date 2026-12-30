@@ -2,7 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DateTimePipe, formatVnd } from '../../core/format';
-import { ProductHistory } from '../../core/models';
+import { MediaCategory, ProductHistory, StockAdjustment } from '../../core/models';
+import { SUBTYPE_FIELDS } from '../../core/product-fields';
 import { StatusBadge } from '../../ui/status-badge';
 import { ProductManagementClient } from '../data/product-management.client';
 import { StaffErrors } from '../staff-access';
@@ -14,6 +15,8 @@ const FIELD_LABELS: Record<string, string> = {
   title: 'Tên', category: 'Loại', description: 'Mô tả', barcode: 'Mã vạch', originalValue: 'Giá trị gốc', currentPrice: 'Giá bán',
   stockQuantity: 'Tồn kho', height: 'Cao', width: 'Rộng', length: 'Dài', weight: 'Khối lượng', status: 'Trạng thái',
 };
+const LIST_LABELS: Record<string, string> = { authors: 'Tác giả', artists: 'Nghệ sĩ', tracks: 'Bài hát', sections: 'Chuyên mục' };
+const NUMBER_FIELDS = new Set(['originalValue', 'currentPrice', 'stockQuantity', 'height', 'width', 'length', 'weight']);
 
 /**
  * ProductHistoryScreen (UC13 Query Product History): displayHistory. Tra theo mã – kể cả sản phẩm đã xóa vĩnh viễn,
@@ -62,6 +65,17 @@ const FIELD_LABELS: Record<string, string> = {
           </ol>
         </section>
       }
+      @if (adjustments().length) {
+        <section class="card">
+          <h2>Điều chỉnh tồn kho · {{ adjustments().length }} lần gần nhất</h2>
+          <div class="table-wrap"><table class="table table--compact">
+            <thead><tr><th>Thời gian</th><th class="num">Thay đổi</th><th>Lý do</th><th>Người thực hiện</th></tr></thead>
+            <tbody>@for (a of adjustments(); track a.adjustmentId) {
+              <tr><td>{{ a.adjustedAt | dateTime }}</td><td class="num">{{ a.quantityChange > 0 ? '+' : '' }}{{ a.quantityChange }}</td><td>{{ a.reason }}</td><td>{{ a.changedBy ?? '—' }}</td></tr>
+            }</tbody>
+          </table></div>
+        </section>
+      }
     }`,
 })
 export class ProductHistoryScreen {
@@ -72,6 +86,7 @@ export class ProductHistoryScreen {
   protected productId: number | null = null;
   protected readonly searched = signal<number | null>(null);
   protected readonly entries = signal<HistoryEntry[]>([]);
+  protected readonly adjustments = signal<StockAdjustment[]>([]);
   protected readonly loading = signal(false);
 
   constructor() {
@@ -88,7 +103,9 @@ export class ProductHistoryScreen {
   async displayHistory(productId: number) {
     this.loading.set(true);
     try {
-      const rows = await this.client.getProductHistory(productId);
+      // Sản phẩm đã xóa hẳn không còn sổ điều chỉnh tồn kho; lịch sử thao tác vẫn xem được.
+      const [rows, adjustments] = await Promise.all([this.client.getProductHistory(productId), this.client.listStockAdjustments(productId).catch(() => [])]);
+      this.adjustments.set(adjustments);
       this.entries.set(rows.map(row => describe(row)));
       this.searched.set(productId);
     } catch (error) {
@@ -106,19 +123,33 @@ function show(key: string, value: unknown) {
   return MONEY_FIELDS.has(key) && Number.isFinite(Number(value)) ? formatVnd(Number(value)) : String(value);
 }
 
+/** Khác biệt ở thuộc tính riêng theo loại và các danh sách. Bản ghi cũ chưa lưu giá trị trước thì bỏ qua. */
+function subtypeChanges(before: any, after: any): Change[] {
+  if (!before.details) return [];
+  const fields = new Map([before.category, after.category].flatMap(c => SUBTYPE_FIELDS[c as MediaCategory] ?? []).map(f => [f.key, f.label]));
+  const rows = [...fields].map(([key, label]) => ({ field: label, before: show(key, before.details[key]), after: show(key, after.details?.[key]) }));
+  for (const [key, label] of Object.entries(LIST_LABELS)) rows.push({ field: label, before: list(before[key]), after: list(after[key]) });
+  return rows.filter(row => row.before !== row.after);
+}
+function list(values: (string | { title: string; length: number })[] | undefined) {
+  return values?.map(v => typeof v === 'string' ? v : `${v.title} (${v.length} giây)`).join('; ') || '—';
+}
+
 /** Tóm tắt một bản ghi lịch sử; với EDIT, liệt kê các trường đã đổi (before/after). */
 function describe(row: ProductHistory): HistoryEntry {
   let details: any = null;
   try { details = row.changeDetails ? JSON.parse(row.changeDetails) : null; } catch { /* dữ liệu cũ dạng văn bản */ }
-  const changes: Change[] = [];
+  let changes: Change[] = [];
   if (row.operationType === 'EDIT' && details?.before && details?.after) {
     for (const key of Object.keys(FIELD_LABELS)) {
       if (!(key in details.after)) continue;
       const before = details.before[key], after = details.after[key];
-      if (String(before ?? '') !== String(after ?? '')) changes.push({ field: FIELD_LABELS[key], before: show(key, before), after: show(key, after) });
+      const same = NUMBER_FIELDS.has(key) ? Number(before) === Number(after) : String(before ?? '') === String(after ?? '');
+      if (!same) changes.push({ field: FIELD_LABELS[key], before: show(key, before), after: show(key, after) });
     }
+    changes = changes.concat(subtypeChanges(details.before, details.after));
   }
   const title = details?.after?.title ?? details?.title ?? '';
-  const summary = { ADD: 'Thêm sản phẩm', EDIT: changes.length ? `Sửa ${changes.length} trường` : 'Sửa thông tin riêng', DELETE: 'Xóa vĩnh viễn', DEACTIVATE: 'Ngừng bán' }[row.operationType] ?? row.operationType;
+  const summary = { ADD: 'Thêm sản phẩm', EDIT: changes.length ? `Sửa ${changes.length} trường` : details?.before?.details ? 'Lưu lại, không đổi gì' : 'Sửa thông tin riêng', REACTIVATE: 'Bán lại', DELETE: 'Xóa vĩnh viễn', DEACTIVATE: 'Ngừng bán' }[row.operationType] ?? row.operationType;
   return { ...row, summary: title ? `${summary} – ${title}` : summary, changes };
 }

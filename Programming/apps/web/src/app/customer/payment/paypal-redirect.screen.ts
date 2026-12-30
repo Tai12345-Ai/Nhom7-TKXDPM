@@ -53,7 +53,7 @@ import { PaymentFailureDialog } from './payment-failure.dialog';
       </section>
       @if (invoice(); as bill) { <aims-invoice-summary [invoice]="bill" heading="Tóm tắt thanh toán" /> }
     </div>
-    <aims-payment-failure (retry)="start()" />`,
+    <aims-payment-failure [invoiceId]="invoiceId" (retry)="start()" />`,
 })
 export class PayPalRedirectScreen {
   private readonly route = inject(ActivatedRoute);
@@ -61,7 +61,7 @@ export class PayPalRedirectScreen {
   private readonly payOrder = inject(PayOrderClient);
   private readonly placeOrder = inject(PlaceOrderClient);
   private readonly failureDialog = viewChild.required(PaymentFailureDialog);
-  private readonly invoiceId = Number(this.route.snapshot.paramMap.get('id'));
+  protected readonly invoiceId = Number(this.route.snapshot.paramMap.get('id'));
   protected readonly invoice = signal<Invoice | null>(null);
   protected readonly attempt = signal<PaymentAttempt | null>(null);
   protected readonly busy = signal(false);
@@ -121,7 +121,7 @@ export class PayPalRedirectScreen {
         @else { <a class="btn btn--primary" routerLink="/cart">Về giỏ hàng</a> }
       }
     </section>
-    <aims-payment-failure (retry)="retry()" />`,
+    <aims-payment-failure [invoiceId]="invoiceId" (retry)="retry()" />`,
 })
 export class PayPalReturnScreen {
   private readonly route = inject(ActivatedRoute);

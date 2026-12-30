@@ -15,7 +15,13 @@ export interface AppConfig {
   production: boolean;
   appOrigin: string;
   databaseUrl: string | undefined;
+  /** Địa chỉ API lắng nghe; mặc định chỉ máy này. */
+  host: string;
+  /** Số reverse proxy tin cậy đứng trước API (để lấy đúng địa chỉ người gọi); 0 là không có. */
+  trustedProxies: number;
   outboxAutoDelivery: boolean;
+  /** Các việc nền không gửi email: trả hàng hết hạn giữ, hỏi lại PayPal, hoàn tiền dở dang, dọn phiên cũ. Chỉ tắt khi kiểm thử. */
+  paymentReconciliation: boolean;
   vietqr: VietQRSettings;
   paypal: PayPalSettings;
   smtp: SmtpSettings;
@@ -37,6 +43,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const appOrigin = env.APP_ORIGIN ?? 'http://localhost:4200';
   return {
     production, appOrigin, databaseUrl: env.DATABASE_URL, outboxAutoDelivery: env.OUTBOX_AUTO_DELIVERY === 'true',
+    host: env.HOST || '127.0.0.1', trustedProxies: Math.max(0, Math.trunc(Number(env.TRUSTED_PROXIES ?? 0)) || 0),
+    paymentReconciliation: env.PAYMENT_RECONCILIATION !== 'false',
     vietqr: {
       username: env.VIETQR_USERNAME ?? '', password: env.VIETQR_PASSWORD ?? '', bankCode: env.VIETQR_BANK_CODE ?? '',
       bankAccount: env.VIETQR_BANK_ACCOUNT ?? '', accountName: env.VIETQR_ACCOUNT_NAME ?? '',

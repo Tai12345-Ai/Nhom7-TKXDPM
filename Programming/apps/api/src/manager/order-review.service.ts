@@ -35,10 +35,9 @@ type Decision = 'APPROVED' | 'REJECTED';
  *   OrderReviewService chỉ đổi trạng thái Order và phát sự kiện.
  * [OCP-03] VI PHẠM. compensateRejected/retryRefundForOrder kiểm tra gateway === 'PAYPAL'. Hỗ trợ hoàn
  *   tiền VietQR (thủ công) hay cổng mới phải sửa lớp. → Cải tiến: RefundPolicy theo gateway trong registry.
- * [LSP-02] VI PHẠM. retryRefund gọi enqueueOutboxEvent(this.db, ...) - Database cũng là Queryable nhưng
- *   không có ngữ nghĩa transaction: UPDATE RefundTransaction và INSERT OutboxEvent không nguyên tử; lỗi
- *   giữa hai lệnh làm mất email REFUND_COMPLETED. → Cải tiến: bọc trong db.transaction, hoặc tách kiểu
- *   TransactionContext chỉ có được từ Database.transaction.
+ * [LSP-02] ĐÃ SỬA tại lớp này. Trước đây retryRefund gọi enqueueOutboxEvent(this.db, ...) ngoài transaction;
+ *   nay cả nhánh thành công lẫn thất bại đều ghi RefundTransaction và OutboxEvent trong cùng db.transaction.
+ *   → Còn lại: tách kiểu TransactionContext chỉ có được từ Database.transaction để trình biên dịch bắt lỗi này.
  * [ISP-01] VI PHẠM (phía dùng). Phụ thuộc IPaymentCard 5 operation nhưng chỉ dùng refundCapture và
  *   getRefundStatus. → Cải tiến: inject ICardRefund.
  * [DIP-01/05] VI PHẠM. Database cụ thể, SQL 6 bảng và hàm enqueueOutboxEvent. Điểm đạt: hoàn tiền qua
@@ -54,7 +53,18 @@ export class OrderReviewService {
   async reject(actor: StaffUser, orderId: number, reason: string) {
     requireRole(actor, 'PRODUCT_MANAGER');
     if (typeof reason !== 'string' || !reason.trim() || reason.length > 255) throw new InvalidInputException('Từ chối đơn hàng cần lý do hợp lệ.');
-    return this.decide(actor, orderId, 'REJECTED', reason.trim());
+    const result = await this.decide(actor, orderId, 'REJECTED', reason.trim());
+    await this.refundNow(orderId);
+    return result;
+  }
+
+  /** Quyết định đã commit; hoàn tiền ngay, lỗi thì RefundTransaction/outbox vẫn còn để hệ thống tự thử lại. */
+  private async refundNow(orderId: number) {
+    try {
+      const row = (await this.db.query(`SELECT r."paymentTransactionId" FROM "RefundTransaction" r JOIN "PaymentTransaction" t USING ("paymentTransactionId")
+        JOIN "Order" o ON o."invoiceId"=t."invoiceId" WHERE o."orderId"=$1 AND r."status"<>'SUCCESS'`, [orderId])).rows[0];
+      if (row) await this.retryRefund(row.paymentTransactionId);
+    } catch { /* đã ghi trạng thái, hồ sơ đối soát và cảnh báo trong retryRefund */ }
   }
 
   private async decide(actor: StaffUser, orderId: number, decision: Decision, reason: string | null) {
@@ -83,6 +93,10 @@ export class OrderReviewService {
     if (paid?.gateway === 'PAYPAL') {
       await client.query(`INSERT INTO "RefundTransaction" ("paymentTransactionId","refundRequestId","amount","providerAmount","currency") VALUES ($1,$2,$3,$4,$5) ON CONFLICT ("paymentTransactionId") DO NOTHING`, [paid.paymentTransactionId, randomUUID(), paid.amount, paid.providerAmount, paid.currency]);
       await enqueueOutboxEvent(client, 'refund:' + paid.paymentTransactionId, 'PAYPAL_REFUND', paid.paymentTransactionId, { paymentTransactionId: paid.paymentTransactionId });
+    } else if (paid) {
+      // Chuyển khoản VietQR không có API hoàn tiền: mở hồ sơ để Product Manager chuyển trả và ghi mã giao dịch.
+      await client.query(`INSERT INTO "ReconciliationCase" ("attemptId","evidenceKey","reason","financialEvidence") VALUES ($1,$2,'BANK_REFUND_REQUIRED',$3) ON CONFLICT ("evidenceKey") DO NOTHING`,
+        [paid.attemptId, 'bank-refund:' + paid.paymentTransactionId, { amount: Number(paid.amount), currency: paid.currency, providerTransactionId: paid.providerTransactionId, content: paid.content }]);
     }
   }
 
@@ -104,7 +118,8 @@ export class OrderReviewService {
       throw new InvalidOrderStateException('Đơn hàng không có giao dịch hoàn tiền PayPal.');
     }
     if (row.refundStatus === 'SUCCESS') return { orderId, status: 'SUCCESS' };
-    await this.retryRefund(row.paymentTransactionId);
+    try { await this.retryRefund(row.paymentTransactionId); }
+    catch (error) { if (error instanceof PaymentPendingException) return { orderId, status: 'PENDING' }; throw error; }
     return { orderId, status: 'SUCCESS' };
   }
 
@@ -135,18 +150,20 @@ export class OrderReviewService {
     } catch (error) {
       const uncertain = !(error instanceof PaymentException) || error.uncertain;
       const nextStatus = uncertain ? 'UNKNOWN' : 'FAILED';
-      await this.db.query('UPDATE "RefundTransaction" SET "status"=$2 WHERE "refundTransactionId"=$1 AND "status"<>\'SUCCESS\'', [row.refundTransactionId, nextStatus]);
-      await this.db.query(
+      await this.inTransaction(async client => {
+      await client.query('UPDATE "RefundTransaction" SET "status"=$2 WHERE "refundTransactionId"=$1 AND "status"<>\'SUCCESS\'', [row.refundTransactionId, nextStatus]);
+      await client.query(
         `INSERT INTO "ReconciliationCase" ("attemptId","evidenceKey","reason","financialEvidence") VALUES ($1,$2,$3,$4) ON CONFLICT ("evidenceKey") DO NOTHING`,
         [row.attemptId ?? null, `refund-failed:${paymentTransactionId}:${nextStatus}`, `REFUND_${nextStatus}`, { paymentTransactionId, orderId: row.orderId ?? null, refundTransactionId: row.refundTransactionId, status: nextStatus }],
       );
       await enqueueOutboxEvent(
-        this.db,
+        client,
         `refund-alert:${paymentTransactionId}:${nextStatus}`,
         'REFUND_FAILED_ALERT',
         row.orderId ?? paymentTransactionId,
         { orderId: row.orderId ?? null, paymentTransactionId, reviewerUserId: row.reviewerUserId ?? null, status: nextStatus },
       );
+      });
       throw error;
     }
     const amount = { value: Number(row.providerAmount).toFixed(2), currency: 'USD' as const };
@@ -154,7 +171,7 @@ export class OrderReviewService {
       await this.db.query('UPDATE "RefundTransaction" SET "providerRefundId"=$2,"status"=\'PENDING\' WHERE "refundTransactionId"=$1 AND "status"<>\'SUCCESS\'', [row.refundTransactionId, result.providerRefundId]);
       throw new PaymentPendingException();
     }
-    const persistSuccess = async (client: Queryable) => {
+    await this.inTransaction(async client => {
       await client.query('UPDATE "RefundTransaction" SET "providerRefundId"=$2,"status"=\'SUCCESS\',"refundDateTime"=NOW() WHERE "refundTransactionId"=$1', [row.refundTransactionId, result.providerRefundId]);
       await enqueueOutboxEvent(
         client,
@@ -163,8 +180,10 @@ export class OrderReviewService {
         row.orderId ?? paymentTransactionId,
         { paymentTransactionId, orderId: row.orderId ?? null, providerRefundId: result.providerRefundId, providerAmount: amount.value, currency: amount.currency },
       );
-    };
-    if (typeof this.db.transaction === 'function') await this.db.transaction(persistSuccess);
-    else await persistSuccess(this.db);
+      await client.query(`UPDATE "ReconciliationCase" SET "status"='RESOLVED',"resolution"='PAYPAL_REFUNDED',"resolutionNote"=$2,"resolvedAt"=NOW()
+        WHERE "attemptId"=$1 AND "status"='OPEN' AND "reason" IN ('REFUND_FAILED','REFUND_UNKNOWN','FINALIZATION_FAILED')`, [row.attemptId ?? null, 'Đã hoàn tiền PayPal, mã ' + result.providerRefundId]);
+    });
   }
+
+  private inTransaction(work: (client: Queryable) => Promise<void>) { return this.db.transaction(work); }
 }

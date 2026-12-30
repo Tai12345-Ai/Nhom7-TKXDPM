@@ -9,8 +9,8 @@ import { CartApi, CheckoutApi, DeliveryLocationApi, HealthApi, ProductCatalogApi
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling - DI. Export Sessions/CustomerGuard (cho PaymentsModule), ProductCatalogController (cho
- * ManagerModule) và ORDER_FINALIZER — payments chỉ thấy interface IOrderFinalizer, không thấy
- * PlaceOrderController.
+ * ManagerModule), PlaceOrderController (cho ReconciliationService chốt lại đơn đã trả tiền) và
+ * ORDER_FINALIZER — payments chỉ thấy interface IOrderFinalizer, không thấy PlaceOrderController.
  *
  * Cohesion - Functional (mức package). Toàn bộ luồng mua hàng của khách: phiên, danh mục, giỏ, đặt
  * hàng.
@@ -19,6 +19,6 @@ import { CartApi, CheckoutApi, DeliveryLocationApi, HealthApi, ProductCatalogApi
   controllers: [HealthApi, SessionApi, ProductCatalogApi, DeliveryLocationApi, CartApi, CheckoutApi],
   providers: [Sessions, CustomerGuard, CartController, ProductCatalogController, PlaceOrderController,
     { provide: ORDER_FINALIZER, useExisting: PlaceOrderController }],
-  exports: [Sessions, CustomerGuard, ProductCatalogController, ORDER_FINALIZER],
+  exports: [Sessions, CustomerGuard, ProductCatalogController, PlaceOrderController, ORDER_FINALIZER],
 })
 export class CustomerModule {}

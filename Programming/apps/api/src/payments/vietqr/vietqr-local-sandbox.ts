@@ -1,3 +1,5 @@
+import { config } from 'dotenv';
+import { resolve } from 'node:path';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, IncomingMessage, Server } from 'node:http';
 import { FetchTransport, HttpTransport, TransportRequest, TransportResponse } from '../http-client';
@@ -101,7 +103,7 @@ export function createVietQRLocalSandbox(options: VietQRLocalSandboxOptions) {
       const transactionId = `LOCALTX${++txSeq}_${record.orderId}`;
       try {
         const basic = Buffer.from(`${options.callbackUsername}:${options.callbackPassword}`).toString('base64');
-        const tokenRes = await transport.send(`${aimsBase}/token_generate`, {
+        const tokenRes = await transport.send(`${aimsBase}/api/token_generate`, {
           method: 'POST', headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json' }, body: '{}',
         });
         const accessToken = tokenRes.body?.access_token;
@@ -181,6 +183,7 @@ export function startVietQRLocalSandbox(
 }
 
 if (require.main === module) {
+  config({ path: resolve(__dirname, '../../../../../.env'), quiet: true });
   const port = Number(process.env.VIETQR_LOCAL_SANDBOX_PORT || 4101);
   const host = process.env.VIETQR_LOCAL_SANDBOX_HOST || '127.0.0.1';
   startVietQRLocalSandbox({

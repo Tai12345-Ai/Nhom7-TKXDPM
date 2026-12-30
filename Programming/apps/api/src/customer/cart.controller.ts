@@ -10,7 +10,9 @@ export interface CartLine {
 export interface CartView { items: CartLine[]; subtotalExVAT: number; totalQuantity: number; hasStockIssue: boolean }
 
 const MAX_QUANTITY = 99;
-const LINES_SQL = `SELECT p.*, c."quantity", GREATEST(0,p."stockQuantity"-COALESCE((SELECT SUM(r."quantity") FROM "StockReservation" r WHERE r."productId"=p."productId" AND r."state"='HELD'),0))::int AS "availableStockQuantity"
+/** Hàng mà chính phiên này đang giữ (mã QR/PayPal chưa trả) không được tính là "người khác đã giữ". */
+const HELD_BY_OTHERS = `FROM "StockReservation" r WHERE r."state"='HELD' AND NOT EXISTS (SELECT 1 FROM "PaymentAttempt" t JOIN "InvoiceAccess" i USING ("invoiceId") WHERE t."attemptId"=r."attemptId" AND i."sessionId"=`;
+const LINES_SQL = `SELECT p.*, c."quantity", GREATEST(0,p."stockQuantity"-COALESCE((SELECT SUM(r."quantity") ${HELD_BY_OTHERS}$1) AND r."productId"=p."productId"),0))::int AS "availableStockQuantity"
   FROM "CartLine" c JOIN "MediaProduct" p USING ("productId") WHERE c."sessionId"=$1 ORDER BY p."productId"`;
 
 function validQuantity(productId: number, quantity: number) {
@@ -81,8 +83,8 @@ export class CartController {
       const previous = (await client.query('SELECT "quantity" FROM "CartLine" WHERE "sessionId"=$1 AND "productId"=$2', [sessionId, productId])).rows[0]?.quantity ?? 0;
       const next = nextQuantity(previous);
       if (next > MAX_QUANTITY) throw new InvalidInputException('Mỗi sản phẩm được mua tối đa 99 đơn vị trong một giỏ hàng.');
-      const held = Number((await client.query('SELECT COALESCE(SUM("quantity"),0)::int AS held FROM "StockReservation" WHERE "productId"=$1 AND "state"=\'HELD\'', [productId])).rows[0].held);
-      if (next > product.stockQuantity - held) throw new InsufficientStockException(`Sản phẩm chỉ còn ${product.stockQuantity - held} đơn vị có thể mua.`);
+      const held = Number((await client.query(`SELECT COALESCE(SUM(r."quantity"),0)::int AS held ${HELD_BY_OTHERS}$2) AND r."productId"=$1`, [productId, sessionId])).rows[0].held);
+      if (next > product.stockQuantity - held) throw new InsufficientStockException(`Sản phẩm chỉ còn ${Math.max(0, product.stockQuantity - held)} đơn vị có thể mua.`);
       await client.query('INSERT INTO "CartLine" ("sessionId","productId","quantity") VALUES ($1,$2,$3) ON CONFLICT ("sessionId","productId") DO UPDATE SET "quantity"=EXCLUDED."quantity"', [sessionId, productId, next]);
       await this.touch(client, sessionId);
     });

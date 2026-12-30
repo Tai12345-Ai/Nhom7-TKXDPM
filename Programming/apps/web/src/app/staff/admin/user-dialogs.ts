@@ -23,7 +23,7 @@ export const ROLE_OPTIONS: { value: RoleName; label: string; hint: string }[] = 
   selector: 'aims-user-form',
   imports: [Modal, ReactiveFormsModule],
   template: `
-    <aims-modal [heading]="account() ? 'Đổi email tài khoản #' + account()!.userId : 'Tạo tài khoản nhân viên'" eyebrow="TÀI KHOẢN" size="sm">
+    <aims-modal [heading]="account() ? 'Đổi email tài khoản #' + account()!.userId : 'Tạo tài khoản nhân viên'" eyebrow="TÀI KHOẢN" size="sm" [dirty]="form.dirty">
       <form id="user-form" class="form" [formGroup]="form" (ngSubmit)="submitUser()" novalidate>
         <div class="field">
           <label for="uf-email">Email <span class="req">*</span></label>
@@ -35,7 +35,7 @@ export const ROLE_OPTIONS: { value: RoleName; label: string; hint: string }[] = 
           <div class="field">
             <label for="uf-password">Mật khẩu ban đầu <span class="req">*</span></label>
             <input id="uf-password" type="password" formControlName="password" autocomplete="new-password" maxlength="128">
-            <p class="caption">12–128 ký tự. Hãy giao riêng cho nhân viên và yêu cầu họ đổi sau lần đăng nhập đầu.</p>
+            <p class="caption">12–128 ký tự. Hãy giao riêng cho nhân viên; hệ thống bắt đổi mật khẩu ở lần đăng nhập đầu.</p>
             @if (invalid('password')) { <p class="field-error">Mật khẩu cần ít nhất 12 ký tự.</p> }
           </div>
           <fieldset class="field">
@@ -48,7 +48,7 @@ export const ROLE_OPTIONS: { value: RoleName; label: string; hint: string }[] = 
         }
       </form>
       <div modal-actions>
-        <button type="button" class="btn btn--ghost" (click)="modal().close()">Hủy</button>
+        <button type="button" class="btn btn--ghost" (click)="modal().requestClose()">Hủy</button>
         <button type="submit" form="user-form" class="btn btn--primary" [disabled]="busy()">{{ account() ? 'Lưu email' : 'Tạo tài khoản' }}</button>
       </div>
     </aims-modal>`,
@@ -105,7 +105,7 @@ export class UserFormDialog {
   selector: 'aims-role-assignment',
   imports: [Modal, ReactiveFormsModule],
   template: `
-    <aims-modal heading="Phân vai trò" [eyebrow]="account()?.email ?? ''" size="sm">
+    <aims-modal heading="Phân vai trò" [eyebrow]="account()?.email ?? ''" size="sm" [dirty]="form.dirty">
       <form id="role-form" class="form" [formGroup]="form" (ngSubmit)="submitRole()">
         @for (r of roles; track r.value) {
           <label class="radio-card"><input type="radio" formControlName="roleName" [value]="r.value">
@@ -114,7 +114,7 @@ export class UserFormDialog {
         <p class="caption">Người dùng sẽ bị đăng xuất để áp dụng quyền mới.</p>
       </form>
       <div modal-actions>
-        <button type="button" class="btn btn--ghost" (click)="modal().close()">Hủy</button>
+        <button type="button" class="btn btn--ghost" (click)="modal().requestClose()">Hủy</button>
         <button type="submit" form="role-form" class="btn btn--primary" [disabled]="busy()">Lưu vai trò</button>
       </div>
     </aims-modal>`,

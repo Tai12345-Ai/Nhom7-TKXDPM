@@ -247,9 +247,13 @@ form.topbar__search input[type="search"]:focus { box-shadow: none; }
 .price { color: var(--ink); font-size: 18px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stock { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .stock.is-out, .detail__stock.is-out { color: var(--danger); font-weight: 600; }
-.product .btn--add { margin-top: 10px; }
+.product .btn--add { margin-top: 8px; }
+.product__qty { display: block; margin-top: auto; padding-top: 10px; }
+.product__qty .qty { display: flex; height: 38px; }
+.product__qty .qty__input { flex: 1; width: auto; min-width: 0; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 28px; flex-wrap: wrap; }
 .pager__num { min-width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; cursor: pointer; font-weight: 600; touch-action: manipulation; }
+.pager__gap { padding: 0 4px; color: var(--muted); }
 .pager__num.is-on { background: var(--primary); border-color: var(--primary); color: #fff; }
 
 /* ---------- Bìa sản phẩm (ProductCover) ----------
@@ -482,7 +486,12 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary)
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- Toasts ---------- */
-.toasts { position: fixed; z-index: 100; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
+.modal__discard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 24px; background: var(--bg); border-top: 1px solid var(--line-2); font-weight: 500; }
+.modal__discard span { flex: 1 1 220px; }
+body:has(dialog[open]) .toasts { inset: 16px auto auto 50%; transform: translateX(-50%); }
+.toasts:not(:popover-open) { display: none; }
+.toasts { position: fixed; inset: auto 20px 20px auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; display: flex; flex-direction: column; gap: 8px; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
+body:has(dialog[open]) .toasts { inset: 16px auto auto 50%; transform: translateX(-50%); }
 .toast { pointer-events: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 12px 11px 16px; border-radius: 12px; background: var(--ink); color: #fff; box-shadow: var(--shadow-lg); border: 1px solid rgb(255 255 255 / 14%); animation: pop .2s ease-out; font-weight: 500; font-size: 13.5px; }
 .toast--success { background: #13392a; border-color: rgb(79 211 154 / 38%); }
 .toast--error { background: #3f191e; border-color: rgb(255 123 123 / 42%); }
@@ -520,6 +529,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary)
 
 /* Tables (staff) */
 .table-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; min-height: 44px; }
+.evidence { max-height: 220px; overflow: auto; margin: 8px 0 0; padding: 12px; border-radius: 8px; background: var(--bg); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .table-toolbar__search { max-width: 360px; }
 .table-toolbar__bulk { display: flex; align-items: center; gap: 12px; }
 .table-wrap { overflow-x: auto; margin: 0 -24px; padding: 0 24px; }

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Database, Queryable } from '../infrastructure/database';
 import { DeletionQuotaExceededException, InvalidInputException, InvalidOrderStateException, ResourceNotFoundException } from '../exceptions/aims.exceptions';
-import { requireActiveRole } from '../staff/staff-authorization';
-import { COMMON_COLUMNS as common, integer, ProductInput, text, validateProduct } from './product-validation';
+import { requireActiveRole, requireActiveRoleForRead } from '../staff/staff-authorization';
+import { COMMON_COLUMNS as common, integer, normalizeProduct, ProductInput, SUBTYPES, text, validateProduct } from './product-validation';
 import { MediaProductCreator, mediaCreatorFor } from './media/media-product-creator';
 export type { ProductInput } from './product-validation';
 
@@ -29,7 +29,7 @@ const MAX_DELETE_PER_DAY = 20;
  *
  * [SRP-04] VI PHẠM. Lớp gánh năm trách nhiệm: CUD MediaProduct, ghi bảng subtype và credits/tracks/sections
  *   (subtype), ghi nhật ký ProductHistory (history), chính sách quota xóa 10/lần - 20/ngày (removeProducts)
- *   và điều chỉnh tồn kho (adjustStock). Mỗi quy tắc nghiệp vụ đổi đều sửa cùng một lớp 127 dòng.
+ *   và điều chỉnh tồn kho (adjustStock). Mỗi quy tắc nghiệp vụ đổi đều sửa cùng một lớp gần 190 dòng.
  *   → Cải tiến: ProductRepository + MediaTypeHandler (OCP-02), ProductHistoryRecorder, DeletionQuotaPolicy,
  *   StockAdjustmentService; controller chỉ điều phối transaction và kiểm tra quyền.
  * [OCP-02] ĐÃ CẢI TIẾN một phần (Design Pattern: Factory Method, thư mục media/). Kiểm tra riêng và ghi
@@ -44,17 +44,36 @@ const MAX_DELETE_PER_DAY = 20;
 @Injectable()
 export class ProductManagementController {
   constructor(private readonly db: Database) {}
-  async listProducts(userId: number, page = 1) {
+  async listProducts(userId: number, page = 1, keyword = '') {
     if (!Number.isInteger(page) || page < 1 || page > 100000) throw new InvalidInputException('Trang không hợp lệ.');
-    return this.db.transaction(async client => {
-      await this.authorize(client, userId);
-      return { page, pageSize: 20, items: (await client.query('SELECT * FROM "MediaProduct" ORDER BY "productId" LIMIT 20 OFFSET $1', [(page - 1) * 20])).rows };
-    });
+    if (typeof keyword !== 'string' || keyword.length > 100) throw new InvalidInputException('Từ khóa tối đa 100 ký tự.');
+    await requireActiveRoleForRead(this.db, userId, 'PRODUCT_MANAGER');
+    const q = keyword.trim(), like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+    const where = '($1=\'\' OR "title" ILIKE $2 OR "barcode" ILIKE $2 OR "productId"::text=$1)';
+    const total = (await this.db.query(`SELECT COUNT(*)::int AS "total" FROM "MediaProduct" WHERE ${where}`, [q, like])).rows[0]?.total ?? 0;
+    const items = (await this.db.query(`SELECT * FROM "MediaProduct" WHERE ${where} ORDER BY "productId" LIMIT 20 OFFSET $3`, [q, like, (page - 1) * 20])).rows;
+    return { page, pageSize: 20, total, items };
   }
   private authorize(client: Queryable, userId: number) { return requireActiveRole(client, userId, 'PRODUCT_MANAGER'); }
   private history(client: Queryable, userId: number, productId: number, operation: string, details: unknown, titleSnapshot: string | null = null, barcodeSnapshot: string | null = null) {
     return client.query('INSERT INTO "ProductHistory" ("productId","productIdSnapshot","userId","operationType","changeDetails","productTitleSnapshot","barcodeSnapshot") VALUES ($1,$1,$2,$3,$4,$5,$6)',
       [productId, userId, operation, JSON.stringify(details), titleSnapshot, barcodeSnapshot]);
+  }
+  /** Toàn bộ thông tin sản phẩm (kể cả bảng riêng theo loại) để lịch sử cho thấy giá trị cũ của mọi trường. */
+  // Lab 12 [SRP-04]: thuộc ProductHistoryRecorder khi tách lớp.
+  private async snapshot(client: Queryable, row: any) {
+    const id = row.productId, subtype = SUBTYPES[row.category as ProductInput['category']], details: Record<string, unknown> = {};
+    if (subtype) {
+      const columns = [...subtype.required, ...subtype.optional];
+      const stored = (await client.query(`SELECT ${columns.map(c => c.endsWith('Date') ? `"${c}"::text AS "${c}"` : `"${c}"`).join(',')} FROM "${subtype.table}" WHERE "productId"=$1`, [id])).rows[0];
+      if (stored) for (const column of columns) details[column] = stored[column];
+    }
+    const names = async (sql: string) => (await client.query(sql, [id])).rows.map(r => r.name);
+    return { ...row, details,
+      authors: await names('SELECT a."name" FROM "Author" a JOIN "BookAuthor" b USING ("authorId") WHERE b."productId"=$1 ORDER BY a."authorId"'),
+      artists: await names('SELECT a."name" FROM "Artist" a JOIN "CDArtist" c USING ("artistId") WHERE c."productId"=$1 ORDER BY a."artistId"'),
+      tracks: (await client.query('SELECT "title","length" FROM "Track" WHERE "productId"=$1 ORDER BY "trackId"', [id])).rows,
+      sections: await names('SELECT "name" FROM "NewspaperSection" WHERE "productId"=$1 ORDER BY "sectionId"') };
   }
   /** Kiểm tra chung rồi để creator của đúng loại media kiểm tra phần riêng (Factory Method). */
   private prepare(input: ProductInput): MediaProductCreator {
@@ -63,8 +82,8 @@ export class ProductManagementController {
     creator.validate(input);
     return creator;
   }
-  async addProduct(userId: number, input: ProductInput) {
-    const creator = this.prepare(input);
+  async addProduct(userId: number, raw: ProductInput) {
+    const input = normalizeProduct(raw), creator = this.prepare(input);
     return this.db.transaction(async client => {
       await this.authorize(client, userId);
       const row = await client.query(`INSERT INTO "MediaProduct" (${common.map(c => `"${c}"`).join(',')},"status") VALUES (${common.map((_, i) => '$' + (i + 1)).join(',')},$12) RETURNING "productId"`, [...common.map(c => input[c]), input.stockQuantity ? 'AVAILABLE' : 'OUT_OF_STOCK']);
@@ -74,21 +93,25 @@ export class ProductManagementController {
       return { productId };
     });
   }
-  async updateProduct(userId: number, productId: number, input: ProductInput) {
-    const creator = this.prepare(input);
+  async updateProduct(userId: number, productId: number, raw: ProductInput) {
+    const input = normalizeProduct(raw), creator = this.prepare(input);
     return this.db.transaction(async client => {
       await this.authorize(client, userId);
       const previous = (await client.query('SELECT * FROM "MediaProduct" WHERE "productId"=$1 FOR UPDATE', [productId])).rows[0];
       if (!previous) throw new ResourceNotFoundException('Không tìm thấy sản phẩm.');
-      if (previous.stockQuantity !== input.stockQuantity) throw new InvalidInputException('Đổi tồn kho phải dùng chức năng điều chỉnh và ghi lý do.');
-      await client.query(`UPDATE "MediaProduct" SET ${common.map((c, i) => `"${c}"=$${i + 2}`).join(',')} WHERE "productId"=$1`, [productId, ...common.map(c => input[c])]);
+      if (input.version !== undefined && input.version !== previous.version) throw new InvalidOrderStateException('Sản phẩm vừa được người khác sửa. Hãy đóng biểu mẫu, tải lại danh sách rồi sửa trên bản mới nhất.');
+      // Biểu mẫu không sửa tồn kho: hàng bán ra trong lúc đang sửa không được làm mất công nhập hoặc ghi đè số tồn.
+      if (input.version !== undefined) input.stockQuantity = previous.stockQuantity;
+      else if (previous.stockQuantity !== input.stockQuantity) throw new InvalidInputException('Đổi tồn kho phải dùng chức năng điều chỉnh và ghi lý do.');
+      const before = await this.snapshot(client, previous);
+      await client.query(`UPDATE "MediaProduct" SET ${common.map((c, i) => `"${c}"=$${i + 2}`).join(',')},"version"="version"+1 WHERE "productId"=$1`, [productId, ...common.map(c => input[c])]);
       // Owned subtype data is replaceable; financial/product-operation snapshots remain immutable.
       await client.query('DELETE FROM "BookAuthor" WHERE "productId"=$1', [productId]);
       await client.query('DELETE FROM "CDArtist" WHERE "productId"=$1', [productId]);
       // Lab 12 [OCP-02]: danh sách bảng subtype cố định → MediaTypeHandler.deleteDetails().
       for (const table of ['Book', 'CD', 'DVD', 'Newspaper']) await client.query(`DELETE FROM "${table}" WHERE "productId"=$1`, [productId]);
       await creator.save(client, productId, input);
-      await this.history(client, userId, productId, 'EDIT', { before: previous, after: input }, input.title, input.barcode);
+      await this.history(client, userId, productId, 'EDIT', { before, after: input }, input.title, input.barcode);
       return { productId };
     });
   }
@@ -106,16 +129,29 @@ export class ProductManagementController {
       await client.query(`INSERT INTO "ProductDeletionQuota" ("userId","businessDate","deletedCount") VALUES ($1,${day},$2) ON CONFLICT ("userId","businessDate") DO UPDATE SET "deletedCount"="ProductDeletionQuota"."deletedCount"+EXCLUDED."deletedCount"`, [userId, ids.length]);
       const deleted: number[] = [], deactivated: number[] = [];
       for (const row of products) {
-        await this.history(client, userId, row.productId, row.stockQuantity === 0 ? 'DELETE' : 'DEACTIVATE', row, row.title ?? null, row.barcode ?? null);
+        await this.history(client, userId, row.productId, row.stockQuantity === 0 ? 'DELETE' : 'DEACTIVATE', await this.snapshot(client, row), row.title ?? null, row.barcode ?? null);
         if (row.stockQuantity === 0) {
           // Unpaid cart entries may reference an unavailable item; financial records retain snapshots.
           await client.query('DELETE FROM "CartLine" WHERE "productId"=$1', [row.productId]);
           await client.query('DELETE FROM "MediaProduct" WHERE "productId"=$1', [row.productId]); deleted.push(row.productId);
         } else {
-          await client.query('UPDATE "MediaProduct" SET "status"=\'DEACTIVATED\' WHERE "productId"=$1', [row.productId]); deactivated.push(row.productId);
+          await client.query('UPDATE "MediaProduct" SET "status"=\'DEACTIVATED\',"version"="version"+1 WHERE "productId"=$1', [row.productId]); deactivated.push(row.productId);
         }
       }
       return { deleted, deactivated };
+    });
+  }
+  /** Bán lại sản phẩm đã ngừng bán; còn hàng thì mua được ngay, hết hàng thì hiện "Hết hàng". */
+  async reactivateProduct(userId: number, productId: number) {
+    return this.db.transaction(async client => {
+      await this.authorize(client, userId);
+      const row = (await client.query('SELECT * FROM "MediaProduct" WHERE "productId"=$1 FOR UPDATE', [productId])).rows[0];
+      if (!row) throw new ResourceNotFoundException('Không tìm thấy sản phẩm.');
+      if (row.status !== 'DEACTIVATED') throw new InvalidOrderStateException('Sản phẩm đang được bán, không cần bán lại.');
+      const status = row.stockQuantity > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK';
+      await client.query('UPDATE "MediaProduct" SET "status"=$2,"version"="version"+1 WHERE "productId"=$1', [productId, status]);
+      await this.history(client, userId, productId, 'REACTIVATE', { status }, row.title ?? null, row.barcode ?? null);
+      return { productId, status };
     });
   }
   async adjustStock(userId: number, productId: number, change: number, reason: string) {
@@ -132,9 +168,15 @@ export class ProductManagementController {
       return { productId, stockQuantity: row.stockQuantity + change };
     });
   }
+  /** Các lần điều chỉnh tồn kho kèm lý do và người thực hiện. */
+  async getStockAdjustments(userId: number, productId: number) {
+    await requireActiveRoleForRead(this.db, userId, 'PRODUCT_MANAGER');
+    return (await this.db.query(`SELECT s."adjustmentId",s."quantityChange",s."reason",s."adjustedAt",u."email" AS "changedBy" FROM "StockAdjustment" s
+      LEFT JOIN "UserAccount" u USING ("userId") WHERE s."productIdSnapshot"=$1 ORDER BY s."adjustmentId" DESC`, [productId])).rows;
+  }
   async getProductHistory(userId: number, productId: number) {
     return this.db.transaction(async client => {
-      await this.authorize(client, userId);
+      await requireActiveRoleForRead(client, userId, 'PRODUCT_MANAGER');
       return (await client.query('SELECT * FROM "ProductHistory" WHERE "productIdSnapshot"=$1 ORDER BY "historyId" DESC', [productId])).rows;
     });
   }

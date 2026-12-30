@@ -1,5 +1,6 @@
 // Explicit operator command. SMTP/provider credentials must be configured; unit/integration tests never run this.
 process.env.OUTBOX_AUTO_DELIVERY = 'false';
+process.env.PAYMENT_RECONCILIATION = 'false';
 const { NestFactory } = require('@nestjs/core');
 const { setTimeout: delay } = require('node:timers/promises');
 require('../apps/api/dist/main'); // Resolve project .env before building the application context.

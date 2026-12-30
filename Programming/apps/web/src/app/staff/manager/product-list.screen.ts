@@ -1,9 +1,10 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { CategoryPipe, VndPipe } from '../../core/format';
 import { MediaProduct } from '../../core/models';
 import { NoticeService } from '../../core/notice.service';
 import { Modal } from '../../ui/modal';
+import { Pager } from '../../ui/pager';
 import { StatusBadge } from '../../ui/status-badge';
 import { ProductManagementClient } from '../data/product-management.client';
 import { StaffErrors } from '../staff-access';
@@ -22,7 +23,7 @@ const PAGE_SIZE = 20;
  */
 @Component({
   selector: 'aims-product-list',
-  imports: [ProductFormDialog, StockAdjustmentDialog, Modal, StatusBadge, VndPipe, CategoryPipe],
+  imports: [Pager, ProductFormDialog, StockAdjustmentDialog, Modal, StatusBadge, VndPipe, CategoryPipe],
   template: `
     <header class="page-head page-head--row">
       <div>
@@ -34,8 +35,8 @@ const PAGE_SIZE = 20;
 
     <div class="card">
       <div class="table-toolbar">
-        <input type="search" class="table-toolbar__search" placeholder="Lọc nhanh trong trang theo tên hoặc mã…" aria-label="Lọc sản phẩm"
-               [value]="filter()" (input)="filter.set($any($event.target).value)">
+        <input type="search" class="table-toolbar__search" placeholder="Tìm theo tên, mã hoặc mã vạch…" aria-label="Tìm sản phẩm" maxlength="100"
+               (input)="search($any($event.target).value)">
         <div class="table-toolbar__bulk" aria-live="polite">
           @if (selected().size) {
             <span>Đã chọn <strong>{{ selected().size }}</strong>/{{ maxDelete }}</span>
@@ -53,7 +54,7 @@ const PAGE_SIZE = 20;
           </tr></thead>
           <tbody>
             @if (loading()) { <tr><td colspan="7" class="table__empty">Đang tải…</td></tr> }
-            @for (p of visible(); track p.productId) {
+            @for (p of items(); track p.productId) {
               <tr [class.is-selected]="selected().has(p.productId)">
                 <td class="col-check"><input type="checkbox" [checked]="selected().has(p.productId)"
                     [disabled]="!selected().has(p.productId) && selected().size >= maxDelete"
@@ -65,21 +66,21 @@ const PAGE_SIZE = 20;
                 <td><aims-status [status]="p.status" /></td>
                 <td class="col-actions">
                   <button type="button" class="btn btn--ghost btn--sm" (click)="edit(p.productId)">Sửa</button>
-                  <button type="button" class="btn btn--ghost btn--sm" (click)="stock().open(p)" [disabled]="p.status === 'DEACTIVATED'">Tồn kho</button>
+                  @if (p.status === 'DEACTIVATED') {
+                    <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="requestReactivate(p)">Bán lại</button>
+                  } @else {
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="stock().open(p)">Tồn kho</button>
+                  }
                   <button type="button" class="btn btn--ghost btn--sm" (click)="history(p.productId)">Lịch sử</button>
                 </td>
               </tr>
             } @empty {
-              @if (!loading()) { <tr><td colspan="7" class="table__empty">Không có sản phẩm nào.</td></tr> }
+              @if (!loading()) { <tr><td colspan="7" class="table__empty">{{ keyword() ? 'Không có sản phẩm nào khớp “' + keyword() + '”.' : 'Không có sản phẩm nào.' }}</td></tr> }
             }
           </tbody>
         </table>
       </div>
-      <nav class="pager" aria-label="Phân trang sản phẩm">
-        <button type="button" class="btn btn--ghost btn--sm" [disabled]="page() === 1 || loading()" (click)="goTo(page() - 1)">‹ Trước</button>
-        <span>Trang {{ page() }}</span>
-        <button type="button" class="btn btn--ghost btn--sm" [disabled]="items().length < pageSize || loading()" (click)="goTo(page() + 1)">Sau ›</button>
-      </nav>
+      <aims-pager [page]="page()" [total]="total()" [pageSize]="pageSize" [busy]="loading()" unit="sản phẩm" (go)="goTo($event)" />
     </div>
 
     <aims-product-form (saved)="load()" />
@@ -112,31 +113,44 @@ export class ProductListScreen {
   protected readonly page = signal(1);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
-  protected readonly filter = signal('');
+  protected readonly keyword = signal('');
+  protected readonly total = signal(0);
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private revision = 0;
   protected readonly selected = signal(new Set<number>());
-  protected readonly visible = computed(() => {
-    const term = this.filter().trim().toLowerCase();
-    return term ? this.items().filter(p => p.title.toLowerCase().includes(term) || String(p.productId) === term.replace('#', '')) : this.items();
-  });
   protected readonly selectedStats = computed(() => {
     const chosen = this.items().filter(p => this.selected().has(p.productId));
     return { zero: chosen.filter(p => p.stockQuantity === 0).length, inStock: chosen.filter(p => p.stockQuantity > 0).length };
   });
 
-  constructor() { void this.load(); }
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
+    void this.load();
+  }
 
   protected emptySet() { return new Set<number>(); }
 
   async load() {
+    const revision = ++this.revision;
     this.loading.set(true);
     try {
-      const result = await this.products.listProducts(this.page());
+      const result = await this.products.listProducts(this.page(), this.keyword());
+      if (revision !== this.revision) return;
+      this.total.set(result.total ?? result.items.length);
+      const lastPage = Math.max(1, Math.ceil(this.total() / PAGE_SIZE));
+      if (this.page() > lastPage) { this.goTo(lastPage); return; }
       this.items.set(result.items.map(p => ({ ...p, currentPrice: Number(p.currentPrice), originalValue: Number(p.originalValue) })));
     } catch (error) {
       this.errors.handle(error);
     } finally {
-      this.loading.set(false);
+      if (revision === this.revision) this.loading.set(false);
     }
+  }
+
+  /** Tìm trên toàn bộ danh mục ở máy chủ, chờ người dùng gõ xong. */
+  search(text: string) {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => { this.keyword.set(text.trim().replace(/^#(?=\d+$)/, '')); this.goTo(1); }, 300);
   }
 
   goTo(page: number) { this.page.set(page); this.selected.set(new Set()); void this.load(); }
@@ -152,6 +166,19 @@ export class ProductListScreen {
   async edit(productId: number) {
     try { this.form().open(await this.products.getProduct(productId)); }
     catch (error) { this.errors.handle(error); }
+  }
+
+  async requestReactivate(product: MediaProduct) {
+    this.busy.set(true);
+    try {
+      const { status } = await this.products.reactivateProduct(product.productId);
+      this.notices.success(status === 'OUT_OF_STOCK' ? `“${product.title}” đã được bán lại nhưng đang hết hàng.` : `Đã bán lại “${product.title}”.`);
+      await this.load();
+    } catch (error) {
+      this.errors.handle(error);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   history(productId: number) { void this.router.navigate(['/staff/history'], { queryParams: { id: productId } }); }

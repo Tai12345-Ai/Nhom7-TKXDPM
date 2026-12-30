@@ -5,6 +5,10 @@ import { AIMSException } from '../exceptions/aims.exceptions';
 import { PaymentException } from '../payments/payment.exceptions';
 import { OutboxEvent } from './outbox-events';
 
+/** 1, 2, 4... phút, tối đa 6 giờ; sau 12 lần (hơn một ngày) thì dừng để khỏi gửi mãi tới địa chỉ hỏng. */
+const MAX_ATTEMPTS = 12;
+export const retryDelayMinutes = (attempts: number) => Math.min(360, 2 ** Math.max(0, attempts - 1));
+
 export type OutboxHandler = (event: OutboxEvent) => Promise<void>;
 
 /**
@@ -17,7 +21,8 @@ export type OutboxHandler = (event: OutboxEvent) => Promise<void>;
  *   thuộc PAYMENT_PROVIDERS/ICardPayment hay EmailSender.
  * - External. Bảng OutboxEvent (lease bằng FOR UPDATE SKIP LOCKED).
  *
- * Cohesion - Functional. Lấy một job đến hạn, giao cho handler đúng loại, ghi SENT/FAILED để thử lại.
+ * Cohesion - Functional. Lấy một job đến hạn, giao cho handler đúng loại, ghi SENT/FAILED để thử lại,
+ * ABANDONED khi đã thử quá MAX_ATTEMPTS lần.
  */
 /**
  * Lab 12 - Design Principles (SOLID) · PIC: Ngô Vũ Minh, Dương Thanh Minh
@@ -39,11 +44,12 @@ export class OutboxDispatcher {
     if (!handler) throw new Error('OUTBOX_EVENT_UNSUPPORTED');
     await handler(event);
   }
-  async runOnce() {
+  /** eventTypes: chỉ xử lý các loại này (ví dụ hoàn tiền chạy cả khi chưa bật gửi email); bỏ trống là mọi loại. */
+  async runOnce(eventTypes?: string[]) {
     const lease = randomUUID();
     const event = await this.db.transaction(async client => {
-      const row = (await client.query(`SELECT * FROM "OutboxEvent" WHERE ("state" IN ('PENDING','FAILED') AND "availableAt"<=NOW())
-        OR ("state"='PROCESSING' AND "lockedUntil"<NOW()) ORDER BY "eventId" LIMIT 1 FOR UPDATE SKIP LOCKED`)).rows[0];
+      const row = (await client.query(`SELECT * FROM "OutboxEvent" WHERE (("state" IN ('PENDING','FAILED') AND "availableAt"<=NOW())
+        OR ("state"='PROCESSING' AND "lockedUntil"<NOW())) AND ($1::text[] IS NULL OR "eventType"=ANY($1::text[])) ORDER BY "eventId" LIMIT 1 FOR UPDATE SKIP LOCKED`, [eventTypes ?? null])).rows[0];
       if (!row) return null;
       await client.query('UPDATE "OutboxEvent" SET "state"=\'PROCESSING\',"attempts"="attempts"+1,"lockedUntil"=NOW()+INTERVAL \'2 minutes\',"leaseToken"=$2 WHERE "eventId"=$1', [row.eventId, lease]);
       return row;
@@ -56,7 +62,10 @@ export class OutboxDispatcher {
       // No recipient, token, password or raw provider error is included in operational error storage.
       // Lab 12 [DIP-06][LSP-01]: downcast sang PaymentException của package payments.
       const code = error instanceof PaymentException ? error.code : error instanceof AIMSException ? error.name : 'DELIVERY_FAILED';
-      await this.db.query('UPDATE "OutboxEvent" SET "state"=\'FAILED\',"availableAt"=NOW()+INTERVAL \'1 minute\',"leaseToken"=NULL,"lockedUntil"=NULL,"lastError"=$3 WHERE "eventId"=$1 AND "leaseToken"=$2', [event.eventId, lease, code]);
+      const attempts = Number((event as { attempts?: number }).attempts ?? 0) + 1;
+      // Hoàn tiền còn đang chờ PayPal thì không bao giờ bỏ, chỉ giãn thời gian hỏi lại.
+      const giveUp = attempts >= MAX_ATTEMPTS && !(error instanceof PaymentException && error.uncertain);
+      await this.db.query('UPDATE "OutboxEvent" SET "state"=$4,"availableAt"=NOW()+$5*INTERVAL \'1 minute\',"leaseToken"=NULL,"lockedUntil"=NULL,"lastError"=$3 WHERE "eventId"=$1 AND "leaseToken"=$2', [event.eventId, lease, code, giveUp ? 'ABANDONED' : 'FAILED', retryDelayMinutes(attempts)]);
     }
     return true;
   }

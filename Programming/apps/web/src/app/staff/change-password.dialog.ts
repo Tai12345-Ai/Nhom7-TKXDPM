@@ -16,7 +16,7 @@ import { AuthenticationClient } from './data/authentication.client';
   selector: 'aims-change-password',
   imports: [Modal, ReactiveFormsModule],
   template: `
-    <aims-modal heading="Đổi mật khẩu" eyebrow="TÀI KHOẢN" size="sm" (closed)="reset()">
+    <aims-modal heading="Đổi mật khẩu" eyebrow="TÀI KHOẢN" size="sm" [dirty]="form.dirty" (closed)="reset()">
       <form id="change-password-form" class="form" [formGroup]="form" (ngSubmit)="submitNewPassword()" novalidate>
         <div class="field">
           <label for="cp-old">Mật khẩu hiện tại <span class="req">*</span></label>
@@ -37,7 +37,7 @@ import { AuthenticationClient } from './data/authentication.client';
         @if (error()) { <p class="callout callout--danger" role="alert">{{ error() }}</p> }
       </form>
       <div modal-actions>
-        <button type="button" class="btn btn--ghost" (click)="modal().close()">Hủy</button>
+        <button type="button" class="btn btn--ghost" (click)="modal().requestClose()">Hủy</button>
         <button type="submit" form="change-password-form" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Đang lưu…' : 'Đổi mật khẩu' }}</button>
       </div>
     </aims-modal>`,

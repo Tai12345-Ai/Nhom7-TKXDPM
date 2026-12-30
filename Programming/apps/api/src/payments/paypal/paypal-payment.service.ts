@@ -1,5 +1,5 @@
 import { HttpTransport } from '../http-client';
-import { InvalidPaymentException, PaymentConfigurationException, PaymentDeclinedException, PaymentOutcomeUnknownException, PaymentPendingException } from '../payment.exceptions';
+import { InvalidPaymentException, PaymentConfigurationException, PaymentDeclinedException, PaymentNotApprovedException, PaymentOutcomeUnknownException } from '../payment.exceptions';
 import { CardPaymentRequest, CardPaymentSession, IPaymentCard, ProviderAmount, RefundResult, VerifiedPayment } from '../payment.types';
 import { createPayPalHttpClient, PayPalOrdersClient, PayPalPaymentsClient } from './paypal.clients';
 import { isPayPalIdentifier, PayPalConfig, PayPalMapper } from './paypal.mapper';
@@ -70,7 +70,7 @@ export class PayPalPaymentService implements IPaymentCard {
       return this.mapper.verifyCapture(await this.orders.captureOrder(orderId, captureRequestId), orderId, expected);
     }
     if (order?.status === 'VOIDED') throw new PaymentDeclinedException();
-    if (order?.status === 'CREATED' || order?.status === 'PAYER_ACTION_REQUIRED') throw new PaymentPendingException();
+    if (order?.status === 'CREATED' || order?.status === 'PAYER_ACTION_REQUIRED') throw new PaymentNotApprovedException();
     return this.mapper.verifyCapture(order, orderId, expected);
   }
   async refundCapture(captureId: string, amount: ProviderAmount, requestId: string): Promise<RefundResult> {

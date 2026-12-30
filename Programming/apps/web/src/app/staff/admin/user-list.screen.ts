@@ -1,7 +1,8 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
-import { UserAccount } from '../../core/models';
+import { Component, inject, signal, viewChild } from '@angular/core';
+import { AccountStatus, UserAccount } from '../../core/models';
 import { NoticeService } from '../../core/notice.service';
 import { Modal } from '../../ui/modal';
+import { Pager } from '../../ui/pager';
 import { StatusBadge } from '../../ui/status-badge';
 import { AuthenticationClient } from '../data/authentication.client';
 import { UserAccountClient } from '../data/user-account.client';
@@ -20,7 +21,7 @@ interface PendingAction { title: string; message: string; confirm: string; dange
  */
 @Component({
   selector: 'aims-user-list',
-  imports: [Modal, StatusBadge, UserFormDialog, RoleAssignmentDialog],
+  imports: [Modal, Pager, StatusBadge, UserFormDialog, RoleAssignmentDialog],
   template: `
     <header class="page-head page-head--row">
       <div>
@@ -31,7 +32,7 @@ interface PendingAction { title: string; message: string; confirm: string; dange
     </header>
 
     <div class="stats">
-      <div class="stat"><span>Tổng</span><strong>{{ accounts().length }}</strong></div>
+      <div class="stat"><span>Tổng</span><strong>{{ total() }}</strong></div>
       <div class="stat"><span>Hoạt động</span><strong>{{ counts().ACTIVE }}</strong></div>
       <div class="stat"><span>Bị khóa</span><strong>{{ counts().BLOCKED }}</strong></div>
       <div class="stat"><span>Ngừng hoạt động</span><strong>{{ counts().DEACTIVATED }}</strong></div>
@@ -46,7 +47,7 @@ interface PendingAction { title: string; message: string; confirm: string; dange
             @for (a of accounts(); track a.userId) {
               <tr>
                 <td class="mono">#{{ a.userId }}</td>
-                <td>{{ a.email }} @if (isSelf(a)) { <span class="tag">Bạn</span> }</td>
+                <td>{{ a.email }} @if (isSelf(a)) { <span class="tag">Bạn</span> } @if (a.mustChangePassword) { <span class="tag">Chưa đổi mật khẩu ban đầu</span> }</td>
                 <td><aims-status [status]="a.roleName" /></td>
                 <td><aims-status [status]="a.status" scope="ACCOUNT" /></td>
                 <td class="col-actions">
@@ -68,6 +69,7 @@ interface PendingAction { title: string; message: string; confirm: string; dange
           </tbody>
         </table>
       </div>
+      <aims-pager [page]="page()" [total]="total()" [pageSize]="pageSize" [busy]="loading()" unit="tài khoản" (go)="goTo($event)" />
     </div>
 
     <aims-user-form (saved)="load()" />
@@ -93,21 +95,28 @@ export class UserListScreen {
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly pending = signal<PendingAction | null>(null);
-  protected readonly counts = computed(() => {
-    const c = { ACTIVE: 0, BLOCKED: 0, DEACTIVATED: 0 };
-    for (const a of this.accounts()) c[a.status]++;
-    return c;
-  });
+  protected readonly pageSize = 50;
+  protected readonly page = signal(1);
+  protected readonly total = signal(0);
+  protected readonly counts = signal<Record<AccountStatus, number>>({ ACTIVE: 0, BLOCKED: 0, DEACTIVATED: 0 });
 
   constructor() { void this.load(); }
 
   protected isSelf(account: UserAccount) { return account.userId === this.auth.user()?.userId; }
 
   async load() {
-    try { this.accounts.set(await this.client.listAccounts()); }
+    this.loading.set(true);
+    try {
+      const result = await this.client.listAccounts(this.page());
+      this.accounts.set(result.items);
+      this.total.set(result.total);
+      this.counts.set(result.counts);
+    }
     catch (error) { this.errors.handle(error); }
     finally { this.loading.set(false); }
   }
+
+  goTo(page: number) { this.page.set(page); void this.load(); }
 
   requestBlock(a: UserAccount) {
     this.ask({ title: 'Khóa tài khoản?', message: `${a.email} sẽ bị đăng xuất và không thể đăng nhập cho tới khi được mở khóa.`, confirm: 'Khóa tài khoản', danger: true,

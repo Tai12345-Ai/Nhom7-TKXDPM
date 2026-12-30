@@ -14,8 +14,10 @@ before(async () => {
   // Every run creates and removes only its own random schema; no existing tables are reset.
   // Fail-safe isolation even when the operator's .env enables real providers/worker.
   process.env.OUTBOX_AUTO_DELIVERY = 'false';
+  process.env.PAYMENT_RECONCILIATION = 'false';
   process.env.VIETQR_TEST_CALLBACK_ENABLED = 'false';
   for (const key of ['VIETQR_USERNAME', 'VIETQR_PASSWORD', 'VIETQR_BANK_CODE', 'VIETQR_BANK_ACCOUNT', 'VIETQR_ACCOUNT_NAME', 'VIETQR_CALLBACK_USERNAME', 'VIETQR_CALLBACK_PASSWORD', 'VIETQR_CALLBACK_SIGNING_KEY', 'PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_MERCHANT_ID', 'PAYPAL_VND_PER_USD', 'PAYPAL_QUOTE_SOURCE', 'PAYPAL_QUOTED_AT', 'PAYPAL_QUOTE_EXPIRES_AT', 'SMTP_HOST', 'SMTP_FROM']) process.env[key] = '';
+  Object.assign(process.env, { VIETQR_CALLBACK_USERNAME: 'callback-user', VIETQR_CALLBACK_PASSWORD: 'callback-password', VIETQR_CALLBACK_SIGNING_KEY: 'k'.repeat(40) });
   admin = new Pool({ connectionString:process.env.DATABASE_URL });
   await admin.query(`CREATE SCHEMA "${schema}"`);
   process.env.PGOPTIONS = `-c search_path=${schema}`;
@@ -103,4 +105,17 @@ test('uncertain payment blocks new invoice; payment gateways are explicitly unav
   assert.equal(methods.vietqr.enabled,false); assert.equal(methods.paypal.enabled,false);
   assert.equal(methods.sandboxTestCallback,false);
   assert.equal((await request('/payments/success',{method:'POST',cookie:first,body:{}})).status,404);
+});
+test('bad input is answered with 4xx and Vietnamese messages, never 500', async () => {
+  for (const path of ['/products/2147483648','/products?q=%00','/products/abc','/products?minPrice=abc']) { const r=await request(path); assert.equal(r.status,400,path); assert.doesNotMatch(JSON.stringify(r.data.message),/must|failed|expected/i,path); }
+  assert.equal((await request('/staff/login',{method:'POST',body:{email:'a'.repeat(200000),password:'x'}})).status,413);
+  assert.deepEqual((await request('/staff/login',{method:'POST',body:{email:'x',password:''}})).data.message,['Email không đúng định dạng.','Mật khẩu không được để trống.']);
+  assert.equal((await request('/nope')).data.message,'Không tìm thấy đường dẫn này.');
+});
+test('security headers, token status, delivery fee by province and Vietnamese category search', async () => {
+  const health=await fetch(base+'/health'); assert.equal(health.headers.get('x-powered-by'),null); assert.equal(health.headers.get('x-content-type-options'),'nosniff'); assert.equal(health.headers.get('x-frame-options'),'DENY');
+  const token=await fetch(base+'/token_generate',{method:'POST',headers:{Authorization:'Basic '+Buffer.from('sai:sai').toString('base64')}}); assert.equal(token.status,401);
+  const fee=await request('/checkout/delivery-fee?province='+encodeURIComponent('Hà Nội'),{cookie:first}); assert.equal(fee.status,200); assert.ok(fee.data.totalAmount>0);
+  assert.equal((await request('/checkout/delivery-fee?province=Atlantis',{cookie:first})).status,400);
+  const books=(await request('/products?q='+encodeURIComponent('sách'))).data; assert.ok(books.total>=7); assert.ok(books.items.every(p=>p.category==='BOOK')); assert.ok('availableStockQuantity' in books.items[0]);
 });

@@ -18,6 +18,10 @@ export interface MediaProduct {
   currentPrice: number;
   originalValue: number;
   stockQuantity: number;
+  /** Số khách còn mua được = tồn kho trừ phần đang giữ chỗ cho người khác thanh toán. */
+  availableStockQuantity: number;
+  /** Phiên bản dữ liệu, gửi lại khi sửa để máy chủ phát hiện hai người cùng sửa. */
+  version?: number;
   status: ProductStatus;
   height: number;
   width: number;
@@ -50,7 +54,6 @@ export interface CartItem extends MediaProduct {
   unitPriceExVAT: number;
   lineAmount: number;
   available: boolean;
-  availableStockQuantity: number;
 }
 export interface Cart { items: CartItem[]; subtotalExVAT: number; totalQuantity: number; hasStockIssue: boolean }
 
@@ -110,6 +113,9 @@ export interface PaymentAttempt {
   quoteSource: string;
   vndPerUnit: string;
   quotedAt: string;
+  /** Hàng được giữ chỗ và mã thanh toán còn hiệu lực tới thời điểm này. */
+  holdExpiresAt?: string | null;
+  holdSecondsLeft?: number | null;
 }
 export interface PaymentTransaction { providerTransactionId: string; content: string; transactionDateTime: string }
 export interface PaymentStatus {
@@ -119,14 +125,26 @@ export interface PaymentStatus {
   attempt: PaymentAttempt | null;
   transaction: PaymentTransaction | null;
   order: { orderId: number; status: OrderStatus } | null;
-  emailState: 'NOT_QUEUED' | 'PENDING' | 'PROCESSING' | 'SENT' | 'FAILED';
+  refundState?: RefundStatus | null;
+  emailState: EmailState;
 }
+export type RefundStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'UNKNOWN';
+export type EmailState = 'NOT_QUEUED' | 'PENDING' | 'PROCESSING' | 'SENT' | 'FAILED' | 'ABANDONED';
 
 /* ---------- Nhân viên ---------- */
 export type RoleName = 'ADMIN' | 'PRODUCT_MANAGER';
 export type AccountStatus = 'ACTIVE' | 'BLOCKED' | 'DEACTIVATED';
-export interface StaffUser { userId: number; email: string; roleName: RoleName }
-export interface UserAccount { userId: number; email: string; roleName: RoleName; status: AccountStatus }
+export interface StaffUser { userId: number; email: string; roleName: RoleName; mustChangePassword?: boolean }
+export interface UserAccount { userId: number; email: string; roleName: RoleName; status: AccountStatus; mustChangePassword?: boolean }
+export interface AuditEntry {
+  auditLogId: number;
+  action: string;
+  target: string | null;
+  details: string | null;
+  createdAt: string;
+  actorEmail: string | null;
+  targetEmail: string | null;
+}
 
 /** Dữ liệu gửi lên ProductManagementController.addProduct/updateProduct. */
 export interface ProductInput {
@@ -141,6 +159,7 @@ export interface ProductInput {
   originalValue: number;
   currentPrice: number;
   stockQuantity: number;
+  version?: number;
   details: Record<string, string | number>;
   authors?: string[];
   artists?: string[];
@@ -152,10 +171,11 @@ export interface ProductHistory {
   historyId: number;
   productIdSnapshot: number;
   userId: number;
-  operationType: 'ADD' | 'EDIT' | 'DELETE' | 'DEACTIVATE' | string;
+  operationType: 'ADD' | 'EDIT' | 'DELETE' | 'DEACTIVATE' | 'REACTIVATE' | string;
   changedAt: string;
   changeDetails: string | null;
 }
+export interface StockAdjustment { adjustmentId: number; quantityChange: number; reason: string; adjustedAt: string; changedBy: string | null }
 
 export type OrderStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export interface OrderSummary {
@@ -173,5 +193,36 @@ export interface OrderDetails extends OrderSummary {
   delivery: DeliveryInfo;
   items: { invoiceItemId: number; productId: number | null; productIdSnapshot: number; productTitleSnapshot: string; unitPriceExVAT: number | string; quantity: number; lineAmount: number | string }[];
   payment: { gateway: Gateway; providerTransactionId: string; amount: number | string; currency: string; providerAmount: string } | null;
-  refund: { status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'UNKNOWN'; providerRefundId: string | null } | null;
+  refund: { status: RefundStatus; providerRefundId: string | null } | null;
+  /** Đơn VietQR bị từ chối: tiền phải chuyển khoản trả lại bằng tay, theo dõi ở màn hình Đối soát. */
+  bankRefund: { caseId: number; status: CaseStatus; resolution: string | null; resolutionNote: string | null } | null;
+  decisionEmailState: EmailState;
+}
+
+/* ---------- Đối soát ---------- */
+export type CaseStatus = 'OPEN' | 'RESOLVED';
+export type CaseAction = 'CREATE_ORDER' | 'REFUND_PAYPAL' | 'MANUAL_REFUND' | 'NO_ACTION';
+export interface ReconciliationCase {
+  caseId: number;
+  reason: string;
+  status: CaseStatus;
+  financialEvidence: unknown;
+  createdAt: string;
+  invoiceId: number | null;
+  paymentReference: string | null;
+  gateway: Gateway | null;
+  attemptState: AttemptState | null;
+  amountVnd: number | string | null;
+  providerAmount: string | null;
+  currency: string | null;
+  orderId: number | null;
+  receiverName: string | null;
+  email: string | null;
+  phoneNumber: string | null;
+  refundStatus: RefundStatus | null;
+  resolution: string | null;
+  resolutionNote: string | null;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  actions: CaseAction[];
 }

@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_CONFIG, AppConfig, loadConfig } from './config';
+import { DataRetentionJob } from './data-retention.job';
 import { Database } from './database';
 /**
  * Lab 11 - Coupling và Cohesion
@@ -13,6 +14,7 @@ import { Database } from './database';
   providers: [
     { provide: APP_CONFIG, useFactory: loadConfig },
     { provide: Database, inject: [APP_CONFIG], useFactory: (config: AppConfig) => new Database(config.databaseUrl) },
+    DataRetentionJob,
   ],
   exports: [APP_CONFIG, Database],
 })

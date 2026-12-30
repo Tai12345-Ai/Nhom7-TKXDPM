@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { AccountStatus, RoleName, UserAccount } from '../../core/models';
+import { AccountStatus, AuditEntry, Page, RoleName, UserAccount } from '../../core/models';
+
+export interface AccountPage extends Page<UserAccount> { total: number; counts: Record<AccountStatus, number> }
 
 /**
  * Proxy phía client của UserAccountController (UC19 Manage Accounts, UC20 Manage Roles, UC21 Trigger Password Reset).
@@ -11,7 +13,9 @@ import { AccountStatus, RoleName, UserAccount } from '../../core/models';
 @Injectable({ providedIn: 'root' })
 export class UserAccountClient {
   private readonly http = inject(HttpClient);
-  listAccounts(page = 1) { return firstValueFrom(this.http.get<UserAccount[]>('/api/admin/accounts', { params: { page } })); }
+  listAccounts(page = 1) { return firstValueFrom(this.http.get<AccountPage>('/api/admin/accounts', { params: { page } })); }
+  /** Nhật ký thao tác nhạy cảm, mới nhất trước (OTH-05). */
+  listAuditLog(page = 1) { return firstValueFrom(this.http.get<Page<AuditEntry>>('/api/admin/audit-log', { params: { page } })); }
   createAccount(email: string, password: string, roleName: RoleName) {
     return firstValueFrom(this.http.post<UserAccount>('/api/admin/accounts', { email, password, roleName }));
   }

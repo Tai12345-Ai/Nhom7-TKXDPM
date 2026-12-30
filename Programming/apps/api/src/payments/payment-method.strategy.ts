@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { money } from '../entities/money';
 import { digest, PendingPaymentRequest } from './aims-payment.service';
 import { usdQuote } from './currency';
-import { PaymentConfigurationException } from './payment.exceptions';
+import { ExchangeQuoteExpiredException, PaymentConfigurationException } from './payment.exceptions';
 import { PaymentSettings } from './payment.ports';
 import { CardPaymentRequest, CardPaymentSession, Gateway, IPaymentCard, IPaymentQRCode, QRCode } from './payment.types';
 
@@ -63,8 +63,8 @@ export class PayPalPaymentMethod implements PaymentMethodStrategy {
     try {
       usdQuote(100000, this.settings.quote);
       return { enabled: true, state: 'CONFIGURED_UNVERIFIED' };
-    } catch {
-      return { enabled: false, state: 'MISSING_CURRENCY_QUOTE' };
+    } catch (error) {
+      return { enabled: false, state: error instanceof ExchangeQuoteExpiredException ? 'EXPIRED_CURRENCY_QUOTE' : 'MISSING_CURRENCY_QUOTE' };
     }
   }
 

@@ -1,13 +1,90 @@
-# AIMS
+# AIMS – An Internet Media Store
 
-Ứng dụng Angular + NestJS + PostgreSQL nằm trong [Programming](Programming/README.md).
+Cửa hàng trực tuyến bán sách, báo, CD và DVD. Bài tập lớn môn Thiết kế và xây dựng phần mềm, nhóm 07.
 
-- Hướng dẫn cài đặt, chạy và kiểm thử: [Programming/README.md](Programming/README.md).
-- Bộ lệnh Docker: [Programming/docker/README.md](Programming/docker/README.md).
-- Tài liệu thiết kế: [DetailedDesign](DetailedDesign/).
+Khách mua hàng không cần tài khoản, thanh toán bằng VietQR hoặc PayPal. Nhân viên quản lý sản phẩm, duyệt đơn hàng và quản lý tài khoản tại khu vực riêng.
 
-Phát triển trên nhánh feature từ main, dùng Conventional Commits và mở pull request về main để nhóm review theo Release Flow của môn học.
+## Thành viên
 
-## Design Pattern
+| Họ và tên | MSSV | Use case chính |
+|---|---|---|
+| Dương Thanh Minh | 20230047 | UC08 Đặt hàng |
+| Ngô Vũ Minh | 20230084 | UC10 Thanh toán PayPal, UC18 Hoàn tiền |
+| Vũ Tuấn Minh | 20230053 | UC11 Thêm, sửa, xóa sản phẩm |
+| Trần Hoài Nam | 20230054 | UC09 Thanh toán VietQR |
+| Đỗ Văn Tài | 20230062 | UC02 Tìm sản phẩm, UC04 Xem chi tiết sản phẩm |
 
-Tài liệu Factory Method, Adapter và Strategy: [GoodDesign/DesignPattern](GoodDesign/DesignPattern/README.md), gồm báo cáo tổng hợp, poster, sơ đồ và kết quả kiểm thử.
+## Công nghệ
+
+- Giao diện: Angular 21
+- Máy chủ: NestJS 11, TypeScript 5.9, Node.js 24
+- Cơ sở dữ liệu: PostgreSQL 17 chạy bằng Docker
+
+## Chạy chương trình
+
+Cần cài Node.js 24 và Docker Desktop.
+
+```powershell
+cd Programming
+npm ci
+Copy-Item .env.example .env
+npm run db:up
+npm run db:setup
+npm run dev
+```
+
+Nếu đã có file `.env` thì bỏ qua lệnh `Copy-Item`.
+
+- Cửa hàng: http://localhost:4200
+- Khu vực nhân viên: http://localhost:4200/staff
+
+VietQR và PayPal chỉ hoạt động khi `.env` có thông tin của cổng thanh toán. Cách cấu hình, tạo tài khoản quản trị đầu tiên và chạy cổng thanh toán giả lập: [Programming/README.md](Programming/README.md).
+
+## Kiểm thử
+
+Chạy trong thư mục `Programming/`:
+
+| Lệnh | Nội dung |
+|---|---|
+| `npm run lint` | Kiểm tra kiểu dữ liệu, biến và import thừa |
+| `npm test` | Unit test của máy chủ |
+| `npm run test:web` | Unit test của giao diện |
+| `npm run test:e2e` | Kiểm thử tích hợp, cần PostgreSQL đang chạy |
+| `npm run test:ui:payments` | Kiểm thử trên trình duyệt với cổng thanh toán giả lập, cần PostgreSQL và Google Chrome |
+
+GitHub Actions chạy các bước này cho mỗi pull request. Phân công và kết quả: [Programming/TESTING.md](Programming/TESTING.md).
+
+## Cấu trúc thư mục
+
+```text
+Programming/
+  apps/api/         Máy chủ NestJS
+  apps/web/         Giao diện Angular
+  database/         Migration và cấu trúc cơ sở dữ liệu
+  docker/           Lệnh chạy PostgreSQL
+  scripts/          Công cụ hỗ trợ
+  tests/            Kiểm thử trình duyệt và bằng chứng chạy
+DetailedDesign/     Thiết kế chi tiết
+GoodDesign/         Đánh giá và cải tiến thiết kế
+UnitTesting/        Bộ nộp kiểm thử đơn vị
+```
+
+## Tài liệu theo từng lab
+
+| Lab | Tài liệu |
+|---|---|
+| Lab 07 – System Interface Design | [VietQR](DetailedDesign/SystemInterfaceDesign/VietQR/ClassDiagram/ClassSpecification.pdf), [PayPal](DetailedDesign/SystemInterfaceDesign/PayPal/ClassDiagram/ClassSpecification.pdf) |
+| Lab 08 – User Interface Design | [Đặc tả màn hình](DetailedDesign/UserInterface/ScreenSpecifications.pdf), [Chuẩn giao diện](DetailedDesign/UserInterface/ScreenStandardization.pdf), [Sơ đồ chuyển màn hình](DetailedDesign/UserInterface/ScreenTransitionDiagram.png) |
+| Lab 09 – Data Modelling | [Mô tả cơ sở dữ liệu](DetailedDesign/DataModelling/DatabaseDescription.pdf), [ERD](DetailedDesign/DataModelling/ERD.png), [Script SQL](DetailedDesign/DataModelling/aims.sql) |
+| Lab 10 – Unit Testing | [Test plan](UnitTesting/TestPlan/TEAM-07TestPlan-UnitTest-Ver1.0.pdf) |
+| Lab 11 – Design Concepts | [Báo cáo coupling và cohesion](GoodDesign/Group07-DesignConcepts.pdf) |
+| Lab 12 – Design Principles | [Báo cáo SOLID](GoodDesign/Group07-DesignPrinciples.pdf) |
+| Design Pattern | [Factory Method, Adapter và Strategy](GoodDesign/DesignPattern/README.md) |
+
+## Quy trình làm việc
+
+1. Tạo nhánh từ `main`, ví dụ `feature/...` hoặc `bugfix/...`.
+2. Viết commit theo Conventional Commits.
+3. Mở pull request về `main`. Nhóm review trước khi gộp.
+
+Không commit file `.env` hoặc thông tin đăng nhập của cổng thanh toán.

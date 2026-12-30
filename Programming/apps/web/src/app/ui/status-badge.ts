@@ -34,6 +34,10 @@ const SPECS: Record<string, BadgeSpec> = {
   'HISTORY:EDIT': { label: 'Chỉnh sửa', tone: 'info' },
   'HISTORY:DELETE': { label: 'Xóa', tone: 'danger' },
   'HISTORY:DEACTIVATE': { label: 'Ngừng bán', tone: 'neutral' },
+  'HISTORY:REACTIVATE': { label: 'Bán lại', tone: 'success' },
+  // ReconciliationCase.status
+  'CASE:OPEN': { label: 'Chưa xử lý', tone: 'warning' },
+  'CASE:RESOLVED': { label: 'Đã xử lý', tone: 'success' },
   // Payment attempt
   'PAYMENT:WAITING': { label: 'Đang chờ thanh toán', tone: 'warning' },
   'PAYMENT:SUCCESS': { label: 'Thanh toán thành công', tone: 'success' },
@@ -54,7 +58,7 @@ const SPECS: Record<string, BadgeSpec> = {
 })
 export class StatusBadge {
   readonly status = input.required<string>();
-  readonly scope = input<'INVOICE' | 'ORDER' | 'ACCOUNT' | 'REFUND' | 'HISTORY' | 'PAYMENT' | ''>('');
+  readonly scope = input<'INVOICE' | 'ORDER' | 'ACCOUNT' | 'REFUND' | 'HISTORY' | 'PAYMENT' | 'CASE' | ''>('');
   readonly spec = computed<BadgeSpec>(() => {
     const scoped = this.scope() ? SPECS[`${this.scope()}:${this.status()}`] : undefined;
     return scoped ?? SPECS[this.status()] ?? { label: this.status(), tone: 'neutral' };

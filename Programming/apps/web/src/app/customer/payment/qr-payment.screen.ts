@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Icon } from '../../ui/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toDataURL } from 'qrcode';
@@ -8,7 +8,7 @@ import { Invoice, PaymentAttempt, PaymentMethods, PaymentStatus } from '../../co
 import { NoticeService } from '../../core/notice.service';
 import { StatusBadge } from '../../ui/status-badge';
 import { CheckoutSteps, InvoiceSummaryCard } from '../checkout/checkout-ui';
-import { PayOrderClient, classifyPayment } from '../data/pay-order.client';
+import { PayOrderClient, classifyPayment, isReplaced } from '../data/pay-order.client';
 import { PlaceOrderClient } from '../data/place-order.client';
 import { PaymentFailureDialog } from './payment-failure.dialog';
 
@@ -34,7 +34,17 @@ const POLL_MS = 4000;
     </header>
     <div class="split">
       <section class="card qr-card" aria-live="polite">
-        @if (qrImage(); as image) {
+        @if (replaced()) {
+          <div class="callout callout--warning" role="status">
+            <strong>Mã QR này đã được thay bằng một lần thanh toán khác.</strong> Đừng chuyển tiền theo mã cũ.
+            Hãy tiếp tục ở tab kia, hoặc bấm “Tạo mã mới” để trả bằng VietQR tại đây.
+          </div>
+        } @else if (expired()) {
+          <div class="callout callout--warning" role="status">
+            <strong>Mã QR đã hết hạn.</strong> Hàng không còn được giữ cho bạn. Bấm “Tạo mã mới” để thanh toán tiếp.
+            Nếu bạn vừa chuyển tiền bằng mã cũ, đừng chuyển lại: hãy bấm “Kiểm tra ngay”.
+          </div>
+        } @else if (qrImage(); as image) {
           <div class="qr-card__code">
             <img [src]="image" alt="Mã QR thanh toán VietQR" width="260" height="260">
             <aims-status status="WAITING" scope="PAYMENT" />
@@ -50,6 +60,10 @@ const POLL_MS = 4000;
               <p class="label">Tài khoản nhận</p>
               <p class="mono">{{ attempt()!.bankAccount }}</p>
             }
+            @if (remaining() !== null) {
+              <p class="label">Mã còn hiệu lực</p>
+              <p class="mono" data-testid="qr-countdown">{{ countdown() }}</p>
+            }
             <p class="caption">Đang chờ xác nhận từ ngân hàng… (tự kiểm tra mỗi {{ pollSeconds }} giây)</p>
             @if (methods()?.sandboxTestCallback) {
               <button type="button" class="btn btn--primary btn--block" [disabled]="busy()" (click)="simulate()">Giả lập thanh toán thành công (Sandbox)</button>
@@ -62,8 +76,11 @@ const POLL_MS = 4000;
           <div class="callout callout--warning" role="status">Chưa có mã QR. Bấm “Thử lại” hoặc chọn phương thức khác.</div>
         }
         <div class="form-actions">
-          <button type="button" class="btn btn--ghost" (click)="backToInvoice()"><aims-icon name="back" [size]="18" /> Về hóa đơn</button>
+          <button type="button" class="btn btn--ghost" [disabled]="busy()" (click)="backToInvoice()"><aims-icon name="back" [size]="18" /> Về hóa đơn</button>
           <button type="button" class="btn btn--ghost" [disabled]="busy()" (click)="checkNow()">Kiểm tra ngay</button>
+          @if (!busy() && (expired() || !qrImage())) {
+            <button type="button" class="btn btn--primary" (click)="start()">{{ expired() ? 'Tạo mã mới' : 'Thử lại' }}</button>
+          }
           @if (methods()?.paypal?.enabled) {
             <button type="button" class="btn btn--external" (click)="switchToPayPal()">Dùng PayPal thay thế</button>
           }
@@ -71,7 +88,7 @@ const POLL_MS = 4000;
       </section>
       @if (invoice(); as bill) { <aims-invoice-summary [invoice]="bill" heading="Tóm tắt thanh toán" /> }
     </div>
-    <aims-payment-failure (retry)="start()" />`,
+    <aims-payment-failure [invoiceId]="invoiceId" (retry)="start()" />`,
 })
 export class QRPaymentScreen {
   private readonly route = inject(ActivatedRoute);
@@ -80,7 +97,7 @@ export class QRPaymentScreen {
   private readonly placeOrder = inject(PlaceOrderClient);
   private readonly notices = inject(NoticeService);
   private readonly failureDialog = viewChild.required(PaymentFailureDialog);
-  private readonly invoiceId = Number(this.route.snapshot.paramMap.get('id'));
+  protected readonly invoiceId = Number(this.route.snapshot.paramMap.get('id'));
   private timer: ReturnType<typeof setInterval> | undefined;
   private polling = false;
   protected readonly pollSeconds = POLL_MS / 1000;
@@ -90,9 +107,20 @@ export class QRPaymentScreen {
   protected readonly attempt = signal<PaymentAttempt | null>(null);
   protected readonly qrImage = signal('');
   protected readonly busy = signal(false);
+  private clock: ReturnType<typeof setInterval> | undefined;
+  /** Số giây còn lại của mã QR; null khi máy chủ không trả hạn giữ hàng. */
+  protected readonly remaining = signal<number | null>(null);
+  protected readonly expired = signal(false);
+  protected readonly replaced = signal(false);
+  /** Tăng mỗi lần xin mã; câu trả lời của lần hỏi trạng thái thuộc lượt trước bị bỏ qua. */
+  private round = 0;
+  protected readonly countdown = computed(() => {
+    const seconds = this.remaining() ?? 0;
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.stopPolling());
+    inject(DestroyRef).onDestroy(() => { this.stopPolling(); clearInterval(this.clock); });
     void Promise.all([this.placeOrder.getInvoice(this.invoiceId), this.payOrder.paymentMethods()])
       .then(([invoice, methods]) => { this.invoice.set(invoice); this.methods.set(methods); })
       .catch(error => this.notices.error(errorMessage(error)));
@@ -101,11 +129,14 @@ export class QRPaymentScreen {
 
   /** generateQRCode là idempotent: nếu đã có giao dịch VietQR đang chờ thì máy chủ trả lại đúng mã cũ. */
   async start() {
+    this.stopPolling();
+    this.round++;
     this.busy.set(true);
     try {
       await this.displayQRCode(await this.payOrder.generateQRCode(this.invoiceId));
       this.startPolling();
     } catch (error) {
+      if (this.attempt()) this.startPolling();
       await this.handleError(error);
     } finally {
       this.busy.set(false);
@@ -114,7 +145,33 @@ export class QRPaymentScreen {
 
   async displayQRCode(attempt: PaymentAttempt) {
     this.attempt.set(attempt);
+    this.expired.set(false);
+    this.replaced.set(false);
+    this.startCountdown(attempt.holdSecondsLeft);
     this.qrImage.set(attempt.qrCode ? await toDataURL(attempt.qrCode, { width: 260, margin: 1 }) : '');
+  }
+
+  /** Đếm theo số giây máy chủ trả về nên không sai khi đồng hồ máy khách lệch giờ. */
+  private startCountdown(secondsLeft: number | null | undefined) {
+    clearInterval(this.clock);
+    this.remaining.set(null);
+    if (secondsLeft === null || secondsLeft === undefined) return;
+    const deadline = Date.now() + secondsLeft * 1000;
+    const tick = () => {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      this.remaining.set(seconds);
+      if (seconds === 0) this.showExpired();
+    };
+    tick();
+    this.clock = setInterval(tick, 1000);
+  }
+
+  /** Hết giờ: ẩn mã để khách không quét nhầm; vẫn hỏi trạng thái vì tiền có thể đã chuyển ngay trước đó. */
+  private showExpired() {
+    clearInterval(this.clock);
+    if (this.expired()) return;
+    this.expired.set(true);
+    this.qrImage.set('');
   }
 
   displayPaymentStatus(status: PaymentStatus) {
@@ -122,14 +179,26 @@ export class QRPaymentScreen {
     if (outcome === 'SUCCESS' || outcome === 'NEEDS_REVIEW') {
       this.stopPolling();
       void this.router.navigate(['/checkout/invoices', this.invoiceId, 'complete'], { replaceUrl: true });
+    } else if (isReplaced(this.attempt()?.paymentReference, status) || (outcome === 'NOT_STARTED' && status.attempt)) {
+      this.stopPolling();
+      this.replaced.set(true);
+      this.showExpired();
+    } else if (status.attempt?.state === 'EXPIRED') {
+      this.showExpired();
     } else if (outcome === 'FAILED') {
       this.stopPolling();
-      this.failureDialog().displayPaymentFailure('VietQR', 'Giao dịch không thành công hoặc đã hết hạn.');
+      this.failureDialog().displayPaymentFailure('VietQR', 'Giao dịch không thành công.');
     }
   }
 
   switchToPayPal() { this.stopPolling(); void this.router.navigate(['/checkout/invoices', this.invoiceId, 'paypal']); }
-  backToInvoice() { this.stopPolling(); void this.router.navigate(['/checkout/invoices', this.invoiceId]); }
+
+  /** Rời màn hình QR là hủy mã đang chờ; nếu tiền vừa về thì chuyển sang màn hình kết quả. */
+  async backToInvoice() {
+    this.stopPolling();
+    if (!this.replaced()) await this.payOrder.cancelQRPayment(this.invoiceId).catch(() => undefined);
+    void this.router.navigate(['/checkout/invoices', this.invoiceId]);
+  }
 
   async checkNow() { await this.poll(true); }
 
@@ -160,9 +229,15 @@ export class QRPaymentScreen {
   private async poll(showError: boolean) {
     if (this.polling) return;
     this.polling = true;
-    try { this.displayPaymentStatus(await this.payOrder.checkPaymentStatus(this.invoiceId)); }
+    const round = this.round;
+    try {
+      const status = await this.payOrder.checkPaymentStatus(this.invoiceId);
+      if (round !== this.round) return;
+      this.displayPaymentStatus(status);
+    }
     catch (error) { if (showError) this.notices.error(errorMessage(error)); }
     finally { this.polling = false; }
+    if (showError && this.expired() && !this.replaced()) this.notices.info('AIMS chưa nhận được khoản tiền nào cho hóa đơn này.');
   }
 
   private async handleError(error: unknown) {
