@@ -70,6 +70,13 @@ test('PP-11 PayPalPaymentService.getRefundStatus verifies the original refund', 
   assert.equal((await sut.getRefundStatus('REFUND1', { value: '9.02', currency: 'USD' })).state, 'SUCCESS');
   assert.equal(calls[1].method, 'GET'); assert.match(calls[1].url, /refunds\/REFUND1$/);
 });
+// UC18: a refund PayPal has ended without paying is a known failure; any other unexpected state stays unclear.
+test('PP-11B PayPalPaymentService.getRefundStatus separates a failed refund from an unclear one', async () => {
+  for (const [status, code] of [['FAILED', 'REFUND_FAILED'], ['CANCELLED', 'REFUND_FAILED'], ['SOMETHING_NEW', 'PAYMENT_UNKNOWN']]) {
+    const { sut } = fixture([token(), { status: 200, body: { id: 'REFUND1', status, amount: { value: '9.02', currency_code: 'USD' } } }]);
+    await assert.rejects(() => sut.getRefundStatus('REFUND1', { value: '9.02', currency: 'USD' }), e => e.code === code);
+  }
+});
 // UC10: ORDER_ALREADY_CAPTURED means the prior capture must be reconciled, never recorded as a known failure.
 test('PP-12 PayPalPaymentService.captureOrder treats ORDER_ALREADY_CAPTURED as unknown', async () => {
   const { sut } = fixture([token(), { status: 422, body: { details: [{ issue: 'ORDER_ALREADY_CAPTURED' }] } }]);

@@ -5,6 +5,7 @@ import { InvalidInputException, InvalidOrderStateException, ResourceNotFoundExce
 import { Database, Queryable } from '../infrastructure/database';
 import { enqueueOutboxEvent } from '../notifications/outbox-events';
 import { PaymentPendingException } from '../payments/payment.exceptions';
+import { PAID_AMOUNT_CASE_REASONS, refundedManuallySql } from '../payments/payment.types';
 import { requireActiveRole, requireRole, StaffUser } from '../staff/staff-authorization';
 import { OrderReviewService } from './order-review.service';
 
@@ -14,19 +15,25 @@ export type ReconciliationAction = typeof RECONCILIATION_ACTIONS[number];
 
 const CASE_SQL = `SELECT c.*,a."invoiceId",a."paymentReference",a."gateway",a."state" AS "attemptState",a."amountVnd",a."providerAmount",a."currency",
     i."status" AS "invoiceStatus",i."finalizationState",x."sessionId",o."orderId",d."receiverName",d."email",d."phoneNumber",
-    t."paymentTransactionId",r."status" AS "refundStatus",u."email" AS "resolvedBy"
+    t."paymentTransactionId",r."status" AS "refundStatus",u."email" AS "resolvedBy",
+    ${refundedManuallySql('c."attemptId"')} AS "refundedManually"
   FROM "ReconciliationCase" c LEFT JOIN "PaymentAttempt" a USING ("attemptId") LEFT JOIN "Invoice" i ON i."invoiceId"=a."invoiceId"
   LEFT JOIN "InvoiceAccess" x ON x."invoiceId"=a."invoiceId" LEFT JOIN "Order" o ON o."invoiceId"=a."invoiceId"
   LEFT JOIN "DeliveryInfo" d ON d."deliveryInfoId"=i."deliveryInfoId" LEFT JOIN "PaymentTransaction" t ON t."attemptId"=a."attemptId"
   LEFT JOIN "RefundTransaction" r ON r."paymentTransactionId"=t."paymentTransactionId" LEFT JOIN "UserAccount" u ON u."userId"=c."resolvedByUserId"`;
 
+const isPaidAmountCase = (row: { reason: string }) => (PAID_AMOUNT_CASE_REASONS as readonly string[]).includes(row.reason);
+
 /** Which decisions make sense for a case; the screen only offers these and resolve() enforces them again. */
 export function allowedActions(row: any): ReconciliationAction[] {
   if (row.status !== 'OPEN') return [];
   const actions: ReconciliationAction[] = [], needsOrder = row.finalizationState === 'NEEDS_REVIEW' && !row.orderId;
+  const paidAmount = isPaidAmountCase(row);
+  if (paidAmount && row.refundedManually) return ['NO_ACTION'];
   if (row.reason === 'FINALIZATION_FAILED' && needsOrder && !row.refundStatus) actions.push('CREATE_ORDER');
   if (['FINALIZATION_FAILED', 'REFUND_FAILED', 'REFUND_UNKNOWN'].includes(row.reason) && row.gateway === 'PAYPAL' && row.paymentTransactionId && row.refundStatus !== 'SUCCESS') actions.push('REFUND_PAYPAL');
-  if (row.refundStatus !== 'PENDING' && row.refundStatus !== 'SUCCESS') actions.push('MANUAL_REFUND');
+  // UNKNOWN: PayPal có thể đã trả tiền, tự chuyển thêm là hoàn hai lần. Khoản tiền khác (về muộn, trả trùng) không liên quan lệnh hoàn này.
+  if (row.refundStatus !== 'PENDING' && row.refundStatus !== 'SUCCESS' && !(paidAmount && row.refundStatus === 'UNKNOWN')) actions.push('MANUAL_REFUND');
   actions.push('NO_ACTION');
   return actions;
 }
@@ -71,6 +78,7 @@ export class ReconciliationService {
       if (action !== 'CREATE_ORDER') await this.closeAttempt(client, row);
       if (action === 'MANUAL_REFUND' && row.invoiceId) await enqueueOutboxEvent(client, 'payment-review-refunded:' + caseId, 'PAYMENT_REVIEW_REFUNDED', row.invoiceId, { invoiceId: row.invoiceId, amountVnd: receivedVnd(row) });
       await this.close(client, caseId, actor.userId, action === 'CREATE_ORDER' ? 'ORDER_CREATED' : action, text);
+      if (action === 'MANUAL_REFUND' && isPaidAmountCase(row)) await this.closeSamePayment(client, row.attemptId, actor.userId, caseId);
       return { orderId };
     });
     if (outcome.paymentTransactionId === undefined) return { caseId, status: 'RESOLVED', ...(outcome.orderId ? { orderId: outcome.orderId } : {}) };
@@ -80,12 +88,13 @@ export class ReconciliationService {
     return { caseId, status: 'RESOLVED' };
   }
 
-  /** Same lock order as AIMSPaymentService: session, invoice, then the case itself. */
+  /** Same lock order as AIMSPaymentService: session, invoice, refund (also locked by OrderReviewService.retryRefund), then the case itself. */
   private async lockCase(client: Queryable, caseId: number) {
     const found = (await client.query(`${CASE_SQL} WHERE c."caseId"=$1`, [caseId])).rows[0];
     if (!found) throw new ResourceNotFoundException('Không tìm thấy hồ sơ đối soát.');
     if (found.sessionId) await client.query('SELECT 1 FROM "CheckoutSession" WHERE "sessionId"=$1 FOR UPDATE', [found.sessionId]);
     if (found.invoiceId) await client.query('SELECT 1 FROM "Invoice" WHERE "invoiceId"=$1 FOR UPDATE', [found.invoiceId]);
+    if (found.paymentTransactionId) await client.query('SELECT 1 FROM "RefundTransaction" WHERE "paymentTransactionId"=$1 FOR UPDATE', [found.paymentTransactionId]);
     await client.query('SELECT 1 FROM "ReconciliationCase" WHERE "caseId"=$1 FOR UPDATE', [caseId]);
     return (await client.query(`${CASE_SQL} WHERE c."caseId"=$1`, [caseId])).rows[0];
   }
@@ -97,7 +106,8 @@ export class ReconciliationService {
 
   private async queueRefund(client: Queryable, row: any) {
     await client.query(`INSERT INTO "RefundTransaction" ("paymentTransactionId","refundRequestId","amount","providerAmount","currency")
-      SELECT "paymentTransactionId",$2,"amount","providerAmount","currency" FROM "PaymentTransaction" WHERE "paymentTransactionId"=$1 ON CONFLICT ("paymentTransactionId") DO NOTHING`, [row.paymentTransactionId, randomUUID()]);
+      SELECT "paymentTransactionId",$2,"amount","providerAmount","currency" FROM "PaymentTransaction" WHERE "paymentTransactionId"=$1
+      ON CONFLICT ("paymentTransactionId") DO UPDATE SET "status"='PENDING' WHERE "RefundTransaction"."status"='FAILED'`, [row.paymentTransactionId, randomUUID()]);
     await enqueueOutboxEvent(client, 'refund:' + row.paymentTransactionId, 'PAYPAL_REFUND', row.paymentTransactionId, { paymentTransactionId: row.paymentTransactionId });
     await this.releaseStock(client, row.attemptId);
   }
@@ -110,6 +120,12 @@ export class ReconciliationService {
     }
     const attempt = (await client.query('SELECT "state" FROM "PaymentAttempt" WHERE "attemptId"=$1', [row.attemptId])).rows[0];
     if (attempt?.state === 'FAILED' || row.reason === 'FINALIZATION_FAILED') await this.releaseStock(client, row.attemptId);
+  }
+
+  /** Khoản tiền đã trả tay thì các hồ sơ khác của cùng khoản đó cũng khép lại, để không ai hoàn thêm lần nữa. */
+  private closeSamePayment(client: Queryable, attemptId: number, userId: number, caseId: number) {
+    return client.query(`UPDATE "ReconciliationCase" SET "status"='RESOLVED',"resolution"='NO_ACTION',"resolutionNote"=$3,"resolvedAt"=NOW(),"resolvedByUserId"=$2
+      WHERE "attemptId"=$1 AND "status"='OPEN' AND "reason"=ANY($4::text[])`, [attemptId, userId, `Đã hoàn tiền thủ công ở hồ sơ #${caseId}.`, [...PAID_AMOUNT_CASE_REASONS]]);
   }
 
   private releaseStock(client: Queryable, attemptId: number) {

@@ -39,7 +39,7 @@ const REJECT_REASONS = ['Hết hàng trong lúc khách thanh toán', 'Không gia
         <div class="callout callout--danger">Đã từ chối lúc {{ o.reviewedAt | dateTime }}. Lý do: {{ o.rejectionReason }}
           @if (o.refund) {
             <div style="margin-top: 0.5rem;">Hoàn tiền PayPal: <aims-status [status]="o.refund.status" scope="REFUND" />
-              @if (o.refund.status === 'FAILED' || o.refund.status === 'UNKNOWN') {
+              @if ((o.refund.status === 'FAILED' || o.refund.status === 'UNKNOWN') && o.bankRefund?.resolution !== 'MANUAL_REFUND') {
                 <button type="button" class="btn btn--secondary btn--sm" style="margin-left: 0.75rem;" [disabled]="busy()" (click)="requestRetryRefund()">Thử hoàn tiền lại</button>
               }
             </div>

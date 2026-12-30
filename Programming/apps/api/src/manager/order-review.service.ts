@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { Database, Queryable } from '../infrastructure/database';
 import { InvalidInputException, InvalidOrderStateException, ResourceNotFoundException } from '../exceptions/aims.exceptions';
 import { enqueueOutboxEvent } from '../notifications/outbox-events';
-import { PaymentException, PaymentOutcomeUnknownException, PaymentPendingException, RefundFailedException } from '../payments/payment.exceptions';
+import { PaymentConfigurationException, PaymentException, PaymentPendingException, ProviderAuthenticationException, RefundFailedException } from '../payments/payment.exceptions';
 import { PAYMENT_CARD } from '../payments/payment.ports';
-import { IPaymentCard } from '../payments/payment.types';
+import { IPaymentCard, refundedManuallySql } from '../payments/payment.types';
 import { requireActiveRole, requireRole, StaffUser } from '../staff/staff-authorization';
 
 type Decision = 'APPROVED' | 'REJECTED';
@@ -107,7 +107,7 @@ export class OrderReviewService {
     requireRole(actor, 'PRODUCT_MANAGER');
     const row = await this.db.transaction(async client => {
       await requireActiveRole(client, actor.userId, 'PRODUCT_MANAGER');
-      return (await client.query(`SELECT o."orderId",o."status" AS "orderStatus",t."paymentTransactionId",t."gateway",r."status" AS "refundStatus"
+      return (await client.query(`SELECT o."orderId",o."status" AS "orderStatus",t."paymentTransactionId",t."gateway",r."status" AS "refundStatus",${refundedManuallySql('t."attemptId"')} AS "refundedManually"
         FROM "Order" o
         LEFT JOIN "PaymentTransaction" t USING ("invoiceId")
         LEFT JOIN "RefundTransaction" r USING ("paymentTransactionId")
@@ -118,6 +118,7 @@ export class OrderReviewService {
       throw new InvalidOrderStateException('Đơn hàng không có giao dịch hoàn tiền PayPal.');
     }
     if (row.refundStatus === 'SUCCESS') return { orderId, status: 'SUCCESS' };
+    if (row.refundedManually) throw new InvalidOrderStateException('Đơn hàng đã được hoàn thủ công, không hoàn lại qua PayPal.');
     try { await this.retryRefund(row.paymentTransactionId); }
     catch (error) { if (error instanceof PaymentPendingException) return { orderId, status: 'PENDING' }; throw error; }
     return { orderId, status: 'SUCCESS' };
@@ -130,26 +131,15 @@ export class OrderReviewService {
    */
   // Lab 12 [SRP-03]: thực thi hoàn tiền + đối soát + cảnh báo → nên chuyển sang RefundService.
   async retryRefund(paymentTransactionId: number) {
-    const row = (await this.db.query(`SELECT r.*,t."attemptId",t."invoiceId",t."captureId",t."gateway",o."orderId",o."userId" AS "reviewerUserId"
-      FROM "RefundTransaction" r
-      JOIN "PaymentTransaction" t USING ("paymentTransactionId")
-      LEFT JOIN "Order" o ON o."invoiceId"=t."invoiceId"
-      WHERE r."paymentTransactionId"=$1`, [paymentTransactionId])).rows[0];
-    if (!row || row.gateway !== 'PAYPAL' || !row.captureId) throw new RefundFailedException();
-    if (row.status === 'SUCCESS') return;
+    const row = await this.claimRefund(paymentTransactionId);
+    if (!row) return;
     let result;
     try {
       const amount = { value: Number(row.providerAmount).toFixed(2), currency: 'USD' as const };
-      if (row.providerRefundId) {
-        result = await this.card.getRefundStatus(row.providerRefundId, amount);
-      } else {
-        const claimed = await this.db.query('UPDATE "RefundTransaction" SET "status"=\'UNKNOWN\' WHERE "refundTransactionId"=$1 AND "status" IN (\'PENDING\',\'FAILED\',\'UNKNOWN\') RETURNING "refundTransactionId"', [row.refundTransactionId]);
-        if (!claimed.rowCount) throw new PaymentOutcomeUnknownException();
-        result = await this.card.refundCapture(row.captureId, amount, row.refundRequestId);
-      }
+      result = row.providerRefundId ? await this.card.getRefundStatus(row.providerRefundId, amount)
+        : await this.card.refundCapture(row.captureId, amount, row.refundRequestId);
     } catch (error) {
-      const uncertain = !(error instanceof PaymentException) || error.uncertain;
-      const nextStatus = uncertain ? 'UNKNOWN' : 'FAILED';
+      const nextStatus = this.refundStatusAfter(error, row);
       await this.inTransaction(async client => {
       await client.query('UPDATE "RefundTransaction" SET "status"=$2 WHERE "refundTransactionId"=$1 AND "status"<>\'SUCCESS\'', [row.refundTransactionId, nextStatus]);
       await client.query(
@@ -183,6 +173,38 @@ export class OrderReviewService {
       await client.query(`UPDATE "ReconciliationCase" SET "status"='RESOLVED',"resolution"='PAYPAL_REFUNDED',"resolutionNote"=$2,"resolvedAt"=NOW()
         WHERE "attemptId"=$1 AND "status"='OPEN' AND "reason" IN ('REFUND_FAILED','REFUND_UNKNOWN','FINALIZATION_FAILED')`, [row.attemptId ?? null, 'Đã hoàn tiền PayPal, mã ' + result.providerRefundId]);
     });
+  }
+
+  /**
+   * Khóa khoản hoàn tiền và ghi UNKNOWN trước khi gọi PayPal, nên trong lúc PayPal đang xử lý thì không ai ghi nhận hoàn thủ công được.
+   * Trả null khi không còn gì để hoàn: PayPal đã hoàn xong hoặc Product Manager đã tự trả tiền.
+   */
+  private async claimRefund(paymentTransactionId: number): Promise<any | null> {
+    return this.db.transaction(async client => {
+      // Khóa trước, đọc sau: câu đọc phải thấy quyết định hoàn thủ công vừa được commit bởi giao dịch giữ khóa trước đó.
+      await client.query('SELECT 1 FROM "RefundTransaction" WHERE "paymentTransactionId"=$1 FOR UPDATE', [paymentTransactionId]);
+      const row = (await client.query(`SELECT r.*,t."attemptId",t."invoiceId",t."captureId",t."gateway",o."orderId",o."userId" AS "reviewerUserId",
+          ${refundedManuallySql('t."attemptId"')} AS "refundedManually"
+        FROM "RefundTransaction" r
+        JOIN "PaymentTransaction" t USING ("paymentTransactionId")
+        LEFT JOIN "Order" o ON o."invoiceId"=t."invoiceId"
+        WHERE r."paymentTransactionId"=$1`, [paymentTransactionId])).rows[0];
+      if (!row || row.gateway !== 'PAYPAL' || !row.captureId) throw new RefundFailedException();
+      if (row.status === 'SUCCESS' || row.refundedManually) return null;
+      if (!row.providerRefundId || row.status === 'FAILED') await client.query('UPDATE "RefundTransaction" SET "status"=\'UNKNOWN\' WHERE "refundTransactionId"=$1', [row.refundTransactionId]);
+      return row;
+    });
+  }
+
+  /**
+   * FAILED nghĩa là chắc chắn PayPal chưa trả tiền, vì chỉ khi đó Product Manager mới được tự hoàn.
+   * Lỗi xác thực/cấu hình không cho biết gì về lệnh đã gửi trước đó, và không đọc được lệnh hoàn đã có cũng không phải là thất bại.
+   */
+  private refundStatusAfter(error: unknown, previous: { status: string; providerRefundId: string | null }): 'FAILED' | 'UNKNOWN' {
+    if (error instanceof RefundFailedException) return 'FAILED';
+    if (previous.providerRefundId || !(error instanceof PaymentException) || error.uncertain) return 'UNKNOWN';
+    const notProcessed = error instanceof ProviderAuthenticationException || error instanceof PaymentConfigurationException;
+    return notProcessed && previous.status === 'UNKNOWN' ? 'UNKNOWN' : 'FAILED';
   }
 
   private inTransaction(work: (client: Queryable) => Promise<void>) { return this.db.transaction(work); }

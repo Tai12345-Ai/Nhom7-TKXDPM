@@ -3,6 +3,11 @@ export type Gateway = 'VIETQR' | 'PAYPAL';
 export const PAYMENT_ENVIRONMENT = 'SANDBOX';
 export type PaymentState = 'INITIATING' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'SUPERSEDED' | 'UNKNOWN' | 'EXPIRED';
 export type UpdateOutcome = 'RECORDED' | 'ALREADY_RECORDED' | 'REJECTED';
+/** Các hồ sơ đối soát cùng nói về khoản tiền đã ghi trong PaymentTransaction; khoản này chỉ được trả lại một lần. */
+export const PAID_AMOUNT_CASE_REASONS = ['FINALIZATION_FAILED', 'REFUND_FAILED', 'REFUND_UNKNOWN', 'BANK_REFUND_REQUIRED'] as const;
+const PAID_AMOUNT_REASONS_SQL = PAID_AMOUNT_CASE_REASONS.map(reason => `'${reason}'`).join(',');
+/** Điều kiện SQL: Product Manager đã tự trả lại khoản tiền của lượt thanh toán này. */
+export const refundedManuallySql = (attemptId: string) => `EXISTS (SELECT 1 FROM "ReconciliationCase" m WHERE m."attemptId"=${attemptId} AND m."resolution"='MANUAL_REFUND' AND m."reason" IN (${PAID_AMOUNT_REASONS_SQL}))`;
 
 /* ---------- IPaymentQRCode (VietQR subsystem) ---------- */
 export interface QRPaymentRequest { paymentReference: string; amountVnd: number; content: string }
