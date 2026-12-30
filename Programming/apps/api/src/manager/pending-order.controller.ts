@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Database } from '../infrastructure/database';
 import { InvalidInputException, ResourceNotFoundException } from '../exceptions/aims.exceptions';
+import { PAID_AMOUNT_CASE_REASONS } from '../payments/payment.types';
 import { requireRole, StaffUser } from '../staff/staff-authorization';
 import { OrderReviewService } from './order-review.service';
 
@@ -44,7 +45,8 @@ export class PendingOrderController {
     const payment = (await this.db.query('SELECT "gateway","providerTransactionId","amount","currency","providerAmount" FROM "PaymentTransaction" WHERE "invoiceId"=$1', [order.invoiceId])).rows[0];
     const refund = (await this.db.query('SELECT r."status",r."providerRefundId" FROM "RefundTransaction" r JOIN "PaymentTransaction" t USING ("paymentTransactionId") WHERE t."invoiceId"=$1', [order.invoiceId])).rows[0];
     const email = (await this.db.query('SELECT "state" FROM "OutboxEvent" WHERE "dedupKey"=$1', ['order-decision:' + orderId])).rows[0];
-    const bankRefund = (await this.db.query(`SELECT c."caseId"::int AS "caseId",c."status",c."resolution",c."resolutionNote" FROM "ReconciliationCase" c JOIN "PaymentAttempt" a USING ("attemptId") WHERE a."invoiceId"=$1 AND c."reason"='BANK_REFUND_REQUIRED'`, [order.invoiceId])).rows[0];
+    const bankRefund = (await this.db.query(`SELECT c."caseId"::int AS "caseId",c."status",c."resolution",c."resolutionNote" FROM "ReconciliationCase" c JOIN "PaymentAttempt" a USING ("attemptId") WHERE a."invoiceId"=$1
+      AND (c."reason"='BANK_REFUND_REQUIRED' OR (c."resolution"='MANUAL_REFUND' AND c."reason"=ANY($2::text[]))) ORDER BY c."caseId" DESC LIMIT 1`, [order.invoiceId, [...PAID_AMOUNT_CASE_REASONS]])).rows[0];
     return { ...order, items, payment, refund: refund ?? null, bankRefund: bankRefund ?? null, decisionEmailState: email?.state ?? null };
   }
   approveOrder(actor: StaffUser, orderId: number) { return this.reviews.approve(actor, orderId); }

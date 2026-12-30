@@ -6,7 +6,7 @@ import { InsufficientStockException, InvalidOrderStateException, ResourceNotFoun
 import { enqueueOutboxEvent } from '../notifications/outbox-events';
 import { InvalidPaymentException, PaymentException, PaymentOutcomeUnknownException } from './payment.exceptions';
 import { IOrderFinalizer, ORDER_FINALIZER } from './payment.ports';
-import { CardPaymentSession, Gateway, IPaymentRecordPort, PAYMENT_ENVIRONMENT, PendingPayment, QRCode, RecordResult, VerifiedPayment } from './payment.types';
+import { CardPaymentSession, Gateway, IPaymentRecordPort, PAID_AMOUNT_CASE_REASONS, PAYMENT_ENVIRONMENT, PendingPayment, QRCode, RecordResult, VerifiedPayment } from './payment.types';
 
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const sameHash = (value: string, expected: string) => typeof value === 'string' && typeof expected === 'string' && expected.length === 64 && timingSafeEqual(Buffer.from(digest(value), 'hex'), Buffer.from(expected, 'hex'));
@@ -298,8 +298,10 @@ export class AIMSPaymentService implements IPaymentRecordPort {
     const order = (await this.db.query('SELECT "orderId","status" FROM "Order" WHERE "invoiceId"=$1', [invoiceId])).rows[0];
     const email = (await this.db.query('SELECT "state" FROM "OutboxEvent" WHERE "dedupKey"=$1', [(invoice.finalizationState === 'NEEDS_REVIEW' ? 'payment-review:' : 'invoice-email:') + invoiceId])).rows[0];
     const refund = (await this.db.query('SELECT r."status" FROM "RefundTransaction" r JOIN "PaymentTransaction" t USING ("paymentTransactionId") WHERE t."invoiceId"=$1', [invoiceId])).rows[0];
-    const manual = (await this.db.query(`SELECT 1 FROM "ReconciliationCase" c JOIN "PaymentAttempt" a USING ("attemptId") WHERE a."invoiceId"=$1 AND c."resolution"='MANUAL_REFUND' LIMIT 1`, [invoiceId])).rowCount;
+    const manual = (await this.db.query(`SELECT c."reason" FROM "ReconciliationCase" c JOIN "PaymentAttempt" a USING ("attemptId") WHERE a."invoiceId"=$1 AND c."resolution"='MANUAL_REFUND'`, [invoiceId])).rows;
+    // PayPal hoàn không được nhưng cửa hàng đã tự trả tiền thì với khách là đã hoàn xong.
+    const refundState = !refund ? (manual.length ? 'SUCCESS' : null) : manual.some(c => (PAID_AMOUNT_CASE_REASONS as readonly string[]).includes(c.reason)) ? 'SUCCESS' : refund.status;
     return { state: attempt?.state ?? 'PENDING', invoiceStatus: invoice.status, finalizationState: invoice.finalizationState,
-      attempt: attempt ? toPublicAttempt(attempt) : null, transaction: transaction ?? null, order: order ?? null, refundState: refund?.status ?? (manual ? 'SUCCESS' : null), emailState: email?.state ?? 'NOT_QUEUED' };
+      attempt: attempt ? toPublicAttempt(attempt) : null, transaction: transaction ?? null, order: order ?? null, refundState, emailState: email?.state ?? 'NOT_QUEUED' };
   }
 }

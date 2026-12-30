@@ -1,4 +1,4 @@
-import { InvalidPaymentException, PaymentDeclinedException, PaymentOutcomeUnknownException, PaymentPendingException, UnsupportedCurrencyException } from '../payment.exceptions';
+import { InvalidPaymentException, PaymentDeclinedException, PaymentOutcomeUnknownException, PaymentPendingException, RefundFailedException, UnsupportedCurrencyException } from '../payment.exceptions';
 import { CardPaymentRequest, CardPaymentSession, ProviderAmount, RefundResult, VerifiedPayment } from '../payment.types';
 
 export interface PayPalConfig { clientId: string; clientSecret: string; merchantId: string; returnUrl: string; cancelUrl: string; apiBaseUrl?: string; approvalHost?: string; allowInsecureLocalApproval?: boolean }
@@ -65,7 +65,10 @@ export class PayPalMapper {
   }
 
   toRefundResult(data: any, amount: ProviderAmount): RefundResult {
-    if (!isPayPalIdentifier(data?.id) || data.amount?.currency_code !== amount.currency || data.amount?.value !== amount.value || !['COMPLETED', 'PENDING'].includes(data.status)) throw new PaymentOutcomeUnknownException();
+    if (!isPayPalIdentifier(data?.id) || data.amount?.currency_code !== amount.currency || data.amount?.value !== amount.value) throw new PaymentOutcomeUnknownException();
+    // PayPal kết luận lệnh hoàn không thành công: tiền chưa trả nên được phép xử lý cách khác.
+    if (data.status === 'FAILED' || data.status === 'CANCELLED') throw new RefundFailedException();
+    if (data.status !== 'COMPLETED' && data.status !== 'PENDING') throw new PaymentOutcomeUnknownException();
     return { providerRefundId: data.id, state: data.status === 'COMPLETED' ? 'SUCCESS' : 'PENDING' };
   }
 }

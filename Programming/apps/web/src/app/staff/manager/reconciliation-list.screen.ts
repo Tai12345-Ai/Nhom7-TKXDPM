@@ -24,7 +24,7 @@ const REASONS: Record<string, string | undefined> = {
 const ACTIONS: Record<CaseAction, { label: string; help: string; note: string }> = {
   CREATE_ORDER: { label: 'Tạo đơn hàng', help: 'Trừ tồn kho và tạo đơn chờ xử lý như bình thường. Chỉ làm được khi kho đã đủ hàng.', note: 'Ghi chú (không bắt buộc)' },
   REFUND_PAYPAL: { label: 'Hoàn tiền PayPal', help: 'Hệ thống gửi lệnh hoàn toàn bộ số tiền qua PayPal và tự thử lại nếu PayPal đang bận.', note: 'Ghi chú (không bắt buộc)' },
-  MANUAL_REFUND: { label: 'Ghi nhận đã hoàn tiền', help: 'Dùng sau khi bạn đã tự chuyển tiền trả khách. Hệ thống không chuyển tiền thay bạn, chỉ ghi nhận và gửi email cho khách.', note: 'Mã giao dịch chuyển khoản hoàn tiền' },
+  MANUAL_REFUND: { label: 'Ghi nhận đã hoàn tiền', help: 'Dùng sau khi bạn đã tự chuyển tiền trả khách. Hệ thống không chuyển tiền thay bạn, chỉ ghi nhận, gửi email cho khách và ngừng hoàn qua PayPal.', note: 'Mã giao dịch chuyển khoản hoàn tiền' },
   NO_ACTION: { label: 'Khép hồ sơ', help: 'Không trả tiền, không tạo đơn. Dùng khi đã kiểm tra và không có khoản tiền nào cần xử lý.', note: 'Lý do khép hồ sơ' },
 };
 const RESOLUTIONS: Record<string, string | undefined> = {
@@ -97,6 +97,9 @@ const RESOLUTIONS: Record<string, string | undefined> = {
                 <span><strong>{{ actions[a].label }}</strong><br><span class="caption">{{ actions[a].help }}</span></span></label>
             }
           </fieldset>
+          @if (c.refundStatus === 'UNKNOWN' && c.actions.includes('REFUND_PAYPAL') && !c.actions.includes('MANUAL_REFUND')) {
+            <p class="callout callout--warning">PayPal chưa cho biết đã hoàn tiền hay chưa, nên chưa thể ghi nhận hoàn thủ công. Hãy chọn Hoàn tiền PayPal để hỏi lại; PayPal không hoàn hai lần cho cùng một lệnh.</p>
+          }
           @if (action(); as a) {
             <div class="field">
               <label for="case-note">{{ actions[a].note }} @if (noteRequired()) { <span class="req">*</span> }</label>
