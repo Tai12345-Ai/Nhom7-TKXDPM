@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { isUUID, validateSync } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { Database, Queryable } from '../infrastructure/database';
+import { validationMessages } from '../infrastructure/validation-messages';
 import { money } from '../entities/money';
 import {
   InsufficientStockException, InvalidDeliveryInfoException, InvalidInputException, InvalidOrderStateException, ResourceNotFoundException,
@@ -59,7 +60,7 @@ export class PlaceOrderController implements IOrderFinalizer {
   validateDeliveryInfo(input: DeliveryInput): DeliveryInfo {
     const dto = plainToInstance(DeliveryInput, input);
     const errors = validateSync(dto);
-    if (errors.length) throw new InvalidDeliveryInfoException(errors.flatMap(e => Object.values(e.constraints ?? {})).join(' '));
+    if (errors.length) throw new InvalidDeliveryInfoException(validationMessages(errors).join(' '));
     if (typeof dto.phoneNumber !== 'string' || !PHONE_PATTERN.test(dto.phoneNumber)) throw new InvalidDeliveryInfoException('Số điện thoại không đúng định dạng.');
     return {
       receiverName: dto.receiverName, phoneNumber: dto.phoneNumber.replace(/[ .-]/g, ''), province: dto.province,
@@ -71,6 +72,11 @@ export class PlaceOrderController implements IOrderFinalizer {
   async calculateDeliveryFee(sessionId: string, input: DeliveryInput): Promise<InvoiceTotals> {
     const delivery = this.validateDeliveryInfo(input);
     return this.totals(await this.cart.readLines(this.db, sessionId), delivery.province);
+  }
+
+  /** Phí giao chỉ phụ thuộc giỏ hàng và tỉnh/thành nên khách thấy ngay khi chọn tỉnh, không cần điền xong biểu mẫu. */
+  async calculateFeeForProvince(sessionId: string, province: string): Promise<InvoiceTotals> {
+    return this.totals(await this.cart.readLines(this.db, sessionId), province);
   }
 
   private totals(lines: CartLine[], province: string): InvoiceTotals {
@@ -94,13 +100,15 @@ export class PlaceOrderController implements IOrderFinalizer {
         return previous.invoiceId;
       }
       const blocking = await client.query(`SELECT 1 FROM "PaymentAttempt" p JOIN "InvoiceAccess" a USING ("invoiceId")
-        WHERE a."sessionId"=$1 AND (p."state" IN ('INITIATING','UNKNOWN') OR (p."state"='PENDING' AND (p."gateway"<>'PAYPAL' OR p."captureState"<>'READY'))) LIMIT 1`, [sessionId]);
+        WHERE a."sessionId"=$1 AND (p."state"='UNKNOWN' OR (p."state"='PENDING' AND p."captureState"<>'READY')
+          OR (p."state"='INITIATING' AND p."createdAt">NOW()-INTERVAL '2 minutes')) LIMIT 1`, [sessionId]);
       if (blocking.rowCount) throw new InvalidOrderStateException('Có một thanh toán đang chờ xác nhận. Vui lòng kiểm tra trước khi tạo hóa đơn mới.');
-      const abandonedPayPal = (await client.query(`UPDATE "PaymentAttempt" SET "state"='SUPERSEDED'
-        WHERE "gateway"='PAYPAL' AND "state"='PENDING' AND "captureState"='READY'
+      // Khách lập hóa đơn mới thì mã QR/giao dịch PayPal cũ chưa trả tiền bị thay thế và hàng được trả lại.
+      const abandoned = (await client.query(`UPDATE "PaymentAttempt" SET "state"='SUPERSEDED'
+        WHERE "state" IN ('INITIATING','PENDING') AND "captureState"='READY'
           AND "invoiceId" IN (SELECT "invoiceId" FROM "InvoiceAccess" WHERE "sessionId"=$1)
         RETURNING "attemptId"`, [sessionId])).rows;
-      for (const row of abandonedPayPal) {
+      for (const row of abandoned) {
         await client.query('UPDATE "StockReservation" SET "state"=\'RELEASED\' WHERE "attemptId"=$1 AND "state"=\'HELD\'', [row.attemptId]);
       }
       const lines = await this.cart.lockLines(client, sessionId);

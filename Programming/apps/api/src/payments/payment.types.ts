@@ -1,4 +1,6 @@
 export type Gateway = 'VIETQR' | 'PAYPAL';
+/** Bản nộp của môn học chỉ chạy Sandbox; một nơi duy nhất để đổi khi có tài khoản thật. */
+export const PAYMENT_ENVIRONMENT = 'SANDBOX';
 export type PaymentState = 'INITIATING' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'SUPERSEDED' | 'UNKNOWN' | 'EXPIRED';
 export type UpdateOutcome = 'RECORDED' | 'ALREADY_RECORDED' | 'REJECTED';
 

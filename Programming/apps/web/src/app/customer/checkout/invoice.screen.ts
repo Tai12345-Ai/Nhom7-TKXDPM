@@ -91,7 +91,7 @@ import { ConfirmExitDialog } from './confirm-exit.dialog';
                   <span class="pay-option__title">PayPal / Thẻ tín dụng</span>
                   <span class="caption">Chuyển sang trang PayPal. Số tiền được quy đổi sang USD và hiển thị trước khi xác nhận.</span>
                   @if (!methods()?.paypal?.enabled) {
-                    <span class="caption field-error">{{ methods()?.paypal?.state === 'MISSING_CURRENCY_QUOTE' ? 'Tạm chưa có tỷ giá quy đổi USD khả dụng cho PayPal.' : 'Cổng thanh toán PayPal hiện tạm chưa khả dụng.' }}</span>
+                    <span class="caption field-error">{{ payPalUnavailable() }}</span>
                   }
                 </button>
               </div>
@@ -130,6 +130,14 @@ export class InvoiceScreen {
   editCart() { void this.router.navigate(['/cart']); }
   editDelivery() { void this.router.navigate(['/checkout/delivery']); }
   requestExitCheckout() { this.exitDialog().showExitConfirmation(); }
+
+  /** Lý do PayPal chưa dùng được, theo trạng thái máy chủ trả về. */
+  protected payPalUnavailable() {
+    const state = this.methods()?.paypal?.state;
+    if (state === 'MISSING_CURRENCY_QUOTE') return 'Tạm chưa có tỷ giá quy đổi USD khả dụng cho PayPal.';
+    if (state === 'EXPIRED_CURRENCY_QUOTE') return 'Tỷ giá USD của cửa hàng đã hết hạn. Bạn vui lòng thanh toán bằng VietQR hoặc quay lại sau.';
+    return 'Cổng thanh toán PayPal hiện tạm chưa khả dụng.';
+  }
 
   private async load() {
     try {

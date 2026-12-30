@@ -30,13 +30,21 @@ export class Database implements OnModuleDestroy, Queryable {
   private readonly pool: Pool;
   constructor(connectionString: string | undefined = loadConfig().databaseUrl) {
     this.pool = new Pool({ connectionString, max: 10 });
+    // Kết nối rảnh bị PostgreSQL ngắt phát sự kiện 'error'; không lắng nghe thì cả tiến trình API sẽ thoát.
+    this.pool.on('error', error => console.error('[AIMS DB] Mất một kết nối rảnh, pool sẽ tự kết nối lại:', error.message));
   }
   query(sql: string, params?: unknown[]) { return this.pool.query(sql, params); }
   async transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
     const client = await this.pool.connect();
+    let broken: Error | undefined;
+    const onError = (error: Error) => { broken = error; };
+    client.on('error', onError);
     try { await client.query('BEGIN'); const result = await work(client); await client.query('COMMIT'); return result; }
-    catch (error) { await client.query('ROLLBACK'); throw error; }
-    finally { client.release(); }
+    catch (error) {
+      // Lỗi khi ROLLBACK (thường do mất kết nối) không được che lỗi gốc; kết nối hỏng thì bỏ khỏi pool.
+      await client.query('ROLLBACK').catch((rollbackError: Error) => { broken ??= rollbackError; });
+      throw error;
+    } finally { client.off('error', onError); client.release(broken); }
   }
   async onModuleDestroy() { await this.pool.end(); }
 }

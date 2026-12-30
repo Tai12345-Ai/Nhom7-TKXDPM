@@ -38,7 +38,13 @@ import { PlaceOrderClient } from '../data/place-order.client';
       } @else if (outcome() === 'NEEDS_REVIEW') {
         <section class="card callout callout--warning" role="status">
           <h1>Đã nhận thanh toán – đơn hàng đang được đối soát</h1>
-          <p>Một số sản phẩm có thể vừa hết hàng trong lúc bạn thanh toán. Cửa hàng sẽ liên hệ qua email; nếu không thể giao, bạn được hoàn tiền đầy đủ. <strong>Vui lòng không thanh toán lại.</strong></p>
+          @if (s.refundState === 'SUCCESS') {
+            <p>Cửa hàng không thể giao đơn này và <strong>đã hoàn tiền đầy đủ</strong> cho bạn qua PayPal.</p>
+          } @else if (s.refundState) {
+            <p>Cửa hàng không thể giao đơn này và <strong>đang hoàn tiền</strong> cho bạn qua PayPal. Bạn không cần làm gì thêm.</p>
+          } @else {
+            <p>Một số sản phẩm có thể vừa hết hàng trong lúc bạn thanh toán. Cửa hàng sẽ kiểm tra và liên hệ qua email; nếu không thể giao, bạn được hoàn tiền đầy đủ. <strong>Vui lòng không thanh toán lại.</strong></p>
+          }
         </section>
       } @else {
         <section class="card callout callout--info" role="status">
@@ -60,7 +66,7 @@ import { PlaceOrderClient } from '../data/place-order.client';
                 <div><dt>Nội dung</dt><dd class="mono">{{ t.content }}</dd></div>
                 <div><dt>Thời gian</dt><dd>{{ t.transactionDateTime | dateTime }}</dd></div>
               }
-              <div><dt>Email xác nhận</dt><dd>{{ emailLabel(s.emailState) }}</dd></div>
+              <div><dt>{{ outcome() === 'NEEDS_REVIEW' ? 'Email thông báo' : 'Email xác nhận' }}</dt><dd>{{ emailLabel(s.emailState) }}</dd></div>
             </dl>
           </section>
           @if (invoice(); as bill) {
@@ -116,7 +122,8 @@ export class SuccessfulOrderScreen {
   continueShopping() { void this.router.navigate(['/']); }
 
   protected emailLabel(state: PaymentStatus['emailState']) {
-    return { SENT: 'Đã gửi email hóa đơn và thông tin giao dịch', FAILED: 'Chưa gửi được – hệ thống sẽ tự gửi lại', NOT_QUEUED: 'Đang chuẩn bị gửi' }[state as string] ?? 'Đang chờ gửi';
+    const sent = this.outcome() === 'NEEDS_REVIEW' ? 'Đã gửi email báo đơn đang được đối soát' : 'Đã gửi email hóa đơn và thông tin giao dịch';
+    return { SENT: sent, ABANDONED: 'Không gửi được. Bạn hãy lưu lại mã hóa đơn và mã giao dịch ở trang này', FAILED: 'Chưa gửi được – hệ thống sẽ tự gửi lại', NOT_QUEUED: 'Đang chuẩn bị gửi' }[state as string] ?? 'Đang chờ gửi';
   }
 
   private async refresh() {
@@ -128,7 +135,7 @@ export class SuccessfulOrderScreen {
       }
       this.displayOrderConfirmation(status);
       void this.cart.refresh().catch(() => undefined); // Giỏ đã được trừ đúng số lượng vừa mua.
-      if ((this.outcome() === 'WAITING' || status.emailState !== 'SENT') && ++this.polls < 24) this.timer = setTimeout(() => void this.refresh(), 5000);
+      if ((this.outcome() === 'WAITING' || !['SENT', 'ABANDONED'].includes(status.emailState)) && ++this.polls < 24) this.timer = setTimeout(() => void this.refresh(), 5000);
     } catch (error) {
       this.error.set(errorMessage(error));
     }

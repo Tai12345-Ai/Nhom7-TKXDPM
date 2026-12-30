@@ -6,6 +6,8 @@ import { errorMessage } from '../core/http-error';
 import { CatalogCriteria, CatalogSort, MediaCategory, MediaProduct } from '../core/models';
 import { NoticeService } from '../core/notice.service';
 import { Icon } from '../ui/icon';
+import { pageWindow } from '../ui/page-window';
+import { QuantityStepper } from '../ui/quantity-stepper';
 import { ProductCover } from './product-cover';
 import { CartStore } from './data/cart.store';
 import { ProductCatalogClient } from './data/product-catalog.client';
@@ -47,7 +49,7 @@ function sessionSample() {
  */
 @Component({
   selector: 'aims-customer-home',
-  imports: [ProductCover, ProductDetailDialog, Icon, VndPipe, CategoryPipe],
+  imports: [ProductCover, ProductDetailDialog, Icon, QuantityStepper, VndPipe, CategoryPipe],
   template: `
     @if (landing()) {
       <section class="hero" aria-labelledby="hero-title">
@@ -125,6 +127,12 @@ function sessionSample() {
           <div class="callout callout--danger" role="alert">{{ error() }} <button class="link-btn" (click)="reload()">Thử lại</button></div>
         } @else if (loading()) {
           <div class="grid">@for (i of skeleton; track i) { <div class="product product--skeleton"></div> }</div>
+        } @else if (!products().length && total() && criteria().page > pages()) {
+          <div class="empty card">
+            <h2>Trang {{ criteria().page }} không tồn tại</h2>
+            <p class="muted">Kết quả hiện chỉ có {{ pages() }} trang.</p>
+            <button type="button" class="btn btn--secondary" (click)="goToPage(1)">Về trang đầu</button>
+          </div>
         } @else if (!products().length) {
           <div class="empty card">
             <span class="empty__icon"><aims-icon name="search" [size]="32" /></span>
@@ -135,22 +143,26 @@ function sessionSample() {
         } @else {
           <div class="grid">
             @for (p of products(); track p.productId) {
-              <article class="product" [class.is-out]="!p.stockQuantity" data-testid="product-card">
+              <article class="product" [class.is-out]="!p.availableStockQuantity" data-testid="product-card">
                 <button type="button" class="product__stage" (click)="openProductDetails(p.productId)" [attr.aria-label]="'Xem chi tiết ' + p.title">
                   <aims-cover [title]="p.title" [category]="p.category" />
-                  @if (!p.stockQuantity) { <span class="product__flag">Hết hàng</span> }
+                  @if (!p.availableStockQuantity) { <span class="product__flag">{{ p.stockQuantity ? 'Đang được giữ' : 'Hết hàng' }}</span> }
                 </button>
                 <div class="product__body">
                   <span class="product__kind" [attr.data-category]="p.category">{{ p.category | category }}</span>
                   <h3 class="product__title"><button type="button" (click)="openProductDetails(p.productId)">{{ p.title }}</button></h3>
                   <div class="product__meta">
                     <strong class="price">{{ p.currentPrice | vnd }}</strong>
-                    @if (p.stockQuantity) { <span class="stock">Còn {{ p.stockQuantity }}</span> }
+                    @if (p.availableStockQuantity) { <span class="stock">Còn {{ p.availableStockQuantity }}</span> }
                   </div>
-                  <button type="button" class="btn btn--add btn--block" [disabled]="!p.stockQuantity || adding() === p.productId"
+                  @if (p.availableStockQuantity) {
+                    <aims-quantity class="product__qty" [value]="quantityOf(p)" [max]="maxQuantity(p)" [disabled]="adding() === p.productId"
+                                   [label]="'Số lượng ' + p.title" (changed)="selectQuantity(p.productId, $event)" />
+                  }
+                  <button type="button" class="btn btn--add btn--block" [disabled]="!p.availableStockQuantity || adding() === p.productId"
                           (click)="requestAddToCart(p)" [attr.aria-label]="'Thêm ' + p.title + ' vào giỏ'">
                     <aims-icon name="cart" [size]="18" />
-                    {{ !p.stockQuantity ? 'Hết hàng' : adding() === p.productId ? 'Đang thêm…' : 'Thêm vào giỏ' }}
+                    {{ !p.availableStockQuantity ? 'Hết hàng' : adding() === p.productId ? 'Đang thêm…' : 'Thêm vào giỏ' }}
                   </button>
                 </div>
               </article>
@@ -159,8 +171,10 @@ function sessionSample() {
           @if (pages() > 1) {
             <nav class="pager" aria-label="Phân trang">
               <button type="button" class="btn btn--ghost btn--sm" [disabled]="criteria().page <= 1" (click)="goToPage(criteria().page - 1)">‹ Trước</button>
-              @for (n of pageNumbers(); track n) {
+              @for (n of pageNumbers(); track $index) {
+                @if (n === null) { <span class="pager__gap" aria-hidden="true">…</span> } @else {
                 <button type="button" class="pager__num" [class.is-on]="n === criteria().page" [attr.aria-current]="n === criteria().page ? 'page' : null" (click)="goToPage(n)">{{ n }}</button>
+                }
               }
               <button type="button" class="btn btn--ghost btn--sm" [disabled]="criteria().page >= pages()" (click)="goToPage(criteria().page + 1)">Sau ›</button>
             </nav>
@@ -192,6 +206,8 @@ export class CustomerHomePage {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly adding = signal<number | null>(null);
+  /** Số lượng khách chọn cho từng sản phẩm trên danh sách (mặc định 1). */
+  private readonly quantities = signal<Record<number, number>>({});
   /** Trên màn hình hẹp, bộ lọc được thu gọn sau nút "Bộ lọc". */
   protected readonly filtersOpen = signal(false);
 
@@ -208,12 +224,12 @@ export class CustomerHomePage {
       minPrice: min ? Number(min) : undefined,
       maxPrice: max ? Number(max) : undefined,
       sort: sort && SORTS.some(s => s.key === sort) ? sort : 'random',
-      page: Math.max(1, Number(q.get('page')) || 1),
+      page: Math.min(100_000, Math.max(1, Math.trunc(Number(q.get('page'))) || 1)),
       sample: this.sample,
     };
   });
   protected readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
-  protected readonly pageNumbers = computed(() => Array.from({ length: this.pages() }, (_, i) => i + 1));
+  protected readonly pageNumbers = computed(() => pageWindow(this.criteria().page, this.pages()));
   protected readonly hasFilters = computed(() => !!(this.criteria().q || this.criteria().category || this.price()));
   /** Trang chủ "sạch" (chưa tìm/lọc, trang 1): hiện khối giới thiệu và kệ sản phẩm nổi bật. */
   protected readonly landing = computed(() => !this.hasFilters() && this.criteria().page === 1);
@@ -221,7 +237,7 @@ export class CustomerHomePage {
   protected readonly featured = computed(() => {
     const picks: MediaProduct[] = [];
     for (const category of ['BOOK', 'CD', 'DVD', 'NEWSPAPER'] as MediaCategory[]) {
-      const product = this.products().find(p => p.category === category && p.stockQuantity > 0);
+      const product = this.products().find(p => p.category === category && p.availableStockQuantity > 0);
       if (product) picks.push(product);
     }
     return picks;
@@ -266,11 +282,17 @@ export class CustomerHomePage {
 
   openProductDetails(productId: number) { void this.detailDialog().open(productId); }
 
+  protected maxQuantity(product: MediaProduct) { return Math.min(99, product.availableStockQuantity); }
+  protected quantityOf(product: MediaProduct) { return Math.min(this.quantities()[product.productId] ?? 1, this.maxQuantity(product)); }
+  protected selectQuantity(productId: number, quantity: number) { this.quantities.update(all => ({ ...all, [productId]: quantity })); }
+
   async requestAddToCart(product: MediaProduct) {
+    const quantity = this.quantityOf(product);
     this.adding.set(product.productId);
     try {
-      await this.cart.addItem(product.productId, 1);
-      this.notices.success(`Đã thêm “${product.title}” vào giỏ hàng.`);
+      await this.cart.addItem(product.productId, quantity);
+      this.notices.success(`Đã thêm ${quantity} × “${product.title}” vào giỏ hàng.`);
+      this.selectQuantity(product.productId, 1);
     } catch (error) {
       this.notices.error(errorMessage(error));
     } finally {

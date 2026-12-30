@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { CATEGORIES, CATEGORY_LABELS } from '../core/format';
@@ -92,7 +92,6 @@ import { CartStore } from './data/cart.store';
 export class CustomerLayout {
   protected readonly cart = inject(CartStore);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly notices = inject(NoticeService);
   protected readonly categories = CATEGORIES;
   protected readonly labels = CATEGORY_LABELS;
@@ -115,7 +114,8 @@ export class CustomerLayout {
     });
   }
 
+  /** Tìm từ đầu trang luôn là lượt tìm mới trên toàn bộ danh mục: bỏ bộ lọc cũ để không ẩn mất kết quả. */
   protected search() {
-    void this.router.navigate(['/'], { queryParams: { q: this.keyword().trim() || null, page: null }, queryParamsHandling: 'merge', relativeTo: this.route });
+    void this.router.navigate(['/'], { queryParams: { q: this.keyword().trim() || null } });
   }
 }

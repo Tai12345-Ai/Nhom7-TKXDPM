@@ -6,7 +6,7 @@ import { DELIVERY_LOCATIONS } from '../entities/delivery-locations';
 import { CartController } from './cart.controller';
 import { ProductCatalogController } from './product-catalog.controller';
 import { PlaceOrderController } from './place-order.controller';
-import { AddItem, CatalogQuery, DeliveryInput, UpdateItem } from './customer.dto';
+import { AddItem, CatalogQuery, DeliveryFeeQuery, DeliveryInput, UpdateItem } from './customer.dto';
 import { CUSTOMER_SESSION_COOKIE, CustomerGuard, CustomerRequest, Sessions } from './session';
 
 /*
@@ -68,6 +68,7 @@ export class CartApi {
 export class CheckoutApi {
   constructor(private readonly placeOrder: PlaceOrderController) {}
   @Post('quote') quote(@Req() request: CustomerRequest, @Body() input: DeliveryInput) { return this.placeOrder.calculateDeliveryFee(request.sessionId, input); }
+  @Get('delivery-fee') fee(@Req() request: CustomerRequest, @Query() query: DeliveryFeeQuery) { return this.placeOrder.calculateFeeForProvince(request.sessionId, query.province); }
   @Post('invoices') create(@Req() request: CustomerRequest, @Body() input: DeliveryInput, @Headers('idempotency-key') key: string) { return this.placeOrder.prepareInvoice(request.sessionId, input, key); }
   @Get('invoices/:id') get(@Req() request: CustomerRequest, @Param('id', ParseIntPipe) id: number) { return this.placeOrder.getInvoice(request.sessionId, id); }
 }

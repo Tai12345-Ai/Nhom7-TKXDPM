@@ -3,14 +3,17 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { Database, Queryable } from '../infrastructure/database';
 import { money } from '../entities/money';
 import { InsufficientStockException, InvalidOrderStateException, ResourceNotFoundException } from '../exceptions/aims.exceptions';
+import { enqueueOutboxEvent } from '../notifications/outbox-events';
 import { InvalidPaymentException, PaymentException, PaymentOutcomeUnknownException } from './payment.exceptions';
 import { IOrderFinalizer, ORDER_FINALIZER } from './payment.ports';
-import { CardPaymentSession, Gateway, IPaymentRecordPort, PendingPayment, QRCode, RecordResult, VerifiedPayment } from './payment.types';
+import { CardPaymentSession, Gateway, IPaymentRecordPort, PAYMENT_ENVIRONMENT, PendingPayment, QRCode, RecordResult, VerifiedPayment } from './payment.types';
 
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const sameHash = (value: string, expected: string) => typeof value === 'string' && typeof expected === 'string' && expected.length === 64 && timingSafeEqual(Buffer.from(digest(value), 'hex'), Buffer.from(expected, 'hex'));
 const numericAmount = (value: string, currency: string) => currency === 'USD' ? /^\d+\.\d{2}$/.test(value) ? BigInt(value.replace('.', '')) : -1n : /^\d+$/.test(value) ? BigInt(value) * 100n : -1n;
 const CAPTURE_LEASE_MS = 60_000;
+/** Gọi cổng lâu nhất khoảng một phút; INITIATING lâu hơn nghĩa là tiến trình đã dừng giữa chừng. */
+const INITIATING_LIMIT_MS = 120_000;
 
 /** Provider amount and the disclosed conversion persisted with the attempt before any provider call. */
 export interface ProviderQuote { providerAmount: string; vndPerUnit: string; source: string; quotedAt: string; expiresAt: string | null }
@@ -24,7 +27,8 @@ export type CaptureAction = 'NONE' | 'CAPTURE' | 'READ';
 export function toPublicAttempt(row: any) {
   return { state: row.state, paymentReference: row.paymentReference, gateway: row.gateway,
     providerOrderId: row.providerOrderId, approvalUrl: row.approvalUrl, qrCode: row.qrCode,
-    qrReference: row.qrReference, content: row.content, bankAccount: row.bankAccount,
+    qrReference: row.qrReference, content: row.content, bankAccount: row.bankAccount, holdExpiresAt: row.holdExpiresAt,
+    holdSecondsLeft: row.holdExpiresAt ? Math.max(0, Math.ceil((new Date(row.holdExpiresAt).getTime() - Date.now()) / 1000)) : null,
     amountVnd: money(row.amountVnd), providerAmount: row.currency === 'USD' ? Number(row.providerAmount).toFixed(2) : String(money(row.providerAmount)),
     currency: row.currency, quoteSource: row.quoteSource, vndPerUnit: row.vndPerUnit, quotedAt: row.quotedAt };
 }
@@ -51,9 +55,9 @@ export function toPublicAttempt(row: any) {
  * [SRP-02] VI PHẠM. Ngoài vòng đời PaymentAttempt, lớp còn: giữ/nhả tồn kho (ensureStock, releaseReservation,
  *   INSERT StockReservation), ghi hồ sơ đối soát (reconciliation), so khớp bằng chứng theo từng cổng
  *   (isSameEvidence, matchesAttempt) và dựng màn hình trạng thái đọc cả Order, OutboxEvent (readStatus).
- *   Ảnh hưởng: 220 dòng, đổi chính sách giữ tồn hay hiển thị email cũng chạm vào lớp ghi nhận tiền.
+ *   Ảnh hưởng: khoảng 270 dòng, đổi chính sách giữ tồn hay hiển thị email cũng chạm vào lớp ghi nhận tiền.
  *   → Cải tiến: StockReservationService, ReconciliationRecorder, PaymentEvidenceVerifier, PaymentStatusQuery.
- * [OCP-01] VI PHẠM. Rẽ nhánh theo cổng: registerPending (PAYPAL + quoteExpiresAt), markPending
+ * [OCP-01] VI PHẠM. Rẽ nhánh theo cổng: reopenLateTransfer (chỉ VIETQR), markPending
  *   ('qrCode' in session), matchesAttempt (VIETQR ? content : providerOrderId), numericAmount (USD).
  *   Thêm cổng mới (ví dụ MoMo) phải sửa các nhánh này. → Cải tiến: GatewayPolicy theo cổng
  *   {attemptColumns(session), matches(attempt, evidence), isExpired(attempt)} đăng ký trong registry.
@@ -87,8 +91,7 @@ export class AIMSPaymentService implements IPaymentRecordPort {
       if (invoice.status !== 'PENDING') throw new InvalidOrderStateException('Hóa đơn không còn chờ thanh toán.');
       const previous = (await client.query('SELECT * FROM "PaymentAttempt" WHERE "invoiceId"=$1 AND "state" IN (\'INITIATING\',\'PENDING\',\'UNKNOWN\') ORDER BY "attemptId" DESC LIMIT 1 FOR UPDATE', [invoiceId])).rows[0];
       if (previous) {
-        // Lab 12 [OCP-01]: quy tắc hết hạn báo giá riêng PayPal → GatewayPolicy.isExpired().
-        if (previous.gateway === 'PAYPAL' && previous.state === 'PENDING' && previous.quoteExpiresAt && new Date(previous.quoteExpiresAt).getTime() <= Date.now()) {
+        if (this.isExpired(previous)) {
           await client.query('UPDATE "PaymentAttempt" SET "state"=\'EXPIRED\' WHERE "attemptId"=$1', [previous.attemptId]);
           await this.releaseReservation(client, previous.attemptId);
         } else {
@@ -104,11 +107,21 @@ export class AIMSPaymentService implements IPaymentRecordPort {
       await this.ensureStock(client, items);
       const amountVnd = money(invoice.totalAmount), quote = request.quote(amountVnd);
       const attempt = (await client.query(`INSERT INTO "PaymentAttempt" ("invoiceId","paymentReference","gateway","environment","merchantAccount","amountVnd","providerAmount","currency","vndPerUnit","quoteSource","quotedAt","quoteExpiresAt","createRequestId","captureRequestId","returnStateHash")
-        VALUES ($1,$2,$3,'SANDBOX',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
-      [invoiceId, randomBytes(6).toString('hex').toUpperCase(), gateway, request.merchantAccount, amountVnd, quote.providerAmount, request.currency, quote.vndPerUnit, quote.source, quote.quotedAt, quote.expiresAt, randomUUID(), randomUUID(), request.returnStateHash])).rows[0];
+        VALUES ($1,$2,$3,$15,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+      [invoiceId, randomBytes(6).toString('hex').toUpperCase(), gateway, request.merchantAccount, amountVnd, quote.providerAmount, request.currency, quote.vndPerUnit, quote.source, quote.quotedAt, quote.expiresAt, randomUUID(), randomUUID(), request.returnStateHash, PAYMENT_ENVIRONMENT])).rows[0];
       for (const item of items) await client.query('INSERT INTO "StockReservation" ("attemptId","productId","productIdSnapshot","quantity") VALUES ($1,$2,$2,$3)', [attempt.attemptId, item.productId, item.quantity]);
       return { attempt, isNew: true };
     });
+  }
+
+  /**
+   * Chỉ lượt chưa thu tiền (READY) mới hết hạn: quá hạn giữ hàng, quá hạn tỷ giá (cổng có tỷ giá), hoặc tạo dở dang.
+   * Lab 12 [OCP-01]: hạn tỷ giá là dữ liệu của lượt thanh toán nên không còn rẽ nhánh theo cổng ở đây.
+   */
+  private isExpired(attempt: any): boolean {
+    if (attempt.captureState !== 'READY' || !['INITIATING', 'PENDING'].includes(attempt.state)) return false;
+    const past = (value: unknown, after = 0) => Boolean(value) && new Date(value as string).getTime() + after <= Date.now();
+    return past(attempt.holdExpiresAt) || past(attempt.quoteExpiresAt) || (attempt.state === 'INITIATING' && past(attempt.createdAt, INITIATING_LIMIT_MS));
   }
 
   // Lab 12 [SRP-02]: kiểm tra/giữ tồn kho không thuộc trách nhiệm ghi nhận thanh toán → StockReservationService.
@@ -139,26 +152,27 @@ export class AIMSPaymentService implements IPaymentRecordPort {
   /** markState(FAILED | UNKNOWN): a known failure releases held stock; an uncertain one keeps it for reconciliation. */
   async markFailed(sessionId: string, invoiceId: number, attemptId: number, error: unknown) {
     const uncertain = !(error instanceof PaymentException) || error.uncertain;
+    // INITIATING: khách chưa nhận mã QR/đường dẫn duyệt nên không thể đã trả tiền → FAILED, kể cả khi cổng không trả lời.
     await this.db.transaction(async client => {
       await this.lockInvoice(client, sessionId, invoiceId);
-      const row = (await client.query('UPDATE "PaymentAttempt" SET "state"=$2,"captureState"=CASE WHEN "captureState"=\'IN_PROGRESS\' THEN \'UNKNOWN\' ELSE "captureState" END WHERE "attemptId"=$1 AND "state"<>\'SUCCESS\' RETURNING *', [attemptId, uncertain ? 'UNKNOWN' : 'FAILED'])).rows[0];
+      const row = (await client.query('UPDATE "PaymentAttempt" SET "state"=CASE WHEN "state"=\'INITIATING\' THEN \'FAILED\' ELSE $2 END,"captureState"=CASE WHEN "captureState"=\'IN_PROGRESS\' THEN \'UNKNOWN\' ELSE "captureState" END WHERE "attemptId"=$1 AND "state" IN (\'INITIATING\',\'PENDING\',\'UNKNOWN\') RETURNING *', [attemptId, uncertain ? 'UNKNOWN' : 'FAILED'])).rows[0];
       if (error instanceof PaymentOutcomeUnknownException && error.financialEvidence) await this.reconciliation(client, attemptId, error.financialEvidence, 'UNVERIFIED_PROVIDER_RESPONSE');
-      if (row && !uncertain) await this.releaseReservation(client, attemptId);
+      if (row?.state === 'FAILED') { await this.releaseReservation(client, attemptId); await this.closeUnclearCases(client, attemptId); }
     });
   }
 
-  /** Cancels an uncaptured PENDING PayPal attempt (captureState=READY) and releases its stock hold. */
-  async cancelPendingAttempt(sessionId: string, invoiceId: number): Promise<{ cancelled: boolean }> {
+  /** Cancels an uncaptured PENDING attempt of the given gateway (captureState=READY) and releases its stock hold. */
+  async cancelPendingAttempt(sessionId: string, invoiceId: number, gateway: Gateway = 'PAYPAL'): Promise<{ cancelled: boolean }> {
     return this.db.transaction(async client => {
       await this.lockInvoice(client, sessionId, invoiceId);
       const attempt = (await client.query(`UPDATE "PaymentAttempt"
         SET "state"='FAILED'
         WHERE "attemptId"=(
           SELECT "attemptId" FROM "PaymentAttempt"
-          WHERE "invoiceId"=$1 AND "gateway"='PAYPAL' AND "state"='PENDING' AND "captureState"='READY'
+          WHERE "invoiceId"=$1 AND "gateway"=$2 AND "state"='PENDING' AND "captureState"='READY'
           ORDER BY "attemptId" DESC LIMIT 1 FOR UPDATE
         )
-        RETURNING "attemptId"`, [invoiceId])).rows[0];
+        RETURNING "attemptId"`, [invoiceId, gateway])).rows[0];
       if (!attempt) return { cancelled: false };
       await this.releaseReservation(client, attempt.attemptId);
       return { cancelled: true };
@@ -167,7 +181,7 @@ export class AIMSPaymentService implements IPaymentRecordPort {
 
   /**
    * Verifies the PayPal return (order id + one-time state) and takes a short capture lease. READ means a
-   * previous capture may have happened, so only a read-only reconciliation is allowed.
+   * previous capture may have happened, so only a reconciliation (idempotent by capture request id) is allowed.
    */
   async beginCapture(sessionId: string, invoiceId: number, providerOrderId: string, returnState: string): Promise<{ attempt: any; action: CaptureAction }> {
     return this.db.transaction(async client => {
@@ -177,20 +191,31 @@ export class AIMSPaymentService implements IPaymentRecordPort {
       const inProgress = attempt.captureState === 'IN_PROGRESS';
       const leaseLive = inProgress && attempt.captureStartedAt && Date.now() - new Date(attempt.captureStartedAt).getTime() < CAPTURE_LEASE_MS;
       if (attempt.state === 'SUCCESS' || leaseLive) return { attempt, action: 'NONE' as const };
-      if (!['PENDING', 'UNKNOWN'].includes(attempt.state)) throw new InvalidPaymentException();
+      if (!['PENDING', 'UNKNOWN'].includes(attempt.state)) throw new InvalidOrderStateException('Giao dịch PayPal này đã hết hạn giữ hàng hoặc đã được hủy. Bạn chưa bị trừ tiền; hãy thanh toán lại từ hóa đơn.');
       await client.query('UPDATE "PaymentAttempt" SET "captureState"=\'IN_PROGRESS\',"captureStartedAt"=NOW() WHERE "attemptId"=$1', [attempt.attemptId]);
       return { attempt, action: inProgress || attempt.captureState === 'UNKNOWN' ? 'READ' as const : 'CAPTURE' as const };
     });
   }
 
   async findPending(paymentReference: string): Promise<PendingPayment | null> {
-    const row = (await this.db.query('SELECT * FROM "PaymentAttempt" WHERE "paymentReference"=$1 AND "environment"=\'SANDBOX\'', [paymentReference])).rows[0];
+    const row = (await this.db.query('SELECT * FROM "PaymentAttempt" WHERE "paymentReference"=$1 AND "environment"=$2', [paymentReference, PAYMENT_ENVIRONMENT])).rows[0];
     return row ? { ...row, amountVnd: money(row.amountVnd) } : null;
   }
 
   private async reconciliation(client: Queryable, attemptId: number | null, payment: unknown, reason: string) {
     const serialized = JSON.stringify(payment);
     await client.query(`INSERT INTO "ReconciliationCase" ("attemptId","evidenceKey","reason","financialEvidence") VALUES ($1,$2,$3,$4) ON CONFLICT ("evidenceKey") DO NOTHING`, [attemptId, reason + ':' + digest(serialized), reason, payment]);
+  }
+
+  /** Quá 24 giờ PayPal vẫn chưa cho kết quả rõ ràng: giao Product Manager, mỗi lượt thanh toán một hồ sơ. */
+  async recordUnresolved(attemptId: number) {
+    await this.db.transaction(client => this.reconciliation(client, attemptId, { attemptId }, 'UNRESOLVED_CAPTURE'));
+  }
+
+  /** Khi cổng đã trả lời rõ ràng thì hồ sơ "chưa rõ kết quả" của lượt đó tự khép lại. */
+  private closeUnclearCases(client: Queryable, attemptId: number) {
+    return client.query(`UPDATE "ReconciliationCase" SET "status"='RESOLVED',"resolution"='NO_ACTION',"resolutionNote"='Cổng thanh toán đã xác nhận kết quả.',"resolvedAt"=NOW()
+      WHERE "attemptId"=$1 AND "status"='OPEN' AND "reason"='UNRESOLVED_CAPTURE'`, [attemptId]);
   }
 
   async recordRejected(payload: unknown, reason: string) {
@@ -210,13 +235,14 @@ export class AIMSPaymentService implements IPaymentRecordPort {
         await this.reconciliation(client, attempt.attemptId, payment, 'CONFLICTING_PAYMENT');
         return { outcome: 'REJECTED' as const, receipt: payment.providerTransactionId };
       }
-      if (!this.matchesAttempt(attempt, payment) || invoice.status !== 'PENDING' || !['PENDING', 'UNKNOWN'].includes(attempt.state)) {
+      if (!this.matchesAttempt(attempt, payment) || invoice.status !== 'PENDING' || !(['PENDING', 'UNKNOWN'].includes(attempt.state) || await this.reopenLateTransfer(client, attempt))) {
         await this.reconciliation(client, attempt.attemptId, payment, 'INVALID_OR_LATE_PAYMENT');
         return { outcome: 'REJECTED' as const, receipt: payment.providerTransactionId };
       }
       await client.query(`INSERT INTO "PaymentTransaction" ("attemptId","invoiceId","gateway","environment","merchantAccount","providerTransactionId","providerOrderId","captureId","referenceNumber","content","amount","providerAmount","currency","transactionDateTime")
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`, [attempt.attemptId, attempt.invoiceId, attempt.gateway, attempt.environment, attempt.merchantAccount, payment.providerTransactionId, payment.providerOrderId ?? null, payment.captureId ?? null, payment.referenceNumber ?? null, payment.content, attempt.amountVnd, attempt.providerAmount, attempt.currency, payment.transactionDateTime]);
       await client.query('UPDATE "PaymentAttempt" SET "state"=\'SUCCESS\',"captureState"=\'COMPLETED\' WHERE "attemptId"=$1', [attempt.attemptId]);
+      await this.closeUnclearCases(client, attempt.attemptId);
       await client.query('SAVEPOINT order_finalization');
       try {
         await this.finalizer.finalizePaidOrder(client, { invoiceId: attempt.invoiceId, attemptId: attempt.attemptId, sessionId: context.sessionId });
@@ -226,9 +252,25 @@ export class AIMSPaymentService implements IPaymentRecordPort {
         await client.query('ROLLBACK TO SAVEPOINT order_finalization');
         await client.query('UPDATE "Invoice" SET "status"=\'PAID\',"finalizationState"=\'NEEDS_REVIEW\' WHERE "invoiceId"=$1', [attempt.invoiceId]);
         await this.reconciliation(client, attempt.attemptId, payment, 'FINALIZATION_FAILED');
+        await enqueueOutboxEvent(client, `payment-review:${attempt.invoiceId}`, 'PAYMENT_REVIEW', attempt.invoiceId, { invoiceId: attempt.invoiceId });
       }
       return { outcome: 'RECORDED' as const, receipt: payment.providerTransactionId };
     });
+  }
+
+  /**
+   * Khách chuyển khoản sau khi mã QR đã hết hạn/bị hủy: nhận luôn nếu hóa đơn vẫn chờ, không có lượt thanh toán nào khác
+   * đang chạy và hàng vẫn đủ (giữ lại hàng rồi chốt đơn như bình thường). Ngược lại trả false để ghi hồ sơ đối soát.
+   */
+  private async reopenLateTransfer(client: Queryable, attempt: any): Promise<boolean> {
+    if (attempt.gateway !== 'VIETQR' || !['EXPIRED', 'FAILED', 'SUPERSEDED'].includes(attempt.state)) return false;
+    if ((await client.query('SELECT 1 FROM "PaymentAttempt" WHERE "invoiceId"=$1 AND "attemptId"<>$2 AND "state" IN (\'INITIATING\',\'PENDING\',\'UNKNOWN\')', [attempt.invoiceId, attempt.attemptId])).rowCount) return false;
+    const items = (await client.query('SELECT * FROM "InvoiceItem" WHERE "invoiceId"=$1 ORDER BY "productId"', [attempt.invoiceId])).rows;
+    if (!items.length || items.some(i => i.productId === null)) return false;
+    try { await this.ensureStock(client, items); }
+    catch (error) { if (error instanceof InsufficientStockException) return false; throw error; }
+    await client.query('UPDATE "StockReservation" SET "state"=\'HELD\' WHERE "attemptId"=$1 AND "state"=\'RELEASED\'', [attempt.attemptId]);
+    return true;
   }
 
   private isSameEvidence(previous: any, attempt: any, payment: VerifiedPayment) {
@@ -254,8 +296,10 @@ export class AIMSPaymentService implements IPaymentRecordPort {
     const attempt = (await this.db.query('SELECT * FROM "PaymentAttempt" WHERE "invoiceId"=$1 ORDER BY "attemptId" DESC LIMIT 1', [invoiceId])).rows[0];
     const transaction = (await this.db.query('SELECT "providerTransactionId","content","transactionDateTime" FROM "PaymentTransaction" WHERE "invoiceId"=$1', [invoiceId])).rows[0];
     const order = (await this.db.query('SELECT "orderId","status" FROM "Order" WHERE "invoiceId"=$1', [invoiceId])).rows[0];
-    const email = (await this.db.query('SELECT "state" FROM "OutboxEvent" WHERE "dedupKey"=$1', ['invoice-email:' + invoiceId])).rows[0];
+    const email = (await this.db.query('SELECT "state" FROM "OutboxEvent" WHERE "dedupKey"=$1', [(invoice.finalizationState === 'NEEDS_REVIEW' ? 'payment-review:' : 'invoice-email:') + invoiceId])).rows[0];
+    const refund = (await this.db.query('SELECT r."status" FROM "RefundTransaction" r JOIN "PaymentTransaction" t USING ("paymentTransactionId") WHERE t."invoiceId"=$1', [invoiceId])).rows[0];
+    const manual = (await this.db.query(`SELECT 1 FROM "ReconciliationCase" c JOIN "PaymentAttempt" a USING ("attemptId") WHERE a."invoiceId"=$1 AND c."resolution"='MANUAL_REFUND' LIMIT 1`, [invoiceId])).rowCount;
     return { state: attempt?.state ?? 'PENDING', invoiceStatus: invoice.status, finalizationState: invoice.finalizationState,
-      attempt: attempt ? toPublicAttempt(attempt) : null, transaction: transaction ?? null, order: order ?? null, emailState: email?.state ?? 'NOT_QUEUED' };
+      attempt: attempt ? toPublicAttempt(attempt) : null, transaction: transaction ?? null, order: order ?? null, refundState: refund?.status ?? (manual ? 'SUCCESS' : null), emailState: email?.state ?? 'NOT_QUEUED' };
   }
 }

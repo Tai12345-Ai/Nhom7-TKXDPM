@@ -5,7 +5,9 @@ import { NOTIFICATION_SERVICE, NotificationService, SecurityAction } from './not
 import { OutboxDispatcher } from './outbox';
 import { OutboxEvent } from './outbox-events';
 
-const messageId = (event: OutboxEvent) => `<aims-event-${event.eventId}@aims.local>`;
+export const emailMessageId = (event: OutboxEvent) => `<aims-event-${event.eventId}@aims.local>`;
+
+const messageId = emailMessageId;
 
 /** Maps email-related outbox events to INotificationService operations. Lab 11 - Cohesion Functional. */
 export function registerNotificationHandlers(outbox: OutboxDispatcher, notifications: NotificationService) {
@@ -19,9 +21,12 @@ export function registerNotificationHandlers(outbox: OutboxDispatcher, notificat
     e.payload?.reviewerUserId ?? null,
     messageId(e),
   ));
+  outbox.register('PAYMENT_REVIEW', e => notifications.sendPaymentReview(Number(e.aggregateId), messageId(e)));
+  outbox.register('PAYMENT_REVIEW_REFUNDED', e => notifications.sendManualRefund(Number(e.aggregateId), Number(e.payload?.amountVnd), messageId(e)));
   outbox.register('ACCOUNT_EMAIL_CHANGED', e => notifications.sendSecurityNotice('ACCOUNT_EMAIL_CHANGED', { recipients: e.payload.emails, oldEmail: e.payload.oldEmail, newEmail: e.payload.newEmail }, messageId(e)));
-  for (const action of ['PASSWORD_RESET', 'PASSWORD_CHANGED'] as SecurityAction[]) {
-    outbox.register(action, e => notifications.sendSecurityNotice(action, { recipients: [e.payload.email], resetUrl: e.payload.resetUrl }, messageId(e)));
+  // PASSWORD_RESET do AdminModule đăng ký vì cần tạo mã đặt lại ngay lúc gửi.
+  for (const action of ['PASSWORD_CHANGED', 'ACCOUNT_CREATED', 'ACCOUNT_ROLE_CHANGED', 'ACCOUNT_STATUS_CHANGED'] as SecurityAction[]) {
+    outbox.register(action, e => notifications.sendSecurityNotice(action, { recipients: [e.payload.email], ...e.payload }, messageId(e)));
   }
 }
 

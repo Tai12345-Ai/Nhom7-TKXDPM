@@ -1,7 +1,4 @@
 # Local authoring and rendering outputs
-DetailedDesign/DesignSource/.build/
-DetailedDesign/DesignSource/native-exports/
-DetailedDesign/DesignSource/__pycache__/
 ~$*.docx
 *.asta.bak
 
@@ -16,9 +13,6 @@ coverage/
 *.log
 test-results/
 playwright-report/
-
-# Preserved incomplete USB dependency install
-.npm-incomplete-*/
 
 # Design Pattern render intermediates
 GoodDesign/DesignPattern/**/poster.html

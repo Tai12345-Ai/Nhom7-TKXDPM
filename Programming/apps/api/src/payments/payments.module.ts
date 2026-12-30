@@ -41,18 +41,32 @@ const transport = new FetchTransport();
 class PaymentReconciliationWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private running = false;
+  private quoteWarning = '';
   constructor(private readonly job: PaymentReconciliationJob, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
   onModuleInit() {
-    if (!this.config.outboxAutoDelivery) return;
+    // Độc lập với OUTBOX_AUTO_DELIVERY (gửi email): trả hàng hết hạn và hỏi lại PayPal luôn phải chạy.
+    this.warnAboutQuote();
+    if (!this.config.paymentReconciliation) return;
     this.timer = setInterval(() => {
       if (this.running) return;
       this.running = true;
+      this.warnAboutQuote();
       void this.job.expireStaleAttempts()
         .then(() => this.job.reconcileUnknownPayPalAttempts())
         .catch(() => { /* attempts stay durable for next reconciliation cycle */ })
         .finally(() => { this.running = false; });
     }, 30_000);
     this.timer.unref();
+  }
+  /** Tỷ giá PayPal hết hạn làm phương thức PayPal tự biến mất với khách, nên phải báo trước cho người vận hành (mỗi mức báo một lần). */
+  private warnAboutQuote() {
+    const { paypal } = this.config;
+    if (!paypalEnabled(paypal)) return;
+    const left = paypal.quote ? paypal.quote.expiresAt - Date.now() : NaN;
+    const warning = Number.isNaN(left) ? 'chưa có tỷ giá VND/USD, khách không trả được bằng PayPal'
+      : left <= 0 ? 'tỷ giá VND/USD đã hết hạn, khách không trả được bằng PayPal' : left < 3 * 86_400_000 ? 'tỷ giá VND/USD sẽ hết hạn trong vòng 3 ngày' : '';
+    if (warning && warning !== this.quoteWarning) console.warn(`[AIMS PayPal] Cảnh báo: ${warning}. Cập nhật PAYPAL_VND_PER_USD, PAYPAL_QUOTED_AT, PAYPAL_QUOTE_EXPIRES_AT trong .env rồi khởi động lại API.`);
+    this.quoteWarning = warning;
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 }

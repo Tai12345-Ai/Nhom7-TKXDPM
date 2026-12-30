@@ -20,7 +20,7 @@ const REASONS = ['Nhập thêm hàng', 'Kiểm kê chênh lệch', 'Hàng hư h�
   selector: 'aims-stock-adjustment',
   imports: [Modal, ReactiveFormsModule],
   template: `
-    <aims-modal heading="Điều chỉnh tồn kho" [eyebrow]="product() ? 'SẢN PHẨM #' + product()!.productId : ''" size="sm">
+    <aims-modal heading="Điều chỉnh tồn kho" [eyebrow]="product() ? 'SẢN PHẨM #' + product()!.productId : ''" size="sm" [dirty]="form.dirty">
       @if (product(); as p) {
         <p><strong>{{ p.title }}</strong></p>
         <form id="stock-form" class="form" [formGroup]="form" (ngSubmit)="submitAdjustment()" novalidate>
@@ -47,7 +47,7 @@ const REASONS = ['Nhập thêm hàng', 'Kiểm kê chênh lệch', 'Hàng hư h�
         </form>
       }
       <div modal-actions>
-        <button type="button" class="btn btn--ghost" (click)="modal().close()">Hủy</button>
+        <button type="button" class="btn btn--ghost" (click)="modal().requestClose()">Hủy</button>
         <button type="submit" form="stock-form" class="btn btn--primary" [disabled]="busy() || after() < 0">Ghi điều chỉnh</button>
       </div>
     </aims-modal>`,

@@ -64,3 +64,10 @@ test('CAT-05 ProductCatalogController.searchProducts escapes literal search wild
   await sut.searchProducts({ ...new CatalogQuery(), q: '100%_done' });
   assert.equal(calls[0].params[0], '%100\\%\\_done%');
 });
+// UC02: từ tiếng Việt chỉ loại sản phẩm (có dấu, không dấu, hoa thường) tìm được theo category; từ khác không đổi tham số.
+test('CAT-06 categoriesFor maps Vietnamese category words', () => {
+  const { categoriesFor } = require('../dist/customer/product-catalog.controller');
+  assert.deepEqual(categoriesFor(' Sách '), ['BOOK']); assert.deepEqual(categoriesFor('bao'), ['NEWSPAPER']);
+  assert.deepEqual(categoriesFor('ĐĨA'), ['CD', 'DVD']); assert.deepEqual(categoriesFor('đĩa  nhạc'), ['CD']);
+  assert.deepEqual(categoriesFor('constructor'), []); assert.deepEqual(categoriesFor('clean code'), []);
+});

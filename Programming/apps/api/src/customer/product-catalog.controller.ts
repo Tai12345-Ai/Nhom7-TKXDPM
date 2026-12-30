@@ -9,6 +9,17 @@ export interface CatalogCriteria {
 }
 export function product(row: any) { return { ...row, currentPrice: money(row.currentPrice), originalValue: money(row.originalValue) }; }
 
+/** Số còn mua được = tồn kho trừ phần đang giữ cho các lượt thanh toán chưa xong. */
+const PRODUCT_COLUMNS = `*,GREATEST(0,"stockQuantity"-COALESCE((SELECT SUM(r."quantity") FROM "StockReservation" r WHERE r."productId"="MediaProduct"."productId" AND r."state"='HELD'),0))::int AS "availableStockQuantity"`;
+/** Từ tiếng Việt chỉ loại sản phẩm; khách gõ có dấu hay không dấu đều được. */
+const CATEGORY_WORDS: Record<string, string[]> = {
+  sach: ['BOOK'], truyen: ['BOOK'], bao: ['NEWSPAPER'], 'tap chi': ['NEWSPAPER'], 'bao chi': ['NEWSPAPER'],
+  dia: ['CD', 'DVD'], 'dia nhac': ['CD'], nhac: ['CD'], 'dia phim': ['DVD'], phim: ['DVD'], 'dia cd': ['CD'], 'dia dvd': ['DVD'],
+};
+export function categoriesFor(keyword: string): string[] {
+  const plain = keyword.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+  return Object.hasOwn(CATEGORY_WORDS, plain) ? CATEGORY_WORDS[plain] : [];
+}
 const PAGE_SIZE = 20;
 /** Sort strategy table: data selects an ORDER BY clause; unknown values use the seeded random order. */
 const SORTS: Record<string, string> = { 'price-asc': '"currentPrice" ASC,"productId"', 'price-desc': '"currentPrice" DESC,"productId"', title: '"title","productId"' };
@@ -48,7 +59,11 @@ export class ProductCatalogController {
     if (criteria.minPrice !== undefined && criteria.maxPrice !== undefined && criteria.minPrice > criteria.maxPrice) throw new InvalidInputException('Khoảng giá không hợp lệ.');
     const values: unknown[] = [];
     const where = ['"status" <> \'DEACTIVATED\''];
-    if (criteria.q?.trim()) { values.push(`%${criteria.q.trim().replace(/[\\%_]/g, '\\$&')}%`); where.push(`("title" ILIKE $${values.length} OR "category" ILIKE $${values.length})`); }
+    if (criteria.q?.trim()) {
+      values.push(`%${criteria.q.trim().replace(/[\\%_]/g, '\\$&')}%`); const byText = `"title" ILIKE $${values.length} OR "category" ILIKE $${values.length}`, categories = categoriesFor(criteria.q);
+      if (categories.length) values.push(categories);
+      where.push(`(${byText}${categories.length ? ` OR "category"=ANY($${values.length}::text[])` : ''})`);
+    }
     if (criteria.category) { values.push(criteria.category); where.push(`"category"=$${values.length}`); }
     if (criteria.minPrice !== undefined) { values.push(criteria.minPrice); where.push(`"currentPrice">=$${values.length}`); }
     if (criteria.maxPrice !== undefined) { values.push(criteria.maxPrice); where.push(`"currentPrice"<=$${values.length}`); }
@@ -57,17 +72,17 @@ export class ProductCatalogController {
     let order = SORTS[criteria.sort];
     if (!order) { values.push(criteria.sample); order = `MD5("productId"::text || $${values.length}),"productId"`; }
     values.push((criteria.page - 1) * PAGE_SIZE);
-    const result = await this.db.query(`SELECT * FROM "MediaProduct" WHERE ${clause} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET $${values.length}`, values);
+    const result = await this.db.query(`SELECT ${PRODUCT_COLUMNS} FROM "MediaProduct" WHERE ${clause} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET $${values.length}`, values);
     return { items: result.rows.map(product), total: count.rows[0].total, page: criteria.page, pageSize: PAGE_SIZE };
   }
   /** Customer view: deactivated products are hidden. */
   async getProductDetails(productId: number) {
-    return this.withDetails((await this.db.query('SELECT * FROM "MediaProduct" WHERE "productId"=$1 AND "status"<>\'DEACTIVATED\'', [productId])).rows[0]);
+    return this.withDetails((await this.db.query(`SELECT ${PRODUCT_COLUMNS} FROM "MediaProduct" WHERE "productId"=$1 AND "status"<>'DEACTIVATED'`, [productId])).rows[0]);
   }
   /** Product Manager view: includes deactivated products. */
   // Lab 12 [SRP-05]: operation của actor Product Manager nằm trong controller UC02/UC04 của khách.
   async getManagedProductDetails(productId: number) {
-    return this.withDetails((await this.db.query('SELECT * FROM "MediaProduct" WHERE "productId"=$1', [productId])).rows[0]);
+    return this.withDetails((await this.db.query(`SELECT ${PRODUCT_COLUMNS} FROM "MediaProduct" WHERE "productId"=$1`, [productId])).rows[0]);
   }
   private async withDetails(row: any) {
     if (!row) throw new ResourceNotFoundException('Không tìm thấy sản phẩm.');

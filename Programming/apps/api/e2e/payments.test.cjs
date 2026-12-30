@@ -37,7 +37,7 @@ async function fixture() {
     capture: (s, i, orderId, state) => payOrder.confirmPayPalPayment(s, i, orderId, state),
     recordSuccessIfNew: p => records.recordSuccessIfNew(p), readStatus: (i, s) => records.readStatus(i, s) };
   const invoice = await checkout.prepareInvoice(session, { receiverName: 'Test', phoneNumber: '0901234567', province: 'Hà Nội', address: 'Test address', email: 'test@example.com' }, randomUUID());
-  return { sut, cart, session, invoice, product, providers, counts: () => ({ qrCalls, captureCalls }), state: () => state };
+  return { records, payOrder, checkout, sut, cart, session, invoice, product, providers, counts: () => ({ qrCalls, captureCalls }), state: () => state };
 }
 function callback(attempt, invoice) { return { gateway: 'VIETQR', paymentReference: attempt.paymentReference, providerTransactionId: 'TX' + attempt.paymentReference, amount: String(invoice.totals.totalAmount), currency: 'VND', content: 'VQR ' + attempt.paymentReference, transactionDateTime: '2026-11-16T12:00:00.000Z', referenceNumber: 'REF' + attempt.paymentReference }; }
 test('PAY-01 concurrent initiation reuses one pending VietQR attempt without a transaction ID', async () => {
@@ -118,4 +118,84 @@ test('PAY-09 a crashed in-progress capture is reconciled by read-only lookup aft
   f.providers.card.reconcileOrder = async (id, r) => { reads++; return { gateway: 'PAYPAL', providerOrderId: id, captureId: 'C' + r.paymentReference, providerTransactionId: 'C' + r.paymentReference, paymentReference: r.paymentReference, amount: r.amount.value, currency: 'USD', content: r.paymentReference, transactionDateTime: new Date().toISOString() }; };
   await f.sut.capture(f.session, f.invoice.invoiceId, attempt.providerOrderId, f.state());
   assert.equal(reads, 1); assert.equal(f.counts().captureCalls, 0); assert.equal((await f.sut.readStatus(f.invoice.invoiceId, f.session)).invoiceStatus, 'PAID');
+});
+const held = async f => (await pool.query('SELECT 1 FROM "StockReservation" WHERE "productId"=$1 AND "state"=\'HELD\'', [f.product.productId])).rowCount;
+const attemptOf = async ref => (await pool.query('SELECT * FROM "PaymentAttempt" WHERE "paymentReference"=$1', [ref])).rows[0];
+const deliveryInfo = { receiverName: 'Test', phoneNumber: '0901234567', province: 'Hà Nội', address: 'Test address', email: 'test@example.com' };
+async function manager() {
+  const role = (await pool.query('SELECT "roleId" FROM "Role" WHERE "roleName"=\'PRODUCT_MANAGER\'')).rows[0];
+  return { ...(await pool.query('INSERT INTO "UserAccount" ("roleId","email","passwordHash") VALUES ($1,$2,\'test-only\') RETURNING "userId"', [role.roleId, randomUUID() + '@example.com'])).rows[0], roleName: 'PRODUCT_MANAGER' };
+}
+function reconciliation(f, card = {}) {
+  const { OrderReviewService } = require('../dist/manager/order-review.service'), { ReconciliationService } = require('../dist/manager/reconciliation.service');
+  const reviews = new OrderReviewService(db, card); return { reviews, cases: new ReconciliationService(db, f.checkout, reviews) };
+}
+const caseOf = async (cases, pm, f) => (await cases.listCases(pm)).items.find(c => c.invoiceId === f.invoice.invoiceId);
+test('PAY-10 leaving an unpaid QR frees stock and never blocks the next invoice', async () => {
+  const f = await fixture(); await f.sut.initiate(f.session, f.invoice.invoiceId, 'VIETQR'); assert.equal(await held(f), 1);
+  assert.deepEqual(await f.payOrder.cancelQRCode(f.session, f.invoice.invoiceId), { cancelled: true }); assert.equal(await held(f), 0);
+  await f.sut.initiate(f.session, f.invoice.invoiceId, 'VIETQR'); assert.equal(await held(f), 1);
+  const next = await f.checkout.prepareInvoice(f.session, deliveryInfo, randomUUID()); assert.notEqual(next.invoiceId, f.invoice.invoiceId); assert.equal(await held(f), 0);
+});
+test('PAY-11 a gateway failure before any code is delivered can be retried at once', async () => {
+  const f = await fixture(), generate = f.providers.qr.generateQRCode; f.providers.qr.generateQRCode = async () => { throw new Error('ECONNRESET'); };
+  await assert.rejects(() => f.sut.initiate(f.session, f.invoice.invoiceId, 'VIETQR'), /chưa bị trừ tiền/); assert.equal(await held(f), 0);
+  f.providers.qr.generateQRCode = generate; assert.equal((await f.sut.initiate(f.session, f.invoice.invoiceId, 'VIETQR')).state, 'PENDING');
+});
+test('PAY-12 the job expires only attempts that are not being captured and rotates uncertain ones', async () => {
+  const { PaymentReconciliationJob } = require('../dist/payments/payment-reconciliation.service'), { PaymentPendingException } = require('../dist/payments/payment.exceptions');
+  const idle = await fixture(), busy = await fixture(), later = await fixture();
+  const qr = await idle.sut.initiate(idle.session, idle.invoice.invoiceId, 'VIETQR'), paying = await busy.sut.initiate(busy.session, busy.invoice.invoiceId, 'PAYPAL'), other = await later.sut.initiate(later.session, later.invoice.invoiceId, 'PAYPAL');
+  const refs = [qr, paying, other].map(a => a.paymentReference);
+  await pool.query('UPDATE "PaymentAttempt" SET "holdExpiresAt"=NOW()-INTERVAL \'1 second\' WHERE "paymentReference"=ANY($1)', [refs]);
+  await pool.query('UPDATE "PaymentAttempt" SET "captureState"=\'IN_PROGRESS\',"captureStartedAt"=NOW()-INTERVAL \'2 minutes\' WHERE "paymentReference"=ANY($1)', [refs.slice(1)]);
+  const asked = [], card = { reconcileOrder: async id => { asked.push(id); if (id === paying.providerOrderId) throw new PaymentPendingException(); return busy.providers.card.captureOrder(id, { paymentReference: other.paymentReference, amount: { value: Number((await attemptOf(other.paymentReference)).providerAmount).toFixed(2) } }); } };
+  const job = new PaymentReconciliationJob(db, later.records, card); await job.expireStaleAttempts();
+  assert.equal((await attemptOf(qr.paymentReference)).state, 'EXPIRED'); assert.equal(await held(idle), 0);
+  assert.equal((await attemptOf(paying.paymentReference)).state, 'PENDING'); assert.equal(await held(busy), 1);
+  await job.reconcileUnknownPayPalAttempts(1); await job.reconcileUnknownPayPalAttempts(1);
+  assert.deepEqual(asked, [paying.providerOrderId, other.providerOrderId]);
+  assert.equal((await later.sut.readStatus(later.invoice.invoiceId, later.session)).invoiceStatus, 'PAID');
+});
+test('PAY-13 a transfer made just after the QR expired still becomes an order when stock remains', async () => {
+  const f = await fixture(), attempt = await f.sut.initiate(f.session, f.invoice.invoiceId, 'VIETQR'); await f.payOrder.cancelQRCode(f.session, f.invoice.invoiceId);
+  assert.equal((await f.sut.recordSuccessIfNew(callback(attempt, f.invoice))).outcome, 'RECORDED');
+  const status = await f.sut.readStatus(f.invoice.invoiceId, f.session); assert.equal(status.finalizationState, 'COMPLETED'); assert.equal(await held(f), 0);
+});
+test('PAY-14 a paid invoice without an order can be completed by the manager once stock is back', async () => {
+  const f = await fixture(), pm = await manager(), { cases } = reconciliation(f), attempt = await f.sut.initiate(f.session, f.invoice.invoiceId, 'VIETQR');
+  await pool.query('UPDATE "MediaProduct" SET "stockQuantity"=0 WHERE "productId"=$1', [f.product.productId]); await f.sut.recordSuccessIfNew(callback(attempt, f.invoice));
+  assert.equal((await f.sut.readStatus(f.invoice.invoiceId, f.session)).emailState, 'PENDING');
+  const found = await caseOf(cases, pm, f); assert.deepEqual(found.actions, ['CREATE_ORDER', 'MANUAL_REFUND', 'NO_ACTION']);
+  await assert.rejects(() => cases.resolve(pm, found.caseId, 'CREATE_ORDER', '')); assert.equal((await caseOf(cases, pm, f)).status, 'OPEN');
+  await pool.query('UPDATE "MediaProduct" SET "stockQuantity"=3 WHERE "productId"=$1', [f.product.productId]);
+  const done = await cases.resolve(pm, found.caseId, 'CREATE_ORDER', ''); assert.ok(done.orderId); assert.equal(await held(f), 0);
+  await assert.rejects(() => cases.resolve(pm, found.caseId, 'NO_ACTION', 'x'), /đã được xử lý/);
+});
+test('PAY-15 a paid invoice without an order can be refunded through PayPal exactly once', async () => {
+  const f = await fixture(), pm = await manager(); let refunds = 0; const { cases } = reconciliation(f, { refundCapture: async () => { refunds++; return { state: 'SUCCESS', providerRefundId: 'RF' + f.invoice.invoiceId }; } });
+  const attempt = await f.sut.initiate(f.session, f.invoice.invoiceId, 'PAYPAL'); await pool.query('UPDATE "MediaProduct" SET "stockQuantity"=0 WHERE "productId"=$1', [f.product.productId]);
+  await f.sut.capture(f.session, f.invoice.invoiceId, attempt.providerOrderId, f.state());
+  const found = await caseOf(cases, pm, f); assert.ok(found.actions.includes('REFUND_PAYPAL'));
+  assert.equal((await cases.resolve(pm, found.caseId, 'REFUND_PAYPAL', '')).status, 'RESOLVED'); assert.equal(refunds, 1); assert.equal(await held(f), 0);
+  assert.equal((await f.sut.readStatus(f.invoice.invoiceId, f.session)).refundState, 'SUCCESS');
+  const row = (await pool.query('SELECT "resolution","resolvedByUserId" FROM "ReconciliationCase" WHERE "caseId"=$1', [found.caseId])).rows[0]; assert.deepEqual(row, { resolution: 'PAYPAL_REFUNDED', resolvedByUserId: pm.userId });
+});
+test('PAY-16 rejecting a bank-transfer order opens a refund case that needs a written reference', async () => {
+  const f = await fixture(), pm = await manager(), { cases, reviews } = reconciliation(f), attempt = await f.sut.initiate(f.session, f.invoice.invoiceId, 'VIETQR');
+  await f.sut.recordSuccessIfNew(callback(attempt, f.invoice)); await reviews.reject(pm, (await f.sut.readStatus(f.invoice.invoiceId, f.session)).order.orderId, 'Hết hàng thực tế');
+  const found = await caseOf(cases, pm, f); assert.equal(found.reason, 'BANK_REFUND_REQUIRED'); assert.deepEqual(found.actions, ['MANUAL_REFUND', 'NO_ACTION']);
+  await assert.rejects(() => cases.resolve(pm, found.caseId, 'MANUAL_REFUND', ' '), /mã chuyển khoản/); await cases.resolve(pm, found.caseId, 'MANUAL_REFUND', 'FT2612300001');
+  const mail = (await pool.query('SELECT "payload" FROM "OutboxEvent" WHERE "eventType"=\'PAYMENT_REVIEW_REFUNDED\' AND "aggregateId"=$1', [f.invoice.invoiceId])).rows[0]; assert.equal(mail.payload.amountVnd, f.invoice.totals.totalAmount);
+});
+test('PAY-17 a pending PayPal refund is reported as pending, not as an error', async () => {
+  const f = await fixture(), pm = await manager(), { reviews } = reconciliation(f, { refundCapture: async () => ({ state: 'PENDING', providerRefundId: 'RP1' }), getRefundStatus: async () => ({ state: 'PENDING', providerRefundId: 'RP1' }) });
+  const attempt = await f.sut.initiate(f.session, f.invoice.invoiceId, 'PAYPAL'); await f.sut.capture(f.session, f.invoice.invoiceId, attempt.providerOrderId, f.state());
+  const { orderId } = (await f.sut.readStatus(f.invoice.invoiceId, f.session)).order; assert.equal((await reviews.reject(pm, orderId, 'x')).status, 'REJECTED');
+  assert.deepEqual(await reviews.retryRefundForOrder(pm, orderId), { orderId, status: 'PENDING' });
+});
+test('PAY-18 stock held by the same customer does not make their own cart unavailable', async () => {
+  const f = await fixture(); await f.cart.updateQuantity(f.session, f.product.productId, 20); const invoice = await f.checkout.prepareInvoice(f.session, deliveryInfo, randomUUID());
+  await f.sut.initiate(f.session, invoice.invoiceId, 'VIETQR'); const cart = await f.cart.getCart(f.session); assert.equal(cart.items[0].availableStockQuantity, 20); assert.equal(cart.hasStockIssue, false);
+  const { ProductCatalogController } = require('../dist/customer/product-catalog.controller'); assert.equal((await new ProductCatalogController(db).getProductDetails(f.product.productId)).availableStockQuantity, 0);
 });

@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { isUnauthorized } from '../../core/http-error';
 import { StaffUser } from '../../core/models';
 
 /**
@@ -18,11 +19,16 @@ export class AuthenticationClient {
   readonly user = this.state.asReadonly();
   readonly role = computed(() => this.state()?.roleName ?? null);
 
-  /** Đọc phiên hiện tại (một lần), trả null nếu chưa đăng nhập. */
+  /** Đọc phiên hiện tại (một lần), trả null nếu chưa đăng nhập. Lỗi mạng/máy chủ được ném ra: khi đó chưa biết phiên còn hay hết. */
   currentUser(): Promise<StaffUser | null> {
     this.checked ??= firstValueFrom(this.http.get<StaffUser>('/api/staff/me'))
       .then(user => { this.state.set(user); return user; })
-      .catch(() => { this.state.set(null); return null; });
+      .catch(error => {
+        this.state.set(null);
+        if (isUnauthorized(error)) return null;
+        this.checked = undefined;
+        throw error;
+      });
     return this.checked;
   }
 

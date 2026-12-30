@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
 import { Icon } from './ui/icon';
 import { RouterOutlet } from '@angular/router';
 import { NoticeService } from './core/notice.service';
@@ -13,7 +13,7 @@ import { NoticeService } from './core/notice.service';
   imports: [Icon, RouterOutlet],
   template: `
     <router-outlet />
-    <div class="toasts" aria-live="polite" aria-atomic="false">
+    <div #toasts class="toasts" popover="manual" aria-live="polite" aria-atomic="false">
       @for (n of notices.notices(); track n.id) {
         <div class="toast" [class]="'toast toast--' + n.tone" [attr.role]="n.tone === 'error' ? 'alert' : 'status'">
           <span>{{ n.text }}</span>
@@ -24,4 +24,15 @@ import { NoticeService } from './core/notice.service';
 })
 export class AppComponent {
   protected readonly notices = inject(NoticeService);
+  private readonly toasts = viewChild.required<ElementRef<HTMLElement>>('toasts');
+
+  constructor() {
+    // Hộp thoại <dialog> nằm ở lớp trên cùng của trình duyệt; mở lại popover để thông báo luôn nổi trên hộp thoại.
+    effect(() => {
+      const host = this.toasts().nativeElement, visible = this.notices.notices().length > 0;
+      if (!host.showPopover) return;
+      if (host.matches(':popover-open')) host.hidePopover();
+      if (visible) host.showPopover();
+    });
+  }
 }

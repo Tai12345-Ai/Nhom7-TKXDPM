@@ -78,7 +78,7 @@ test('VQR-SB-04 full offline E2E round-trip via sandbox.asTransport and in-memor
   const aimsTransport = {
     send: async (url, init) => {
       const { pathname } = new URL(url);
-      if (pathname === '/token_generate') return { status: 200, body: inboundAuth.issueToken(init.headers.Authorization) };
+      if (pathname === '/api/token_generate') return { status: 200, body: inboundAuth.issueToken(init.headers.Authorization) };
       if (pathname === '/bank/api/transaction-sync') {
         inboundAuth.verifyBearer(init.headers.Authorization);
         return { status: 200, body: await callbacks.process(JSON.parse(init.body)) };

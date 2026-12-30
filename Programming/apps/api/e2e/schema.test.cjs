@@ -58,3 +58,34 @@ test('DB-06 live product reference cannot disagree with its historical identity 
   const { productId } = await new ProductManagementController(db).addProduct(user, book());
   await assert.rejects(() => pool.query('INSERT INTO "ProductHistory" ("productId","productIdSnapshot","userId","operationType") VALUES ($1,$2,$3,\'EDIT\')', [productId, productId + 1, user]), e => e.code === '23514');
 });
+test('DB-07 editing reuses authors, records old details, detects a second editor and can be sold again', async () => {
+  const { ProductManagementController } = require('../dist/manager/product-management.controller'); const sut = new ProductManagementController(db), user = await actor();
+  const input = { ...book(), authors: ['Nguyễn Nhật Ánh DB-07'], stockQuantity: 5 }, { productId } = await sut.addProduct(user, input);
+  const authors = async () => (await pool.query('SELECT 1 FROM "Author" WHERE "name"=\'Nguyễn Nhật Ánh DB-07\'')).rowCount;
+  await pool.query('UPDATE "MediaProduct" SET "stockQuantity"=4 WHERE "productId"=$1', [productId]); // Khách vừa mua một cuốn trong lúc biểu mẫu đang mở.
+  await sut.updateProduct(user, productId, { ...input, version: 1, details: { ...input.details, publisher: 'NXB Trẻ' } });
+  assert.equal(await authors(), 1);
+  const row = (await pool.query('SELECT "version","stockQuantity" FROM "MediaProduct" WHERE "productId"=$1', [productId])).rows[0]; assert.deepEqual(row, { version: 2, stockQuantity: 4 });
+  await assert.rejects(() => sut.updateProduct(user, productId, { ...input, version: 1 }), /người khác sửa/);
+  const edit = JSON.parse((await sut.getProductHistory(user, productId))[0].changeDetails);
+  assert.equal(edit.before.details.publisher, 'P'); assert.deepEqual(edit.before.authors, ['Nguyễn Nhật Ánh DB-07']); assert.equal(edit.after.details.publisher, 'NXB Trẻ');
+  await sut.adjustStock(user, productId, 3, 'Nhập thêm'); const [adjustment] = await sut.getStockAdjustments(user, productId);
+  assert.equal(adjustment.quantityChange, 3); assert.equal(adjustment.reason, 'Nhập thêm'); assert.match(adjustment.changedBy, /@example.com$/);
+  await sut.removeProducts(user, [productId]); assert.deepEqual(await sut.reactivateProduct(user, productId), { productId, status: 'AVAILABLE' });
+  await assert.rejects(() => sut.reactivateProduct(user, productId), /đang được bán/);
+  const found = await sut.listProducts(user, 1, input.barcode); assert.equal(found.total, 1); assert.equal(found.items[0].productId, productId);
+});
+test('DB-08 business timestamps keep the instant regardless of the server time zone', async () => {
+  const columns = (await pool.query(`SELECT table_name||'.'||column_name AS c,data_type FROM information_schema.columns WHERE table_schema=$1 AND column_name IN ('createdAt','reviewedAt','changedAt','adjustedAt')`, [schema])).rows;
+  assert.ok(columns.length >= 5); assert.deepEqual(columns.filter(c => c.data_type !== 'timestamp with time zone'), []);
+});
+test('DB-09 expired sessions are removed while sessions with an invoice are kept', async () => {
+  const { DataRetentionJob } = require('../dist/infrastructure/data-retention.job');
+  const session = async () => (await pool.query('INSERT INTO "CheckoutSession" ("tokenHash","createdAt") VALUES ($1,NOW()-INTERVAL \'8 days\') RETURNING "sessionId"', [randomUUID()])).rows[0].sessionId;
+  const empty = await session(), bought = await session();
+  const info = (await pool.query('INSERT INTO "DeliveryInfo" ("receiverName","phoneNumber","province","address","email") VALUES (\'A\',\'0901234567\',\'Hà Nội\',\'x\',\'a@example.com\') RETURNING "deliveryInfoId"')).rows[0].deliveryInfoId;
+  const invoiceId = (await pool.query('INSERT INTO "Invoice" ("deliveryInfoId","subtotalExVAT","vatAmount","subtotalIncVAT","deliveryFee","totalAmount") VALUES ($1,100,10,110,0,110) RETURNING "invoiceId"', [info])).rows[0].invoiceId;
+  await pool.query('INSERT INTO "InvoiceAccess" ("invoiceId","sessionId","requestKey","bodyHash","calculation","cartVersion") VALUES ($1,$2,$3,\'x\',\'{}\',0)', [invoiceId, bought, randomUUID()]);
+  await new DataRetentionJob(db, {}).runOnce();
+  assert.deepEqual((await pool.query('SELECT "sessionId" FROM "CheckoutSession" WHERE "sessionId"=ANY($1::uuid[])', [[empty, bought]])).rows.map(r => r.sessionId), [bought]);
+});

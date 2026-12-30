@@ -30,8 +30,8 @@ import { ProductCatalogClient } from './data/product-catalog.client';
           <aims-cover [title]="p.title" [category]="p.category" size="lg" />
           <div class="detail__info">
             <p class="detail__price">{{ p.currentPrice | vnd }} <small>chưa gồm VAT</small></p>
-            <p class="detail__stock" [class.is-out]="!p.stockQuantity">
-              {{ p.stockQuantity ? 'Còn ' + p.stockQuantity + ' sản phẩm' : 'Tạm hết hàng' }}
+            <p class="detail__stock" [class.is-out]="!p.availableStockQuantity">
+              {{ p.availableStockQuantity ? 'Còn ' + p.availableStockQuantity + ' sản phẩm' : p.stockQuantity ? 'Số còn lại đang được giữ cho khách khác thanh toán. Bạn thử lại sau ít phút.' : 'Tạm hết hàng' }}
             </p>
             <p class="detail__desc">{{ p.description }}</p>
             <dl class="spec-list">
@@ -49,9 +49,9 @@ import { ProductCatalogClient } from './data/product-catalog.client';
       <div modal-actions>
         <button type="button" class="btn btn--ghost" (click)="viewCart()">Xem giỏ hàng</button>
         @if (displayedProduct(); as p) {
-          <aims-quantity [value]="selectedQuantity()" [max]="maxQuantity()" [disabled]="!p.stockQuantity || busy()"
+          <aims-quantity [value]="selectedQuantity()" [max]="maxQuantity()" [disabled]="!p.availableStockQuantity || busy()"
                          (changed)="updateSelectedQuantity($event)" />
-          <button type="button" class="btn btn--primary" [disabled]="!p.stockQuantity || busy()" (click)="requestAddToCart()">
+          <button type="button" class="btn btn--primary" [disabled]="!p.availableStockQuantity || busy()" (click)="requestAddToCart()">
             {{ busy() ? 'Đang thêm…' : 'Thêm vào giỏ' }}
           </button>
         }
@@ -69,7 +69,7 @@ export class ProductDetailDialog {
   protected readonly selectedQuantity = signal(1);
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
-  protected readonly maxQuantity = computed(() => Math.min(99, this.displayedProduct()?.stockQuantity ?? 1));
+  protected readonly maxQuantity = computed(() => Math.min(99, this.displayedProduct()?.availableStockQuantity ?? 1));
 
   protected readonly specs = computed(() => {
     const p = this.displayedProduct();

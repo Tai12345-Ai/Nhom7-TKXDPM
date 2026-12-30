@@ -1,8 +1,9 @@
 {
   "compilerOptions": {
-    "module": "commonjs", "moduleResolution": "node", "target": "ES2023", "outDir": "dist",
+    "module": "node16", "moduleResolution": "node16", "target": "ES2023", "rootDir": "src", "outDir": "dist",
+    "types": ["node"],
     "strict": true, "experimentalDecorators": true, "emitDecoratorMetadata": true,
-    "esModuleInterop": true, "skipLibCheck": true, "sourceMap": true
+    "skipLibCheck": true, "sourceMap": true
   },
   "include": ["src/**/*.ts"]
 }

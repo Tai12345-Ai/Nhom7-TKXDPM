@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-17T00:48:04.984Z",
+  "generatedAt": "2026-12-30T04:41:42.711Z",
   "validation": "All migrations applied twice and seed applied in a new disposable PostgreSQL schema; no development rows changed.",
   "schemaQualification": "Transient schema qualifiers removed for portable documentation.",
   "postgres": {
@@ -30,6 +30,14 @@
     {
       "name": "006_operational_safety.sql",
       "checksum": "9296b826024d15d2504c611ad6bf5e687639c294e4e0d2a7c1224f827ef26ee5"
+    },
+    {
+      "name": "007_design_alignment.sql",
+      "checksum": "49354ba126e7807c0f146eec406b49bfbbc9d147f14b4d4bf7043a4591322c75"
+    },
+    {
+      "name": "008_operations_review.sql",
+      "checksum": "8e88824c6e2b65f70ad4417a8433f3f92327b67eb5a084e4478f0b39bc2dd4be"
     }
   ],
   "columns": [
@@ -109,8 +117,8 @@
       "table_name": "AuditLog",
       "column_name": "createdAt",
       "ordinal_position": 5,
-      "data_type": "timestamp without time zone",
-      "udt_name": "timestamp",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
       "is_nullable": "NO",
       "column_default": "CURRENT_TIMESTAMP",
       "character_maximum_length": null,
@@ -898,6 +906,66 @@
       "numeric_scale": 0
     },
     {
+      "table_name": "LoginThrottle",
+      "column_name": "userId",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "LoginThrottle",
+      "column_name": "source",
+      "ordinal_position": 2,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "NO",
+      "column_default": null,
+      "character_maximum_length": 64,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "LoginThrottle",
+      "column_name": "failures",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "0",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "table_name": "LoginThrottle",
+      "column_name": "lockedUntil",
+      "ordinal_position": 4,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "LoginThrottle",
+      "column_name": "updatedAt",
+      "ordinal_position": 5,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "CURRENT_TIMESTAMP",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
       "table_name": "MediaProduct",
       "column_name": "productId",
       "ordinal_position": 1,
@@ -1052,6 +1120,18 @@
       "character_maximum_length": 20,
       "numeric_precision": null,
       "numeric_scale": null
+    },
+    {
+      "table_name": "MediaProduct",
+      "column_name": "version",
+      "ordinal_position": 14,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "NO",
+      "column_default": "1",
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
     },
     {
       "table_name": "Newspaper",
@@ -1237,8 +1317,8 @@
       "table_name": "Order",
       "column_name": "createdAt",
       "ordinal_position": 5,
-      "data_type": "timestamp without time zone",
-      "udt_name": "timestamp",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
       "is_nullable": "NO",
       "column_default": "CURRENT_TIMESTAMP",
       "character_maximum_length": null,
@@ -1249,8 +1329,8 @@
       "table_name": "Order",
       "column_name": "reviewedAt",
       "ordinal_position": 6,
-      "data_type": "timestamp without time zone",
-      "udt_name": "timestamp",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
       "is_nullable": "YES",
       "column_default": null,
       "character_maximum_length": null,
@@ -1798,6 +1878,30 @@
       "numeric_scale": null
     },
     {
+      "table_name": "PaymentAttempt",
+      "column_name": "holdExpiresAt",
+      "ordinal_position": 28,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "NO",
+      "column_default": "(CURRENT_TIMESTAMP + '00:15:00'::interval)",
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "PaymentAttempt",
+      "column_name": "lastReconciledAt",
+      "ordinal_position": 29,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
       "table_name": "PaymentTransaction",
       "column_name": "paymentTransactionId",
       "ordinal_position": 1,
@@ -2077,8 +2181,8 @@
       "table_name": "ProductHistory",
       "column_name": "changedAt",
       "ordinal_position": 5,
-      "data_type": "timestamp without time zone",
-      "udt_name": "timestamp",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
       "is_nullable": "NO",
       "column_default": "CURRENT_TIMESTAMP",
       "character_maximum_length": null,
@@ -2108,6 +2212,30 @@
       "character_maximum_length": null,
       "numeric_precision": 32,
       "numeric_scale": 0
+    },
+    {
+      "table_name": "ProductHistory",
+      "column_name": "productTitleSnapshot",
+      "ordinal_position": 8,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 255,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ProductHistory",
+      "column_name": "barcodeSnapshot",
+      "ordinal_position": 9,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 50,
+      "numeric_precision": null,
+      "numeric_scale": null
     },
     {
       "table_name": "ReconciliationCase",
@@ -2192,6 +2320,54 @@
       "character_maximum_length": null,
       "numeric_precision": null,
       "numeric_scale": null
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "resolution",
+      "ordinal_position": 8,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 20,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "resolutionNote",
+      "ordinal_position": 9,
+      "data_type": "character varying",
+      "udt_name": "varchar",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": 500,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "resolvedAt",
+      "ordinal_position": 10,
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "ReconciliationCase",
+      "column_name": "resolvedByUserId",
+      "ordinal_position": 11,
+      "data_type": "integer",
+      "udt_name": "int4",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": 32,
+      "numeric_scale": 0
     },
     {
       "table_name": "RefundTransaction",
@@ -2461,8 +2637,8 @@
       "table_name": "StockAdjustment",
       "column_name": "adjustedAt",
       "ordinal_position": 6,
-      "data_type": "timestamp without time zone",
-      "udt_name": "timestamp",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
       "is_nullable": "NO",
       "column_default": "CURRENT_TIMESTAMP",
       "character_maximum_length": null,
@@ -2669,6 +2845,18 @@
       "udt_name": "timestamptz",
       "is_nullable": "YES",
       "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "UserAccount",
+      "column_name": "mustChangePassword",
+      "ordinal_position": 8,
+      "data_type": "boolean",
+      "udt_name": "bool",
+      "is_nullable": "NO",
+      "column_default": "false",
       "character_maximum_length": null,
       "numeric_precision": null,
       "numeric_scale": null
@@ -2949,6 +3137,27 @@
       "definition": "FOREIGN KEY (\"productId\") REFERENCES \"MediaProduct\"(\"productId\") ON DELETE SET NULL"
     },
     {
+      "name": "LoginThrottle_failures_check",
+      "type": "c",
+      "table": "LoginThrottle",
+      "validated": true,
+      "definition": "CHECK ((failures >= 0))"
+    },
+    {
+      "name": "LoginThrottle_pkey",
+      "type": "p",
+      "table": "LoginThrottle",
+      "validated": true,
+      "definition": "PRIMARY KEY (\"userId\", source)"
+    },
+    {
+      "name": "LoginThrottle_userId_fkey",
+      "type": "f",
+      "table": "LoginThrottle",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"userId\") REFERENCES \"UserAccount\"(\"userId\") ON DELETE CASCADE"
+    },
+    {
       "name": "MediaProduct_pkey",
       "type": "p",
       "table": "MediaProduct",
@@ -3072,7 +3281,7 @@
       "type": "c",
       "table": "OutboxEvent",
       "validated": true,
-      "definition": "CHECK (((\"eventType\")::text = ANY ((ARRAY['PAYMENT_VERIFIED'::character varying, 'INVOICE_EMAIL'::character varying, 'ACCOUNT_EMAIL_CHANGED'::character varying, 'PASSWORD_RESET'::character varying, 'PASSWORD_CHANGED'::character varying, 'ORDER_DECISION'::character varying, 'PAYPAL_REFUND'::character varying])::text[])))"
+      "definition": "CHECK (((\"eventType\")::text = ANY ((ARRAY['PAYMENT_VERIFIED'::character varying, 'INVOICE_EMAIL'::character varying, 'ACCOUNT_EMAIL_CHANGED'::character varying, 'PASSWORD_RESET'::character varying, 'PASSWORD_CHANGED'::character varying, 'ORDER_DECISION'::character varying, 'PAYPAL_REFUND'::character varying, 'REFUND_COMPLETED'::character varying, 'REFUND_FAILED_ALERT'::character varying, 'PAYMENT_REVIEW'::character varying, 'PAYMENT_REVIEW_REFUNDED'::character varying, 'ACCOUNT_CREATED'::character varying, 'ACCOUNT_ROLE_CHANGED'::character varying, 'ACCOUNT_STATUS_CHANGED'::character varying])::text[])))"
     },
     {
       "name": "OutboxEvent_pkey",
@@ -3086,7 +3295,7 @@
       "type": "c",
       "table": "OutboxEvent",
       "validated": true,
-      "definition": "CHECK (((state)::text = ANY ((ARRAY['PENDING'::character varying, 'PROCESSING'::character varying, 'SENT'::character varying, 'FAILED'::character varying])::text[])))"
+      "definition": "CHECK (((state)::text = ANY ((ARRAY['PENDING'::character varying, 'PROCESSING'::character varying, 'SENT'::character varying, 'FAILED'::character varying, 'ABANDONED'::character varying])::text[])))"
     },
     {
       "name": "PasswordReset_pkey",
@@ -3219,7 +3428,7 @@
       "type": "c",
       "table": "PaymentAttempt",
       "validated": true,
-      "definition": "CHECK (((state)::text = ANY ((ARRAY['INITIATING'::character varying, 'PENDING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'SUPERSEDED'::character varying, 'UNKNOWN'::character varying])::text[])))"
+      "definition": "CHECK (((state)::text = ANY ((ARRAY['INITIATING'::character varying, 'PENDING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'SUPERSEDED'::character varying, 'UNKNOWN'::character varying, 'EXPIRED'::character varying])::text[])))"
     },
     {
       "name": "PaymentAttempt_vndPerUnit_check",
@@ -3409,6 +3618,20 @@
       "table": "ReconciliationCase",
       "validated": true,
       "definition": "PRIMARY KEY (\"caseId\")"
+    },
+    {
+      "name": "ReconciliationCase_resolution_check",
+      "type": "c",
+      "table": "ReconciliationCase",
+      "validated": true,
+      "definition": "CHECK (((resolution)::text = ANY ((ARRAY['ORDER_CREATED'::character varying, 'PAYPAL_REFUNDED'::character varying, 'MANUAL_REFUND'::character varying, 'NO_ACTION'::character varying])::text[])))"
+    },
+    {
+      "name": "ReconciliationCase_resolvedByUserId_fkey",
+      "type": "f",
+      "table": "ReconciliationCase",
+      "validated": true,
+      "definition": "FOREIGN KEY (\"resolvedByUserId\") REFERENCES \"UserAccount\"(\"userId\") ON DELETE RESTRICT"
     },
     {
       "name": "ReconciliationCase_status_check",
@@ -3751,6 +3974,11 @@
       "indexdef": "CREATE INDEX \"idx_InvoiceItem_productId\" ON \"InvoiceItem\" USING btree (\"productId\")"
     },
     {
+      "tablename": "LoginThrottle",
+      "indexname": "LoginThrottle_pkey",
+      "indexdef": "CREATE UNIQUE INDEX \"LoginThrottle_pkey\" ON \"LoginThrottle\" USING btree (\"userId\", source)"
+    },
+    {
       "tablename": "MediaProduct",
       "indexname": "MediaProduct_pkey",
       "indexdef": "CREATE UNIQUE INDEX \"MediaProduct_pkey\" ON \"MediaProduct\" USING btree (\"productId\")"
@@ -3909,6 +4137,16 @@
       "tablename": "ReconciliationCase",
       "indexname": "ReconciliationCase_pkey",
       "indexdef": "CREATE UNIQUE INDEX \"ReconciliationCase_pkey\" ON \"ReconciliationCase\" USING btree (\"caseId\")"
+    },
+    {
+      "tablename": "ReconciliationCase",
+      "indexname": "idx_reconciliation_attempt",
+      "indexdef": "CREATE INDEX idx_reconciliation_attempt ON \"ReconciliationCase\" USING btree (\"attemptId\")"
+    },
+    {
+      "tablename": "ReconciliationCase",
+      "indexname": "idx_reconciliation_status",
+      "indexdef": "CREATE INDEX idx_reconciliation_status ON \"ReconciliationCase\" USING btree (status, \"caseId\")"
     },
     {
       "tablename": "RefundTransaction",

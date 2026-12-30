@@ -1,7 +1,0 @@
-[
-  { "name": "Đỗ Văn Tài", "studentId": "20230062", "useCases": ["UC02", "UC04"], "mainUnits": ["Catalog.list", "Catalog.details"], "suites": ["ProductSearch", "ProductDetail"] },
-  { "name": "Vũ Tuấn Minh", "studentId": "20230053", "useCases": ["UC11"], "mainUnits": ["ProductManager.create", "ProductManager.edit", "ProductManager.deleteMany"], "suites": ["ProductCUD"] },
-  { "name": "Trần Hoài Nam", "studentId": "20230054", "useCases": ["UC09"], "mainUnits": ["VietQRPaymentService.generateQRCode", "VietQRCallbackService.transactionSync"], "suites": ["VietQR"] },
-  { "name": "Ngô Vũ Minh", "studentId": "20230084", "useCases": ["UC10"], "mainUnits": ["PayPalPaymentService.createPayment", "PayPalPaymentService.capturePayment", "PayPalPaymentService.refundPayment"], "suites": ["PayPal"] },
-  { "name": "Dương Thanh Minh", "studentId": "20230047", "useCases": ["UC08"], "mainUnits": ["Checkout.quote", "Checkout.pay", "OrderFinalizer.finalizePayment"], "suites": ["PlaceOrder"] }
-]

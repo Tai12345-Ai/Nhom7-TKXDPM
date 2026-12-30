@@ -3,7 +3,7 @@ import { IsEmail, IsString, Length } from 'class-validator';
 import { Request, Response } from 'express';
 import { Passwords } from './passwords';
 import { APP_CONFIG, AppConfig } from '../infrastructure/config';
-import { AuthenticationController, STAFF_SESSION_COOKIE, StaffGuard, StaffRequest } from './authentication.controller';
+import { AllowTemporaryPassword, AuthenticationController, STAFF_DEVICE_COOKIE, STAFF_SESSION_COOKIE, StaffGuard, StaffRequest } from './authentication.controller';
 /**
  * Lab 11 - Coupling và Cohesion
  *
@@ -52,8 +52,9 @@ class ResetPasswordInput { @IsString() @Length(64, 64) token!: string; @IsString
 export class StaffApi {
   constructor(private readonly auth: AuthenticationController, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
   @Post('login') @HttpCode(200)
-  async login(@Body() input: LoginInput, @Res({ passthrough: true }) response: Response) {
-    const result = await this.auth.authenticate(input.email, input.password);
+  async login(@Req() request: Request, @Body() input: LoginInput, @Res({ passthrough: true }) response: Response) {
+    const result = await this.auth.authenticate(input.email, input.password, { address: request.ip, device: request.cookies?.[STAFF_DEVICE_COOKIE] });
+    response.cookie(STAFF_DEVICE_COOKIE, result.device, { httpOnly: true, sameSite: 'strict', secure: this.config.production, maxAge: 90 * 86400000, path: '/api/staff/login' });
     response.cookie(STAFF_SESSION_COOKIE, result.token, { httpOnly: true, sameSite: 'strict', secure: this.config.production, maxAge: 8 * 3600000, path: '/' });
     return result.user;
   }
@@ -61,8 +62,8 @@ export class StaffApi {
   async logout(@Req() req: Request, @Res({ passthrough: true }) response: Response) {
     await this.auth.logout(req.cookies?.[STAFF_SESSION_COOKIE]); response.clearCookie(STAFF_SESSION_COOKIE, { path: '/' }); return { loggedOut: true };
   }
-  @Get('me') @UseGuards(StaffGuard) me(@Req() req: StaffRequest) { return req.staff; }
-  @Post('change-password') @UseGuards(StaffGuard)
+  @Get('me') @UseGuards(StaffGuard) @AllowTemporaryPassword() me(@Req() req: StaffRequest) { return req.staff; }
+  @Post('change-password') @UseGuards(StaffGuard) @AllowTemporaryPassword()
   change(@Req() req: StaffRequest, @Body() input: ChangePasswordInput) { return this.auth.changePassword(req.staff, input.oldPassword, input.newPassword); }
   @Post('reset-password') reset(@Body() input: ResetPasswordInput) { return this.auth.resetPassword(input.token, input.newPassword); }
 }

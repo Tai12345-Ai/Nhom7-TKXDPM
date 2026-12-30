@@ -155,7 +155,7 @@ Tương tự, `getPaymentMethods()` chỉ duyệt danh sách `this.methods` đ�
 
 Nhóm biên dịch backend bằng `npm run build -w @aims/api` và chạy toàn bộ bộ unit test với `node --require ./scripts/no-unit-network.cjs --test --test-reporter=tap apps/api/test/*.test.cjs` (mọi kết nối mạng `fetch`/TCP đều bị chặn và outbox worker ở trạng thái tắt). Log biên dịch và báo cáo TAP được lưu tại `Evidence/api-build.log` và `Evidence/unit-tests.tap`.
 
-- **Tổng kết:** Build TypeScript không có lỗi; **137/137 unit tests đạt** (0 lỗi, 0 bỏ qua).
+- **Tổng kết:** Build TypeScript không có lỗi; **137/137 unit tests đạt** (0 lỗi, 0 bỏ qua) tại thời điểm nộp, đúng với log trong `Evidence/`. Số liệu mới nhất xem ở `Programming/TESTING.md`.
 - **Factory Method (`apps/api/test/media-creator.test.cjs`, 6 tests):** `FM-REGISTRY` và `FM-EXTEND` kiểm tra đăng ký 4 loại media và khả năng kế thừa thêm Creator mới; 4 test bổ sung (`FM-INVALID`, `FM-DELEGATE`, `FM-TRANSACTION`, `FM-FAILURE`) xác nhận từ chối khóa lạ/`__proto__`/`toString`, chuyển đúng `input`/`tx`/`productId` cho handler và lan truyền nguyên lỗi để controller rollback.
 - **Strategy (`apps/api/test/place-order.test.cjs`, 2 test mới cùng `ORD-04`, `ORD-05`, `ORD-08`):** kiểm tra `PayOrderController` đọc `availability()` từ registry và tái sử dụng attempt đang chờ mà không gọi lại cổng; kiểm tra `PayPalPaymentMethod` quy đổi USD, báo trạng thái `MISSING_CURRENCY_QUOTE` khi thiếu tỷ giá và đảm bảo `returnState` gửi đi khớp đúng với `returnStateHash` lưu vào bản ghi.
 - **Adapter (`apps/api/test/paypal.test.cjs`, `apps/api/test/vietqr.test.cjs`):** dùng `HttpTransport` giả để kiểm tra ánh xạ dữ liệu hai chiều, định dạng số tiền, từ chối phản hồi sai lệch và chuyển đổi mã lỗi.

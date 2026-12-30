@@ -103,19 +103,6 @@ export class PaymentDeclinedException extends PaymentException {
  *
  * Coupling
  * - Data. Truyền mã và thông điệp cụ thể cho constructor PaymentException.
- * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của PaymentException.
- *
- * Cohesion - Functional. Biểu diễn mã lỗi số dư không đủ.
- */
-export class InsufficientBalanceException extends PaymentException {
-  constructor() { super('INSUFFICIENT_BALANCE', 'Số dư không đủ.'); }
-}
-
-/**
- * Lab 11 - Coupling và Cohesion
- *
- * Coupling
- * - Data. Truyền mã và thông điệp cụ thể cho constructor PaymentException.
  * - DI / phụ thuộc kiểu. Kế thừa hợp đồng lỗi thanh toán của InvalidPaymentRequestException.
  *
  * Cohesion - Functional. Biểu diễn mã lỗi adapter PayPal nhận loại tiền chưa hỗ trợ.
@@ -138,6 +125,9 @@ export class PaymentPendingException extends PaymentException {
   constructor() { super('PAYMENT_PENDING', 'Thanh toán đang chờ xác nhận.', true); }
 }
 
+/** Khách chưa duyệt trên PayPal nên chắc chắn chưa có tiền; vẫn là một dạng "đang chờ" với mọi nơi bắt lớp cha. */
+export class PaymentNotApprovedException extends PaymentPendingException {}
+
 export class ProviderUnavailableException extends PaymentException {
   constructor(message = 'Chưa xác định được kết quả thanh toán; cần đối soát.') { super('PAYMENT_UNKNOWN', message, true); }
 }
@@ -158,6 +148,11 @@ export class PaymentOutcomeUnknownException extends ProviderUnavailableException
 
 export class PaymentPersistenceException extends PaymentException {
   constructor() { super('PAYMENT_STORAGE', 'Không thể lưu trạng thái giao dịch thanh toán.', true); }
+}
+
+/** Cổng lỗi trước khi khách nhận được mã QR/đường dẫn duyệt: khách không thể trả tiền nên được thử lại ngay. */
+export class PaymentStartFailedException extends ProviderUnavailableException {
+  constructor() { super('Cổng thanh toán đang bận nên chưa tạo được giao dịch. Bạn chưa bị trừ tiền; hãy thử lại hoặc chọn phương thức khác.'); }
 }
 
 export class RefundFailedException extends PaymentException {

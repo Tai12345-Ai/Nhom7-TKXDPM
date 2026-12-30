@@ -31,7 +31,8 @@ export class QuantityStepper {
     const input = event.target as HTMLInputElement;
     const parsed = Math.trunc(Number(input.value));
     const next = Number.isFinite(parsed) ? Math.min(this.ceiling(), Math.max(this.min(), parsed)) : this.value();
-    input.value = String(next);
+    // Ô nhập luôn hiện số đang có hiệu lực: màn hình cha nhận số mới thì value() đổi theo, bị từ chối thì giữ số cũ.
+    input.value = String(this.value());
     this.emit(next);
   }
 

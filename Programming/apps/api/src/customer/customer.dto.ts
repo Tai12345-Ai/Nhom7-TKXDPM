@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsEmail, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import { DELIVERY_LOCATIONS } from '../entities/delivery-locations';
 import type { CatalogCriteria } from './product-catalog.controller';
 const trim = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
@@ -61,4 +61,8 @@ export class DeliveryInput {
   @Transform(trim) @IsString() @Length(1, 255) address!: string;
   @Transform(trim) @IsEmail() @MaxLength(254) email!: string;
   @IsOptional() @Transform(trim) @IsString() @MaxLength(500) shippingInstructions?: string;
+}
+/** Lab 11 - Coupling Data / Cohesion Functional: tỉnh/thành để tính phí giao khi biểu mẫu chưa điền xong. */
+export class DeliveryFeeQuery {
+  @Transform(trim) @IsString() @IsIn(DELIVERY_LOCATIONS, { message: 'Tỉnh/thành phải thuộc danh sách giao hàng được hỗ trợ.' }) province!: string;
 }

@@ -1,29 +1,20 @@
-# Docker AIMS — ổ D
+# Docker AIMS
 
-Docker Desktop hiện dùng WSL disk image tại `D:\DockerData\DockerDesktopWSL\disk\docker_data.vhdx`.
-Registry của distro docker-desktop cũng trỏ tới `D:\DockerData\DockerDesktopWSL\main`.
-Image, container và named volume của các dự án được Docker quản lý trong đĩa dữ liệu này; không cần đổi PostgreSQL sang bind mount Windows.
-
-Bản nguồn các lệnh nằm trong `Programming/docker/`. Bản đóng gói để chạy nằm tại `D:\DockerData\AIMS\commands`.
+Chạy được trên mọi máy có Docker Desktop, từ thư mục `Programming/`:
 
 ```powershell
-cd D:\DockerData\AIMS\commands
-powershell -NoProfile -ExecutionPolicy Bypass -File .\aims-docker.ps1 Up
-powershell -NoProfile -ExecutionPolicy Bypass -File .\aims-docker.ps1 Status
-powershell -NoProfile -ExecutionPolicy Bypass -File .\aims-docker.ps1 Logs
-powershell -NoProfile -ExecutionPolicy Bypass -File .\aims-docker.ps1 Backup
-powershell -NoProfile -ExecutionPolicy Bypass -File .\aims-docker.ps1 Stop
+npm run db:up
+npm run db:status
+npm run db:backup
+npm run db:stop
 ```
 
-`Up` chạy PostgreSQL và chờ healthy. `Stop` giữ nguyên dữ liệu. `Config` kiểm tra Compose. `Backup` xuất PostgreSQL dạng custom vào `D:\DockerData\AIMS\backups` qua docker cp để giữ nguyên byte trên PowerShell 5.1. Bản dump tạm cùng tên còn ở /tmp trong container đến khi container được tạo lại.
+- Cổng trên máy: `AIMS_DB_PORT` trong `.env`; nếu không có thì lấy theo `DATABASE_URL`; mặc định 55432. Gọi thẳng `docker compose up` thì chỉ `AIMS_DB_PORT` có tác dụng.
+- Bản sao lưu ghi vào `AIMS_BACKUP_DIR` nếu có đặt; nếu không thì `D:\DockerData\AIMS\backups` khi thư mục đó tồn tại; còn lại là `AIMS-backups` trong thư mục người dùng.
 
-Compose dùng project name `aims-coding` để dùng đúng container/volume hiện có kể cả khi chạy từ thư mục lệnh ngoài repo. Không có lệnh xóa volume, prune hoặc reset dữ liệu trong bộ lệnh này.
+## Lưu ý
 
-Sau khi sửa `Programming/compose.yaml` hoặc script, cập nhật bản đóng gói:
-
-```powershell
-Copy-Item D:\repo\TKXDPM.20261-07\Programming\compose.yaml D:\DockerData\AIMS\commands\compose.yaml
-Copy-Item D:\repo\TKXDPM.20261-07\Programming\docker\* D:\DockerData\AIMS\commands\ -Force
-```
-
-Bản ghi nhận cấu hình ổ D được kiểm tra ngày 21/12/2026 (dời từ ổ F). Khi cài lại Docker Desktop, kiểm tra Settings → Resources → Advanced → Disk image location vẫn trỏ vào `D:\DockerData\DockerDesktopWSL`.
+- `db:up` chạy PostgreSQL và chờ đến khi sẵn sàng. `db:stop` dừng container nhưng giữ nguyên dữ liệu.
+- `db:backup` xuất cơ sở dữ liệu ở dạng custom của PostgreSQL. Bản tạm cùng tên còn trong `/tmp` của container đến khi container được tạo lại.
+- Compose dùng tên dự án `aims-coding`. Đổi tên này thì Docker sẽ tạo container và volume mới, không thấy dữ liệu cũ.
+- Bộ lệnh này không có lệnh nào xóa volume hoặc xóa dữ liệu.
