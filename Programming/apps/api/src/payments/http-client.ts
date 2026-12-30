@@ -29,7 +29,10 @@ export class FetchTransport implements HttpTransport {
 export interface TokenRequestFormat { contentType: string; body: string }
 export const FORM_CLIENT_CREDENTIALS: TokenRequestFormat = { contentType: 'application/x-www-form-urlencoded', body: 'grant_type=client_credentials' };
 export const JSON_EMPTY_BODY: TokenRequestFormat = { contentType: 'application/json', body: '{}' };
-export interface ClientOptions { baseUrl: string; tokenPath: string; username: string; password: string; tokenFormat: TokenRequestFormat }
+export interface ClientOptions { baseUrl: string; tokenPath: string; username: string; password: string; tokenFormat: TokenRequestFormat;
+  /** Mã lỗi riêng của cổng (nếu có), xét trước quy tắc HTTP chung. */
+  mapIssue?: (body: unknown) => PaymentException | undefined;
+}
 export interface RequestOptions { method?: 'GET' | 'POST'; body?: unknown; headers?: Record<string, string> }
 
 /** Shared HTTP mechanism; no invoice, stock, order or refund orchestration belongs here. */
@@ -40,7 +43,7 @@ export interface RequestOptions { method?: 'GET' | 'POST'; body?: unknown; heade
  * - Data. ClientOptions.tokenFormat là dữ liệu (content type + body) do từng subsystem cung cấp, thay
  *   cho cờ formToken (control coupling). RequestOptions.headers do caller truyền nên header riêng của
  *   PayPal (PayPal-Request-Id, Prefer) không còn nằm trong client dùng chung.
- * - Stamp. mapProviderError đọc details[0].issue từ body phản hồi provider và dùng HTTP status.
+ * - Data. Mã lỗi riêng của từng cổng được dịch bởi hàm mapIssue do subsystem truyền vào; phần chung chỉ dùng HTTP status.
  * - External. Phụ thuộc OAuth client_credentials (Basic → Bearer) và JSON.
  *
  * Cohesion - Functional. Thực hiện yêu cầu HTTP có token, quản lý cache và làm mới token khi 401.
@@ -53,6 +56,10 @@ export class PaymentHttpClient {
     try { return await this.transport.send(this.options.baseUrl + path, init); }
     catch (error) { if (error instanceof PaymentException) throw error; throw new PaymentOutcomeUnknownException(); }
   }
+  private failure({ status, body }: TransportResponse): PaymentException {
+    // 401/403 luôn là lỗi xác thực, kể cả khi cổng gửi kèm mã lỗi khác.
+    return (status === 401 || status === 403 ? undefined : this.options.mapIssue?.(body)) ?? mapProviderError(status);
+  }
   private async obtainToken(): Promise<string> {
     const { username, password, tokenPath, tokenFormat } = this.options;
     if (!username || !password) throw new PaymentConfigurationException();
@@ -60,7 +67,7 @@ export class PaymentHttpClient {
       method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(username + ':' + password).toString('base64'), 'Content-Type': tokenFormat.contentType },
       body: tokenFormat.body,
     });
-    if (response.status < 200 || response.status >= 300) throw mapProviderError(response.status, response.body);
+    if (response.status < 200 || response.status >= 300) throw this.failure(response);
     const data = response.body;
     const expiresIn = Number(data?.expires_in);
     if (typeof data?.access_token !== 'string' || !data.access_token || data.token_type?.toLowerCase() !== 'bearer' || !Number.isFinite(expiresIn) || expiresIn <= 0) throw new InvalidPaymentException();
@@ -80,7 +87,7 @@ export class PaymentHttpClient {
       const response = await this.send(path, { method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...headers },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
       if (response.status === 401 && attempt === 0) { this.token = undefined; continue; }
-      if (response.status < 200 || response.status >= 300) throw mapProviderError(response.status, response.body);
+      if (response.status < 200 || response.status >= 300) throw this.failure(response);
       return response.body;
     }
     throw new PaymentOutcomeUnknownException();

@@ -1,8 +1,8 @@
 {
-  "beganAt": "2026-12-06T13:27:39.283Z",
-  "finishedAt": "2026-12-06T13:28:08.422Z",
+  "beganAt": "2026-12-30T16:25:38.933Z",
+  "finishedAt": "2026-12-30T16:26:05.244Z",
   "exitCode": 0,
-  "baseUrl": "http://127.0.0.1:56090",
+  "baseUrl": "http://127.0.0.1:55018",
   "database": "disposable schema; destroyed after execution",
   "payments": "disabled real adapters; explicit UI doubles only",
   "stdout": "browser.txt"

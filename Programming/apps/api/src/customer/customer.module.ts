@@ -1,24 +1,20 @@
 import { Module } from '@nestjs/common';
-import { ORDER_FINALIZER } from '../payments/payment.ports';
 import { CartController } from './cart.controller';
 import { ProductCatalogController } from './product-catalog.controller';
-import { PlaceOrderController } from './place-order.controller';
-import { CustomerGuard, Sessions } from './session';
+import { CART_READER, PlaceOrderController } from './place-order.controller';
+import { ProductsModule } from '../products/products.module';
+import { SessionModule } from '../session/session.module';
 import { CartApi, CheckoutApi, DeliveryLocationApi, HealthApi, ProductCatalogApi, SessionApi } from './customer.api';
 /**
  * Lab 11 - Coupling và Cohesion
  *
- * Coupling - DI. Export Sessions/CustomerGuard (cho PaymentsModule), ProductCatalogController (cho
- * ManagerModule), PlaceOrderController (cho ReconciliationService chốt lại đơn đã trả tiền) và
- * ORDER_FINALIZER — payments chỉ thấy interface IOrderFinalizer, không thấy PlaceOrderController.
+ * Coupling - DI. Chỉ dùng ProductsModule và SessionModule; không phụ thuộc payments và không module nào phụ thuộc customer.
  *
- * Cohesion - Functional (mức package). Toàn bộ luồng mua hàng của khách: phiên, danh mục, giỏ, đặt
- * hàng.
+ * Cohesion - Functional (mức package). Luồng mua hàng của khách: danh mục, giỏ, đặt hàng.
  */
 @Module({
+  imports: [ProductsModule, SessionModule],
   controllers: [HealthApi, SessionApi, ProductCatalogApi, DeliveryLocationApi, CartApi, CheckoutApi],
-  providers: [Sessions, CustomerGuard, CartController, ProductCatalogController, PlaceOrderController,
-    { provide: ORDER_FINALIZER, useExisting: PlaceOrderController }],
-  exports: [Sessions, CustomerGuard, ProductCatalogController, PlaceOrderController, ORDER_FINALIZER],
+  providers: [CartController, { provide: CART_READER, useExisting: CartController }, ProductCatalogController, PlaceOrderController],
 })
 export class CustomerModule {}

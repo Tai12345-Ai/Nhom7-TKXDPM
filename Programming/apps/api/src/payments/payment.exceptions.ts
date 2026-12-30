@@ -4,10 +4,9 @@ import { AIMSException } from '../exceptions/aims.exceptions';
  * Lab 11 - Coupling và Cohesion
  *
  * Coupling
- * - Control. uncertain được AIMSPaymentService, PayOrderController và OrderReviewService dùng khi chọn chuyển trạng thái.
- *   code tham gia ánh xạ HTTP.
+ * - Data. uncertain cho AIMSPaymentService, PayOrderController và RefundService biết kết quả còn chưa rõ.
  * - Data. Các lớp con cung cấp code/message. ApplicationErrorFilter, VietQRCallbackApi,
- *   AIMSPaymentService, PayOrderController, OrderReviewService đọc hợp đồng lỗi.
+ *   AIMSPaymentService, PayOrderController, RefundService đọc hợp đồng lỗi.
  * - DI / phụ thuộc kiểu. Kế thừa AIMSException (nhánh PaymentException trong ExceptionHierarchy / PaymentExceptions).
  *
  * Cohesion - Functional. Chuẩn hóa mã lỗi, thông điệp và trạng thái kết quả chưa xác định của thanh
@@ -15,17 +14,17 @@ import { AIMSException } from '../exceptions/aims.exceptions';
  */
 /**
  * Lab 12 - SOLID · LSP-01 · PIC: Trần Hoài Nam, Ngô Vũ Minh
- * [LSP-01] VI PHẠM. PaymentException thêm code/uncertain và cần HTTP status khác (503 khi chưa ánh xạ)
- *   nhưng AIMSException không có hợp đồng này. Client của lớp cha (ApplicationErrorFilter, OutboxDispatcher)
- *   phải instanceof PaymentException trước; nếu chỉ xử lý như AIMSException thì lỗi thanh toán chưa xác định
- *   rơi vào nhánh mặc định 400 → client phải biết lớp con (trái định nghĩa LSP trong bài giảng).
- *   → Cải tiến: đưa code, httpStatus, uncertain (mặc định false) vào AIMSException; lớp con override giá trị.
+ * [LSP-01] ĐÃ SỬA. code, httpStatus, uncertain nằm trong hợp đồng AIMSException; nhánh thanh toán chỉ đặt giá trị riêng
+ *   (mặc định 503 vì lỗi thuộc dịch vụ thanh toán chứ không phải do khách).
  */
 export class PaymentException extends AIMSException {
-  constructor(readonly code: string, message: string, readonly uncertain = false) { super(message); }
+  override readonly httpStatus: number = 503;
+  constructor(private readonly errorCode: string, message: string, override readonly uncertain = false) { super(message); }
+  override get code() { return this.errorCode; }
 }
 
 export class InvalidPaymentRequestException extends PaymentException {
+  override readonly httpStatus: number = 400;
   constructor(code = 'INVALID_PAYMENT', message = 'Thông tin thanh toán không hợp lệ.') { super(code, message); }
 }
 
@@ -44,13 +43,12 @@ export class InvalidPaymentException extends InvalidPaymentRequestException {
 
 /**
  * Lab 12 - SOLID · LSP-03 · PIC: Trần Hoài Nam (UC09)
- * [LSP-03] VI PHẠM. Lớp cha InvalidPaymentRequestException nghĩa là yêu cầu phía khách sai (HTTP 400,
- *   uncertain=false). Lớp con lại biểu diễn phản hồi sai của cổng thanh toán (lỗi phía provider); client
- *   xử lý theo lớp cha sẽ báo lỗi do khách. → Cải tiến: kế thừa PaymentException với code
- *   PROVIDER_RESPONSE_INVALID (HTTP 502), không kế thừa nhánh lỗi yêu cầu.
+ * [LSP-03] ĐÃ SỬA. Phản hồi sai là lỗi phía cổng thanh toán, nên kế thừa PaymentException (HTTP 502) thay vì nhánh
+ *   "yêu cầu của khách không hợp lệ".
  */
-export class InvalidProviderResponseException extends InvalidPaymentRequestException {
-  constructor() { super('INVALID_PAYMENT', 'Phản hồi từ cổng thanh toán không khớp yêu cầu.'); }
+export class InvalidProviderResponseException extends PaymentException {
+  override readonly httpStatus: number = 502;
+  constructor() { super('PROVIDER_RESPONSE_INVALID', 'Phản hồi từ cổng thanh toán không khớp yêu cầu.'); }
 }
 
 export class ExchangeQuoteExpiredException extends InvalidPaymentRequestException {
@@ -95,6 +93,7 @@ export class PaymentAuthenticationException extends ProviderAuthenticationExcept
  * Cohesion - Functional. Biểu diễn mã lỗi thanh toán bị provider từ chối.
  */
 export class PaymentDeclinedException extends PaymentException {
+  override readonly httpStatus: number = 422;
   constructor() { super('PAYMENT_DECLINED', 'Thanh toán bị từ chối.'); }
 }
 
@@ -156,21 +155,16 @@ export class PaymentStartFailedException extends ProviderUnavailableException {
 }
 
 export class RefundFailedException extends PaymentException {
+  override readonly httpStatus: number = 502;
   constructor() { super('REFUND_FAILED', 'Hoàn tiền PayPal thất bại; đã ghi nhận để quản lý xử lý.'); }
 }
 
 /**
- * Lab 12 - SOLID · OCP-05 · PIC: Ngô Vũ Minh, Trần Hoài Nam
- * [OCP-05][SRP] VI PHẠM. Hàm dùng chung cho mọi subsystem (PaymentHttpClient) nhưng chứa mã lỗi riêng
- *   của PayPal (INSTRUMENT_DECLINED, ORDER_ALREADY_CAPTURED...). Thêm ánh xạ lỗi VietQR phải sửa hàm
- *   chung và test lại cả PayPal. → Cải tiến: interface ProviderErrorMapper truyền qua ClientOptions
- *   (PayPalErrorMapper, VietQRErrorMapper); PaymentHttpClient chỉ gọi mapper được inject.
+ * Lỗi HTTP chung cho mọi cổng. Mã lỗi riêng của từng cổng do subsystem đó cung cấp qua ClientOptions.mapIssue.
+ * Lab 12 - [OCP-05] ĐÃ SỬA: hàm chung không còn chứa mã lỗi của PayPal.
  */
-export function mapProviderError(status: number, body: unknown): PaymentException {
-  const issue = (body as { details?: { issue?: string }[] } | null)?.details?.[0]?.issue;
+export function mapProviderError(status: number): PaymentException {
   if (status === 401 || status === 403) return new PaymentAuthenticationException();
-  if (issue === 'INSTRUMENT_DECLINED' || issue === 'TRANSACTION_REFUSED') return new PaymentDeclinedException();
-  if (issue === 'ORDER_ALREADY_CAPTURED' || issue === 'CAPTURE_FULLY_REFUNDED') return new PaymentOutcomeUnknownException();
   // Do not guess provider-specific codes for insufficient funds. Unmapped 4xx remain generic.
   if (status === 408 || status === 409 || status === 429 || status >= 500) return new PaymentOutcomeUnknownException();
   return new InvalidPaymentException();

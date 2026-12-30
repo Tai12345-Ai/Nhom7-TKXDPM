@@ -38,7 +38,7 @@ EP, BVA, Decision Table và Use Case-based Testing được ghi trong comments n
 
 35/120 cases characterization. Genuine behavioral RED có Catalog sections/search, phone/service validation, money overflow, cart/held stock và capture/refund recovery. Các modules mới có initial MODULE_NOT_FOUND RED, không gọi đó là từng assertion đã fail. [TDD phase mapping và giới hạn](tests/evidence/TDD/README.md); raw32 logs giữ nguyên bytes cùng SHA256. Historical paths trong raw logs không bị sửa để làm đẹp bằng chứng.
 
-**Hiện tại (30/12/2026):** 158/158 Unit API, 6/6 Unit web, 46/46 integration PostgreSQL, 4/4 trình duyệt và 3/3 trình duyệt có thanh toán (`npm run test:ui:payments`, dùng hai sandbox local); lint và build không lỗi.
+**Hiện tại (30/12/2026):** 168/168 Unit API, 6/6 Unit web, 46/46 integration PostgreSQL, 4/4 trình duyệt và 3/3 trình duyệt có thanh toán (`npm run test:ui:payments`, dùng hai sandbox local); lint và build không lỗi.
 
 Lượt kiểm chứng lưu khi nộp Lab 10:120/120 Unit,25/25 integration,4/4 browser; build/typecheck exit0. Unit fetch/TCP bị chặn. Integration/UI dùng schemas tạm, disable real adapters/email worker. Angular có qrcode CommonJS warning. Không cộng149 thành “149 Unit Tests”. Các UCs chưa có direct unit evidence vẫn để0 trong matrix.
 

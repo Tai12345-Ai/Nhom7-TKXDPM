@@ -3,12 +3,14 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { InvalidDeliveryInfoException } = require('../dist/exceptions/aims.exceptions');
 /*
- * Testing strategy (black-box: EP + Decision Table + Use Case) - PlaceOrderController.calculateDeliveryFee / finalizePaidOrder, PayOrderController
+ * Testing strategy (black-box: EP + Decision Table + Use Case) - PlaceOrderController.calculateDeliveryFee, OrderFinalizer.finalizePaidOrder, PayOrderController
  * cart: empty | has unavailable line | valid.   province: metropolitan | other (fee changes 22500 -> 40000).
  * email: valid | blank (rejected before the cart is read).   gateway: default VIETQR | PAYPAL; payment failure keeps the cart.
  * finalization of a verified payment: order created, stock decremented, reservation consumed, email queued.
  */
 const { PlaceOrderController } = require('../dist/customer/place-order.controller');
+const { OrderFinalizer } = require('../dist/orders/order-finalizer');
+const { StockReservationService } = require('../dist/products/stock-reservation.service');
 const cartOf = readLines => ({ readLines, checkStock: lines => lines.every(l => l.available) });
 const delivery = () => ({ receiverName: 'Nguyễn An', phoneNumber: '0901234567', province: 'Hà Nội', address: '1 Đại Cồ Việt', email: 'an@example.com' });
 const line = () => ({ productId: 1, title: 'Test Book', currentPrice: 100000, quantity: 1, weight: 1, available: true });
@@ -54,7 +56,7 @@ test('ORD-05 PayOrderController preserves cart on failed payment', async () => {
   assert.deepEqual(failed, [[7, 'payment failed']]); assert.equal(cart.marker.length, 1);
 });
 // UC08 success: atomic finalization persists Pending Processing order, decrements stock and queues email.
-test('ORD-06 PlaceOrderController.finalizePaidOrder creates paid-order side effects', async () => {
+test('ORD-06 OrderFinalizer.finalizePaidOrder creates paid-order side effects', async () => {
   const calls = [];
   const client = { query: async (sql, params) => {
     calls.push({ sql, params });
@@ -63,7 +65,7 @@ test('ORD-06 PlaceOrderController.finalizePaidOrder creates paid-order side effe
     if (sql.includes('INSERT INTO "Order"')) return { rows: [{ orderId: 10 }], rowCount: 1 };
     return { rows: [], rowCount: 1 };
   } };
-  const result = await new PlaceOrderController({}, {}).finalizePaidOrder(client, { invoiceId: 1, attemptId: 2, sessionId: 'session' });
+  const result = await new OrderFinalizer(new StockReservationService()).finalizePaidOrder(client, { invoiceId: 1, attemptId: 2, sessionId: 'session' });
   assert.equal(result.orderId, 10);
   assert.ok(calls.some(c => c.sql.includes('UPDATE "Invoice"') && c.sql.includes('PAID')));
   assert.ok(calls.some(c => c.sql.includes('"OutboxEvent"') && c.params.includes('INVOICE_EMAIL')));
@@ -113,7 +115,7 @@ test('STRATEGY registry supplies capabilities and reuses attempts without callin
 });
 
 test('STRATEGY PayPal persists the hash of the same return state sent to the provider', async () => {
-  const { digest } = require('../dist/payments/aims-payment.service');
+  const { digest } = require('../dist/payments/reconciliation-recorder');
   const card = { createOrder: async request => request };
   const config = { ...settings(), quote: { vndPerUsd: '25000', source: 'TEST', quotedAt: Date.now() - 1000, expiresAt: Date.now() + 60000 } };
   const method = new PayPalPaymentMethod(card, config);

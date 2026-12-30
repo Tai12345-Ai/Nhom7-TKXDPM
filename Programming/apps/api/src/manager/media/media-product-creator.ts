@@ -18,6 +18,9 @@ export abstract class MediaProductCreator {
   async save(tx: Queryable, productId: number, input: ProductInput): Promise<void> {
     await this.createHandler().insertDetails(tx, productId, input);
   }
+  async remove(tx: Queryable, productId: number): Promise<void> {
+    await this.createHandler().deleteDetails(tx, productId);
+  }
 }
 
 // ConcreteCreator: mỗi loại media một lớp.

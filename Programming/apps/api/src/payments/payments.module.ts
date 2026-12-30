@@ -1,11 +1,14 @@
 import { PayPalPaymentMethod, VietQRPaymentMethod } from './payment-method.strategy';
 import { Inject, Injectable, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { APP_CONFIG, AppConfig, paypalEnabled, vietqrEnabled } from '../infrastructure/config';
-import { CustomerModule } from '../customer/customer.module';
+import { OrdersModule } from '../orders/orders.module';
+import { SessionModule } from '../session/session.module';
 import { AIMSPaymentService } from './aims-payment.service';
 import { FetchTransport } from './http-client';
 import { PAYMENT_METHOD_STRATEGIES, PayOrderController } from './pay-order.controller';
 import { PaymentReconciliationJob } from './payment-reconciliation.service';
+import { ReconciliationRecorder } from './reconciliation-recorder';
+import { ProductsModule } from '../products/products.module';
 import { PaymentApi, VietQRCallbackApi } from './payment.api';
 import { PAYMENT_CARD, PAYMENT_QR, PAYMENT_RECORD, PAYMENT_SETTINGS, PaymentSettings, VIETQR_SANDBOX_TOOL } from './payment.ports';
 import { createPayPalHttpClient, PayPalOrdersClient, PayPalPaymentsClient } from './paypal/paypal.clients';
@@ -25,7 +28,7 @@ const transport = new FetchTransport();
  * Coupling - DI. Nơi duy nhất biết lớp cụ thể của hai subsystem; đăng ký chúng dưới token interface
  * (PAYMENT_QR, PAYMENT_CARD, VIETQR_SANDBOX_TOOL, PAYMENT_RECORD). Cấu hình đến từ AppConfig (không
  * đọc process.env). Đã bỏ readStatus SQL viết lặp trong factory cũ: VietQRPaymentService dùng
- * AIMSPaymentService qua IPaymentRecordPort. Export PAYMENT_CARD cho OrderReviewService (hoàn tiền).
+ * AIMSPaymentService qua IPaymentRecordPort. Export PAYMENT_CARD cho RefundService (hoàn tiền).
  *
  * Cohesion - Temporal (khởi tạo) — đặc trưng của module cấu hình, chấp nhận được theo Lab 11 §2.2.3.
  */
@@ -33,9 +36,8 @@ const transport = new FetchTransport();
  * Lab 12 - SOLID · PIC: Trần Hoài Nam, Ngô Vũ Minh
  * [DIP] Đạt. Composition root: nơi duy nhất new lớp cụ thể (FetchTransport, VietQR*, PayPal*) và gắn với
  *   token interface. Khi sửa DIP-03, các client/mapper của subsystem cũng nên được tạo tại đây.
- * [OCP-01] ĐÃ CẢI TIẾN một phần (Design Pattern: Strategy, PAYMENT_METHOD_STRATEGIES). Khởi tạo và
- *   kiểm tra khả dụng theo cổng đã tách sang PaymentMethodStrategy; thêm cổng mới vẫn cần cập nhật
- *   PAYMENT_SETTINGS và kiểu Gateway.
+ * [OCP-01] ĐÃ SỬA (Design Pattern: Strategy). Khởi tạo theo cổng nằm ở PaymentMethodStrategy, ghi nhận theo cổng nằm ở
+ *   GatewayRecordPolicy. Thêm cổng cần: subsystem mới, hai strategy, một giá trị Gateway và cấu hình ở đây.
  */
 @Injectable()
 class PaymentReconciliationWorker implements OnModuleInit, OnModuleDestroy {
@@ -72,10 +74,10 @@ class PaymentReconciliationWorker implements OnModuleInit, OnModuleDestroy {
 }
 
 @Module({
-  imports: [CustomerModule],
+  imports: [OrdersModule, SessionModule, ProductsModule],
   controllers: [PaymentApi, VietQRCallbackApi],
   providers: [
-    AIMSPaymentService, PayOrderController, PaymentReconciliationJob, PaymentReconciliationWorker,
+    AIMSPaymentService, PayOrderController, PaymentReconciliationJob, PaymentReconciliationWorker, ReconciliationRecorder,
     {
       provide: PAYMENT_METHOD_STRATEGIES,
       inject: [PAYMENT_QR, PAYMENT_CARD, PAYMENT_SETTINGS],
@@ -103,6 +105,6 @@ class PaymentReconciliationWorker implements OnModuleInit, OnModuleDestroy {
       new VietQRInboundAuth({ username: vietqr.callbackUsername, password: vietqr.callbackPassword, signingKey: vietqr.callbackSigningKey }) },
     { provide: VietQRCallbackService, inject: [AIMSPaymentService], useFactory: (records: AIMSPaymentService) => new VietQRCallbackService(records) },
   ],
-  exports: [PAYMENT_CARD, PAYMENT_RECORD, PaymentReconciliationJob],
+  exports: [PAYMENT_CARD, PAYMENT_RECORD, PaymentReconciliationJob, ReconciliationRecorder],
 })
 export class PaymentsModule {}

@@ -1,12 +1,21 @@
+import { PaymentDeclinedException, PaymentException, PaymentOutcomeUnknownException } from '../payment.exceptions';
 import { FORM_CLIENT_CREDENTIALS, HttpTransport, PaymentHttpClient } from '../http-client';
 
 export const PAYPAL_SANDBOX_BASE_URL = 'https://api-m.sandbox.paypal.com';
 /** PayPal idempotency: the same PayPal-Request-Id returns the original result instead of repeating the operation. */
 const idempotent = (requestId: string) => ({ 'PayPal-Request-Id': requestId, Prefer: 'return=representation' });
 
+/** Mã lỗi của PayPal ảnh hưởng tới quyết định của AIMS; các mã khác theo quy tắc HTTP chung. */
+export function mapPayPalIssue(body: unknown): PaymentException | undefined {
+  const issue = (body as { details?: { issue?: string }[] } | null)?.details?.[0]?.issue;
+  if (issue === 'INSTRUMENT_DECLINED' || issue === 'TRANSACTION_REFUSED') return new PaymentDeclinedException();
+  if (issue === 'ORDER_ALREADY_CAPTURED' || issue === 'CAPTURE_FULLY_REFUNDED') return new PaymentOutcomeUnknownException();
+  return undefined;
+}
+
 /** Shared OAuth client (role PayPalOAuthClient: POST /v1/oauth2/token, client_credentials). */
 export function createPayPalHttpClient(credentials: { clientId: string; clientSecret: string; apiBaseUrl?: string }, transport: HttpTransport) {
-  return new PaymentHttpClient({ baseUrl: credentials.apiBaseUrl || PAYPAL_SANDBOX_BASE_URL, tokenPath: '/v1/oauth2/token', username: credentials.clientId, password: credentials.clientSecret, tokenFormat: FORM_CLIENT_CREDENTIALS }, transport);
+  return new PaymentHttpClient({ baseUrl: credentials.apiBaseUrl || PAYPAL_SANDBOX_BASE_URL, tokenPath: '/v1/oauth2/token', username: credentials.clientId, password: credentials.clientSecret, tokenFormat: FORM_CLIENT_CREDENTIALS, mapIssue: mapPayPalIssue }, transport);
 }
 
 /**

@@ -3,7 +3,8 @@ import { Database } from '../infrastructure/database';
 import { AIMSPaymentService } from './aims-payment.service';
 import { PaymentDeclinedException, PaymentNotApprovedException } from './payment.exceptions';
 import { PAYMENT_CARD } from './payment.ports';
-import { CardPaymentRequest, IPaymentCard } from './payment.types';
+import { CardPaymentRequest, ICardPayment } from './payment.types';
+import { StockReservationService } from '../products/stock-reservation.service';
 
 const UNRESOLVED_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -17,18 +18,17 @@ const UNRESOLVED_AFTER_MS = 24 * 60 * 60 * 1000;
 /**
  * Lab 12 - SOLID · PIC: Ngô Vũ Minh (UC10)
  * [SRP] Đạt (hết hạn attempt và đối soát PayPal UNKNOWN).
- * [OCP] VI PHẠM nhẹ (OCP-01): phần đối soát lọc cứng gateway='PAYPAL'; đối soát cổng khác phải sửa job.
- *   Phần hết hạn đã áp dụng chung cho mọi cổng.
- * [ISP-01] Dùng IPaymentCard nhưng chỉ cần reconcileOrder.
- * [DIP-01/02] VI PHẠM. Phụ thuộc Database và lớp cụ thể AIMSPaymentService; tự UPDATE StockReservation
- *   (lặp lại releaseReservation). → Cải tiến: IPaymentEvidenceRecorder + StockReservationService.
+ * [OCP] CHẤP NHẬN. Hết hạn áp dụng chung cho mọi cổng; phần hỏi lại kết quả chỉ dành cho PayPal vì VietQR không có API tra cứu.
+ * [ISP-01] ĐÃ SỬA: phụ thuộc ICardPayment thay vì interface gộp cả hoàn tiền.
+ * [DIP-02] CHẤP NHẬN. Dùng thẳng AIMSPaymentService trong cùng package payments; việc trả hàng nay gọi StockReservationService.
  */
 @Injectable()
 export class PaymentReconciliationJob {
   constructor(
     private readonly db: Database,
     private readonly records: AIMSPaymentService,
-    @Inject(PAYMENT_CARD) private readonly card: IPaymentCard,
+    @Inject(PAYMENT_CARD) private readonly card: ICardPayment,
+    private readonly stock: StockReservationService,
   ) {}
 
   async expireStaleAttempts(): Promise<number> {
@@ -38,9 +38,7 @@ export class PaymentReconciliationJob {
         WHERE "state" IN ('INITIATING','PENDING') AND "captureState"='READY'
           AND ("holdExpiresAt"<=NOW() OR "quoteExpiresAt"<=NOW() OR ("state"='INITIATING' AND "createdAt"<NOW()-INTERVAL '2 minutes'))
         RETURNING "attemptId"`)).rows;
-      for (const row of expired) {
-        await client.query('UPDATE "StockReservation" SET "state"=\'RELEASED\' WHERE "attemptId"=$1 AND "state"=\'HELD\'', [row.attemptId]);
-      }
+      for (const row of expired) await this.stock.release(client, row.attemptId);
       return expired.length;
     });
   }

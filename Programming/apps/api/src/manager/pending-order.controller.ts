@@ -4,6 +4,7 @@ import { InvalidInputException, ResourceNotFoundException } from '../exceptions/
 import { PAID_AMOUNT_CASE_REASONS } from '../payments/payment.types';
 import { requireRole, StaffUser } from '../staff/staff-authorization';
 import { OrderReviewService } from './order-review.service';
+import { RefundService } from './refund.service';
 
 const PAGE_SIZE = 30;
 const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'ALL'];
@@ -14,20 +15,19 @@ const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'ALL'];
  * Coupling
  * - Data. listPendingOrders nhận actor, trang và trạng thái cần lọc (mặc định PENDING); viewOrderDetails/approveOrder/rejectOrder nhận actor,
  *   orderId (và lý do khi từ chối).
- * - DI. Quyết định giao cho OrderReviewService (PendingOrderController ..> OrderReviewService).
+ * - DI. Quyết định giao cho OrderReviewService, thử hoàn tiền lại giao cho RefundService.
  * - Common. Đọc Order/Invoice/DeliveryInfo/PaymentTransaction/RefundTransaction theo schema.
  *
  * Cohesion - Communicational. Các operation cùng làm việc trên danh sách đơn chờ duyệt của PM.
  */
 /**
- * Lab 12 - SOLID · PIC: Ngô Vũ Minh (UC17/UC18)
+ * Lab 12 - SOLID · PIC: Trần Hoài Nam (UC14, UC15), Ngô Vũ Minh (UC16, UC17, UC18)
  * [SRP] Đạt (đọc danh sách/chi tiết đơn, ủy quyền quyết định). [OCP][LSP][ISP] Không vi phạm.
- * [DIP-01/04] VI PHẠM nhẹ. Phụ thuộc Database (SQL 5 bảng) và lớp cụ thể OrderReviewService.
- *   → Cải tiến: IPendingOrderQuery cho phần đọc; IOrderReview {approve, reject, retryRefundForOrder}.
+ * [DIP-01] CHẤP NHẬN. SQL nằm ngay trong lớp vì hệ thống chỉ chạy PostgreSQL; thêm repository lúc này chỉ tăng số lớp mà chưa có hiện thực thứ hai (SDD 5.3.2).
  */
 @Injectable()
 export class PendingOrderController {
-  constructor(private readonly db: Database, private readonly reviews: OrderReviewService) {}
+  constructor(private readonly db: Database, private readonly reviews: OrderReviewService, private readonly refunds: RefundService) {}
   async listPendingOrders(actor: StaffUser, page = 1, status = 'PENDING') {
     requireRole(actor, 'PRODUCT_MANAGER');
     if (!Number.isInteger(page) || page < 1 || page > 100000) throw new InvalidInputException('Trang không hợp lệ.');
@@ -51,5 +51,5 @@ export class PendingOrderController {
   }
   approveOrder(actor: StaffUser, orderId: number) { return this.reviews.approve(actor, orderId); }
   rejectOrder(actor: StaffUser, orderId: number, reason: string) { return this.reviews.reject(actor, orderId, reason); }
-  retryRefund(actor: StaffUser, orderId: number) { return this.reviews.retryRefundForOrder(actor, orderId); }
+  retryRefund(actor: StaffUser, orderId: number) { return this.refunds.retryRefundForOrder(actor, orderId); }
 }

@@ -20,8 +20,7 @@ export type { VietQRConfig } from './vietqr-payment.mapper';
  *
  * [SRP] Đạt. Facade VietQRSubsystem: dựng body (mapper) → gọi API (client) → kiểm tra phản hồi.
  * [OCP][LSP] Đạt. Hiện thực IPaymentQRCode, thay thế được bằng double trong test.
- * [ISP-02] VI PHẠM. Phải hiện thực checkPaymentStatus không client nào dùng, kéo theo phụ thuộc
- *   IPaymentRecordPort (dữ liệu AIMS) vào subsystem cổng. → Cải tiến: bỏ method khỏi IPaymentQRCode.
+ * [ISP-02] CHẤP NHẬN. checkPaymentStatus thuộc hợp đồng IPaymentQRCode của thiết kế Lab 07; hiện màn hình đọc trạng thái từ AIMS.
  * [DIP-03] ĐÃ CẢI TIẾN. Constructor hỗ trợ inject VietQRApiClient và VietQRPaymentMapper tùy chọn
  *   (giữ mặc định tương thích ngược khi chưa truyền deps).
  */

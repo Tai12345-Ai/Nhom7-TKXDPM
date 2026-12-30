@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { money } from '../entities/money';
-import { digest, PendingPaymentRequest } from './aims-payment.service';
+import { PendingPaymentRequest } from './aims-payment.service';
 import { usdQuote } from './currency';
 import { ExchangeQuoteExpiredException, PaymentConfigurationException } from './payment.exceptions';
 import { PaymentSettings } from './payment.ports';
-import { CardPaymentRequest, CardPaymentSession, Gateway, IPaymentCard, IPaymentQRCode, QRCode } from './payment.types';
+import { digest } from './reconciliation-recorder';
+import { CardPaymentRequest, CardPaymentSession, Gateway, ICardPayment, IPaymentQRCode, QRCode } from './payment.types';
 
 type ProviderAttempt = { paymentReference: string; amountVnd: number | string; providerAmount: number | string; createRequestId: string; invoiceId: number };
 type Availability = { enabled: boolean; state: string };
@@ -56,7 +57,7 @@ export class VietQRPaymentMethod implements PaymentMethodStrategy {
 
 export class PayPalPaymentMethod implements PaymentMethodStrategy {
   readonly gateway = 'PAYPAL';
-  constructor(private readonly card: IPaymentCard, private readonly settings: PaymentSettings) {}
+  constructor(private readonly card: ICardPayment, private readonly settings: PaymentSettings) {}
 
   availability(): Availability {
     if (!this.settings.cardEnabled) return { enabled: false, state: 'MISSING_CONFIGURATION' };

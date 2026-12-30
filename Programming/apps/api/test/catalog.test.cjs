@@ -9,11 +9,13 @@ const assert = require('node:assert/strict');
  */
 const { ProductCatalogController } = require('../dist/customer/product-catalog.controller');
 const { CatalogQuery } = require('../dist/customer/customer.dto');
+const { ProductDetailsReader } = require('../dist/products/product-details.reader');
+const { defaultMediaDetailsLoaders } = require('../dist/products/media-details.loader');
 const base = (category = 'BOOK') => ({ productId: 1, category, currentPrice: '100000', originalValue: '100000', title: 'A title' });
 function fixture(rows) {
   const calls = [];
   const db = { query: async (sql, params) => { calls.push({ sql, params: structuredClone(params) }); return { rows: typeof rows === 'function' ? rows(sql, params) : rows.shift() }; } };
-  return { sut: new ProductCatalogController(db), calls };
+  return { sut: new ProductCatalogController(db, new ProductDetailsReader(db, defaultMediaDetailsLoaders())), calls };
 }
 // UC01: EP initial query, 20 products, seeded random ordering; characterization. Not a distribution test.
 test('CAT-01 ProductCatalogController.searchProducts returns 20 initial products and numeric money', async () => {
@@ -46,11 +48,13 @@ test('DET-01 ProductCatalogController.getProductDetails reports a missing produc
 });
 for (const category of ['BOOK', 'CD', 'DVD', 'NEWSPAPER']) {
   // UC04: EP one test per supported media subtype; multiple credits preserved.
-  test(`DET-${category} ProductCatalogController.getProductDetails returns subtype details and all credits`, async () => {
+  test(`DET-${category} ProductCatalogController.getProductDetails returns subtype details and only its own credits`, async () => {
     const { sut } = fixture(sql => sql.includes('MediaProduct') ? [base(category)] : sql.includes('BookAuthor') ? [{ name: 'Author 1' }, { name: 'Author 2' }] : sql.includes('CDArtist') ? [{ name: 'Artist 1' }, { name: 'Artist 2' }] : sql.includes('"Track"') ? [{ title: 'Track', length: 60 }] : [{ publisher: 'Publisher' }]);
     const result = await sut.getProductDetails(1);
     assert.equal(result.category, category); assert.equal(result.currentPrice, 100000);
-    assert.deepEqual(result.authors, ['Author 1', 'Author 2']); assert.deepEqual(result.artists, ['Artist 1', 'Artist 2']);
+    assert.equal(result.details.publisher, 'Publisher');
+    assert.deepEqual(result.authors, category === 'BOOK' ? ['Author 1', 'Author 2'] : []); assert.deepEqual(result.artists, category === 'CD' ? ['Artist 1', 'Artist 2'] : []);
+    assert.deepEqual(result.tracks, category === 'CD' ? [{ title: 'Track', length: 60 }] : []);
   });
 }
 // UC04, SRS Table 19: optional newspaper sections, when present, are part of full product details.
@@ -65,9 +69,9 @@ test('CAT-05 ProductCatalogController.searchProducts escapes literal search wild
   assert.equal(calls[0].params[0], '%100\\%\\_done%');
 });
 // UC02: từ tiếng Việt chỉ loại sản phẩm (có dấu, không dấu, hoa thường) tìm được theo category; từ khác không đổi tham số.
-test('CAT-06 categoriesFor maps Vietnamese category words', () => {
-  const { categoriesFor } = require('../dist/customer/product-catalog.controller');
-  assert.deepEqual(categoriesFor(' Sách '), ['BOOK']); assert.deepEqual(categoriesFor('bao'), ['NEWSPAPER']);
-  assert.deepEqual(categoriesFor('ĐĨA'), ['CD', 'DVD']); assert.deepEqual(categoriesFor('đĩa  nhạc'), ['CD']);
-  assert.deepEqual(categoriesFor('constructor'), []); assert.deepEqual(categoriesFor('clean code'), []);
+test('CAT-06 ProductCatalogController.categoriesFor maps Vietnamese category words', () => {
+  const { sut } = fixture([]);
+  assert.deepEqual(sut.categoriesFor(' Sách '), ['BOOK']); assert.deepEqual(sut.categoriesFor('bao'), ['NEWSPAPER']);
+  assert.deepEqual(sut.categoriesFor('ĐĨA'), ['CD', 'DVD']); assert.deepEqual(sut.categoriesFor('đĩa  nhạc'), ['CD']);
+  assert.deepEqual(sut.categoriesFor('constructor'), []); assert.deepEqual(sut.categoriesFor('clean code'), []);
 });
