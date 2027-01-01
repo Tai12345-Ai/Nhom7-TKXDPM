@@ -10,9 +10,12 @@ import { CartStore } from '../data/cart.store';
 import { PayOrderClient, classifyPayment } from '../data/pay-order.client';
 import { PlaceOrderClient } from '../data/place-order.client';
 
+const PAYMENT_POLL_MS = 5000;
+const ORDER_REVIEW_POLL_MS = 10000;
+
 /**
  * S09 – SuccessfulOrderScreen (UC08 bước 10–14): displayOrderConfirmation / continueShopping.
- * Hiển thị mã đơn, giao dịch, trạng thái “Pending Processing”, hóa đơn đã thanh toán và trạng thái email.
+ * Hiển thị mã đơn, giao dịch, quyết định của cửa hàng, hóa đơn đã thanh toán và trạng thái email.
  * Nếu đơn cần đối soát (NEEDS_REVIEW – thiếu hàng sau khi đã thu tiền) thì báo rõ, không bảo khách trả lại tiền.
  *
  * Lab 11 - Cohesion Functional; Coupling Data (invoiceId).
@@ -20,6 +23,7 @@ import { PlaceOrderClient } from '../data/place-order.client';
 @Component({
   selector: 'aims-successful-order',
   imports: [Icon, RouterLink, CheckoutSteps, StatusBadge, VndPipe, DateTimePipe],
+  host: { '(document:visibilitychange)': 'onVisibilityChange()' },
   template: `
     <aims-checkout-steps current="complete" />
     @if (error()) {
@@ -32,7 +36,17 @@ import { PlaceOrderClient } from '../data/place-order.client';
           <span class="success-hero__icon"><aims-icon name="check" [size]="30" /></span>
           <div>
             <h1>Cảm ơn bạn! Đơn hàng <span class="mono">#{{ s.order?.orderId }}</span> đã được ghi nhận</h1>
-            <p class="muted">Đơn đang ở trạng thái <strong>Chờ xử lý (Pending Processing)</strong>. Cửa hàng sẽ duyệt và gửi email thông báo cho bạn.</p>
+            @switch (s.order?.status) {
+              @case ('PENDING') {
+                <p class="muted">Đơn đang ở trạng thái <strong>Chờ xử lý (Pending Processing)</strong>. Cửa hàng sẽ duyệt và gửi email thông báo cho bạn.</p>
+              }
+              @case ('APPROVED') {
+                <p class="muted">Trạng thái đơn hiện tại là <strong>Đã duyệt</strong>.</p>
+              }
+              @case ('REJECTED') {
+                <p class="muted">Trạng thái đơn hiện tại là <strong>Đã từ chối</strong>. Bạn có thể kiểm tra email để biết thêm chi tiết.</p>
+              }
+            }
           </div>
         </section>
       } @else if (outcome() === 'NEEDS_REVIEW') {
@@ -107,9 +121,14 @@ export class SuccessfulOrderScreen {
   protected readonly error = signal('');
   private timer: ReturnType<typeof setTimeout> | undefined;
   private polls = 0;
+  private refreshing = false;
+  private destroyed = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      clearTimeout(this.timer);
+    });
     void this.placeOrder.getInvoice(this.invoiceId).then(invoice => this.invoice.set(invoice)).catch(() => undefined);
     void this.refresh();
   }
@@ -126,18 +145,45 @@ export class SuccessfulOrderScreen {
     return { SENT: sent, ABANDONED: 'Không gửi được. Bạn hãy lưu lại mã hóa đơn và mã giao dịch ở trang này', FAILED: 'Chưa gửi được – hệ thống sẽ tự gửi lại', NOT_QUEUED: 'Đang chuẩn bị gửi' }[state as string] ?? 'Đang chờ gửi';
   }
 
+  protected onVisibilityChange() {
+    clearTimeout(this.timer);
+    if (!document.hidden) void this.refresh();
+  }
+
+  private scheduleRefresh(status: PaymentStatus) {
+    if (document.hidden) return;
+    if ((this.outcome() === 'WAITING' || !['SENT', 'ABANDONED'].includes(status.emailState)) && this.polls < 23) {
+      this.polls++;
+      this.timer = setTimeout(() => void this.refresh(), PAYMENT_POLL_MS);
+    } else if (status.order?.status === 'PENDING') {
+      this.timer = setTimeout(() => void this.refresh(), ORDER_REVIEW_POLL_MS);
+    }
+  }
+
   private async refresh() {
+    if (this.refreshing || this.destroyed) return;
+    this.refreshing = true;
     try {
       const status = await this.payOrder.checkPaymentStatus(this.invoiceId);
+      if (this.destroyed) return;
       if (status.invoiceStatus !== 'PAID') {
         await this.router.navigate(['/checkout/invoices', this.invoiceId], { replaceUrl: true });
         return;
       }
+      const previous = this.status();
+      this.error.set('');
       this.displayOrderConfirmation(status);
-      void this.cart.refresh().catch(() => undefined); // Giỏ đã được trừ đúng số lượng vừa mua.
-      if ((this.outcome() === 'WAITING' || !['SENT', 'ABANDONED'].includes(status.emailState)) && ++this.polls < 24) this.timer = setTimeout(() => void this.refresh(), 5000);
+      if (!previous || previous.order?.orderId !== status.order?.orderId) {
+        void this.cart.refresh().catch(() => undefined);
+      }
+      this.scheduleRefresh(status);
     } catch (error) {
-      this.error.set(errorMessage(error));
+      if (this.destroyed) return;
+      const previous = this.status();
+      if (previous?.order?.status === 'PENDING') this.scheduleRefresh(previous);
+      else this.error.set(errorMessage(error));
+    } finally {
+      this.refreshing = false;
     }
   }
 }

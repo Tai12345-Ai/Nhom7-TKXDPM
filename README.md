@@ -12,7 +12,15 @@ Khách mua hàng không cần tài khoản, thanh toán bằng VietQR hoặc Pay
 | Ngô Vũ Minh | 20230084 | UC10 Thanh toán PayPal, UC18 Hoàn tiền | UC16 Duyệt đơn hàng, UC17 Từ chối đơn hàng |
 | Vũ Tuấn Minh | 20230053 | UC11 Thêm, sửa, xóa sản phẩm | UC12 Điều chỉnh tồn kho, UC13 Xem lịch sử sản phẩm |
 | Trần Hoài Nam | 20230054 | UC09 Thanh toán VietQR | UC14 Xem đơn chờ duyệt, UC15 Xem chi tiết đơn, UC22 Đăng nhập, UC23 Đổi mật khẩu |
-| Đỗ Văn Tài | 20230062 | UC02 Tìm sản phẩm, UC04 Xem chi tiết sản phẩm | UC01 Xem danh sách sản phẩm, UC03 Lọc sản phẩm, UC05 Thêm vào giỏ, UC06 Xem giỏ hàng, UC07 Cập nhật giỏ hàng |
+| Đỗ Văn Tài | 20230062 | UC02 Tìm sản phẩm, UC04 Xem chi tiết sản phẩm | UC01 Xem danh sách sản phẩm, UC03 Lọc kết quả tìm kiếm (mở rộng UC02), UC05 Thêm vào giỏ, UC06 Xem giỏ hàng, UC07 Cập nhật giỏ hàng |
+
+## Duyệt, tìm và lọc sản phẩm
+
+Khi mở S01, khách duyệt danh mục và chuyển trang (UC01). Khách bấm **Tìm** để tìm theo tên hoặc loại (UC02). Nếu để trống từ khóa và bấm **Tìm**, AIMS tìm trên toàn danh mục đang bán.
+
+**UC03 «extend» UC02** tại điểm **Hiển thị kết quả** sau bước 3 của UC02. Khách có thể xem kết quả ngay hoặc thu hẹp theo loại, khoảng giá hoặc cả hai. AIMS giữ từ khóa và thứ tự, lọc trên toàn bộ kết quả rồi hiện trang 1. **Bỏ lọc** khôi phục kết quả của lượt tìm hiện tại. Tìm mới xóa bộ lọc cũ.
+
+Xem [đặc tả UC02 và UC03](Group07-SRS-VI.pdf#page=19), [thiết kế S01](Group07-SDD.pdf#page=43) và [các tình huống nghiệm thu](Programming/TESTING.md#kiem-tra-s01).
 
 ## Công nghệ
 

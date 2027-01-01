@@ -94,7 +94,7 @@ export interface Invoice {
 export type Gateway = 'VIETQR' | 'PAYPAL';
 export type AttemptState = 'INITIATING' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'SUPERSEDED' | 'UNKNOWN' | 'EXPIRED';
 export interface PaymentMethods {
-  vietqr: { enabled: boolean; state: string };
+  vietqr: { enabled: boolean; state: string; bankCode?: string; accountName?: string };
   paypal: { enabled: boolean; state: string };
   sandboxTestCallback: boolean;
 }

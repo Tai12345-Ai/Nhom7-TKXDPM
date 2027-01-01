@@ -9,13 +9,14 @@ import { MediaCategory } from '../core/models';
 import { NoticeService } from '../core/notice.service';
 import { Icon } from '../ui/icon';
 import { CartStore } from './data/cart.store';
+import { catalogSearchParams } from './data/catalog-navigation';
 
 /**
  * Khung ứng dụng cho mọi màn hình khách hàng (ScreenStandardization §3 "Application shell"):
  * dải thông tin giao hàng, logo, ô tìm kiếm, giỏ hàng, thanh danh mục và chân trang.
  *
  * Lab 11 - Cohesion Functional: chỉ dựng khung và điều hướng.
- * Lab 11 - Coupling Data: ô tìm kiếm và thanh danh mục chỉ điều hướng tới "/?q=…" hoặc "/?category=…";
+ * Lab 11 - Coupling Data: ô tìm kiếm và lối tắt theo loại điều hướng tới trang kết quả UC02;
  *   CustomerHomePage tự đọc query (không gọi thẳng vào component con). Chỉ đọc `totalQuantity` từ CartStore.
  */
 @Component({
@@ -53,9 +54,9 @@ import { CartStore } from './data/cart.store';
     @if (!inCheckout()) {
       <nav class="catnav" aria-label="Danh mục sản phẩm">
         <div class="catnav__inner">
-          <a routerLink="/" [class.is-active]="onHome() && !category()" [attr.aria-current]="onHome() && !category() ? 'page' : null">Tất cả sản phẩm</a>
+          <a routerLink="/" [class.is-active]="browsing()" [attr.aria-current]="browsing() ? 'page' : null">Tất cả sản phẩm</a>
           @for (c of categories; track c) {
-            <a routerLink="/" [queryParams]="{ category: c }" [class.is-active]="category() === c"
+            <a routerLink="/" [queryParams]="{ mode: 'search', q: labels[c] }" [class.is-active]="category() === c"
                [attr.aria-current]="category() === c ? 'page' : null">{{ labels[c] }}</a>
           }
         </div>
@@ -73,7 +74,7 @@ import { CartStore } from './data/cart.store';
         </div>
         <nav aria-label="Danh mục ở chân trang">
           <h2>Danh mục</h2>
-          @for (c of categories; track c) { <a routerLink="/" [queryParams]="{ category: c }">{{ labels[c] }}</a> }
+          @for (c of categories; track c) { <a routerLink="/" [queryParams]="{ mode: 'search', q: labels[c] }">{{ labels[c] }}</a> }
         </nav>
         <div>
           <h2>Mua hàng</h2>
@@ -97,7 +98,7 @@ export class CustomerLayout {
   protected readonly labels = CATEGORY_LABELS;
   protected readonly keyword = signal('');
   protected readonly category = signal<MediaCategory | ''>('');
-  protected readonly onHome = signal(true);
+  protected readonly browsing = signal(true);
   protected readonly inCheckout = signal(false);
 
   constructor() {
@@ -111,15 +112,16 @@ export class CustomerLayout {
       const tree = this.router.parseUrl(this.router.url);
       const segments = tree.root.children['primary']?.segments ?? [];
       const home = segments.length === 0;
-      this.onHome.set(home);
+      const keyword = String(tree.queryParams['q'] ?? '').trim();
+      this.browsing.set(home && tree.queryParams['mode'] !== 'search' && !keyword);
       this.inCheckout.set(segments[0]?.path === 'checkout');
-      this.keyword.set(tree.queryParams['q'] ?? '');
-      this.category.set(home ? tree.queryParams['category'] ?? '' : '');
+      this.keyword.set(keyword);
+      this.category.set(home ? CATEGORIES.find(c => CATEGORY_LABELS[c] === keyword) ?? '' : '');
     });
   }
 
   /** Tìm từ đầu trang luôn là lượt tìm mới trên toàn bộ danh mục: bỏ bộ lọc cũ để không ẩn mất kết quả. */
   protected search() {
-    void this.router.navigate(['/'], { queryParams: { q: this.keyword().trim() || null } });
+    void this.router.navigate(['/'], { queryParams: catalogSearchParams(this.keyword()) });
   }
 }

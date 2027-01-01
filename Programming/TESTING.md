@@ -2,6 +2,25 @@
 
 Tài liệu này mô tả bộ nộp Lab 10 và cách chạy lại kiểm thử. Git/GitHub do người dùng tự xử lý.
 
+<a id="kiem-tra-s01"></a>
+
+## Nghiệm thu S01 theo quan hệ UC03 «extend» UC02
+
+Các ca dưới đây mô tả luồng giao diện theo SRS §3.2–3.3. Các test `S01` và `F04` trong `tests/browser/uc01-07.spec.cjs` kiểm tra luồng trên Angular bằng Playwright với phản hồi API giả lập. Các ca CAT trong Test Plan Lab 10 kiểm tra riêng cách backend xử lý truy vấn danh mục.
+
+| Ca | Thao tác | Kết quả mong đợi |
+|---|---|---|
+| S01-01 | Mở `/` và đổi trang khi chưa tìm. | UC01 hiển thị danh mục. Bộ lọc giá và loại chưa khả dụng, kể cả trên mobile. |
+| S01-02 | Nhập từ khóa rồi chờ, sau đó bấm Tìm. | Chỉ khi UC02 hiển thị kết quả mới có thể chọn bộ lọc. Khách có thể xem chi tiết ngay. |
+| S01-03 | Để trống ô từ khóa và bấm Tìm. | AIMS tìm toàn danh mục đang bán. Khi có kết quả, khách được lọc. |
+| S01-04 | Tìm từ khóa có hơn 20 kết quả, sắp xếp và sang trang 2. Chọn loại và khoảng giá. | AIMS giữ từ khóa và thứ tự, áp dụng cả hai điều kiện trên toàn bộ kết quả rồi hiện trang 1 và tổng mới. |
+| S01-05 | Bỏ một tiêu chí rồi bấm Bỏ lọc. | Lần đầu giữ tiêu chí còn lại. Bỏ lọc khôi phục trang 1 của lượt tìm gốc với cùng thứ tự. |
+| S01-06 | Chọn điều kiện làm kết quả rỗng. | Có thông báo và thao tác đổi hoặc bỏ lọc. Từ khóa gốc vẫn còn. |
+| S01-07 | Tìm từ khóa mới từ kết quả đã lọc, sau đó dùng Back và tải lại. | Lượt tìm mới bắt đầu ở trang 1, bỏ bộ lọc cũ. Back và tải lại khôi phục đúng trạng thái của lượt tìm tương ứng. |
+| S01-08 | Mở liên kết chỉ có giá hoặc loại khi chưa có lượt tìm. | AIMS yêu cầu tìm trước khi áp dụng bộ lọc. Các lối tắt danh mục trên S01 cũng tuân theo điều kiện này. |
+
+## Bộ nộp Lab 10 và cách chạy kiểm thử
+
 `UnitTesting/` chỉ chứa đúng các file nộp:
 
 ```text

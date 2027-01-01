@@ -8,7 +8,7 @@ import { digest } from './reconciliation-recorder';
 import { CardPaymentRequest, CardPaymentSession, Gateway, ICardPayment, IPaymentQRCode, QRCode } from './payment.types';
 
 type ProviderAttempt = { paymentReference: string; amountVnd: number | string; providerAmount: number | string; createRequestId: string; invoiceId: number };
-type Availability = { enabled: boolean; state: string };
+type Availability = { enabled: boolean; state: string; bankCode?: string; accountName?: string };
 
 // Strategy: each method supplies availability and a prepared provider call.
 // The controller owns the attempt lifecycle and calls start only for a new attempt.
@@ -34,8 +34,8 @@ export class VietQRPaymentMethod implements PaymentMethodStrategy {
   constructor(private readonly qr: IPaymentQRCode, private readonly settings: PaymentSettings) {}
 
   availability(): Availability {
-    const enabled = this.settings.qrEnabled;
-    return { enabled, state: enabled ? 'CONFIGURED_UNVERIFIED' : 'MISSING_CONFIGURATION' };
+    if (!this.settings.qrEnabled) return { enabled: false, state: 'MISSING_CONFIGURATION' };
+    return { enabled: true, state: 'CONFIGURED_UNVERIFIED', bankCode: this.settings.bankCode, accountName: this.settings.accountName };
   }
 
   prepare(sessionId: string, invoiceId: number): ReturnType<PaymentMethodStrategy['prepare']> {
