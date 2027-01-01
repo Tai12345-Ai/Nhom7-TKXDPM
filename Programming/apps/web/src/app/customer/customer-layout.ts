@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { CATEGORIES, CATEGORY_LABELS } from '../core/format';
@@ -101,7 +101,11 @@ export class CustomerLayout {
   protected readonly inCheckout = signal(false);
 
   constructor() {
-    void this.cart.refresh().catch(error => this.notices.error(errorMessage(error)));
+    const route = inject(ActivatedRoute);
+    void this.cart.refresh().catch(error => {
+      // S03 hiển thị lỗi và nút thử lại ngay trên màn hình cho cùng lượt đọc.
+      if (route.firstChild?.snapshot.routeConfig?.path !== 'cart') this.notices.error(errorMessage(error));
+    });
     // Giữ ô tìm kiếm và thanh danh mục đồng bộ với URL (Back/Forward, "Xóa bộ lọc").
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
       const tree = this.router.parseUrl(this.router.url);

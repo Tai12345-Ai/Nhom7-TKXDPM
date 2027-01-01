@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { CategoryPipe, VndPipe, formatDateTime } from '../core/format';
 import { errorMessage } from '../core/http-error';
@@ -64,6 +64,8 @@ export class ProductDetailDialog {
   private readonly cart = inject(CartStore);
   private readonly notices = inject(NoticeService);
   private readonly router = inject(Router);
+  private readonly lifecycle = inject(DestroyRef);
+  private revision = 0;
 
   protected readonly displayedProduct = signal<MediaProduct | null>(null);
   protected readonly selectedQuantity = signal(1);
@@ -92,18 +94,27 @@ export class ProductDetailDialog {
   });
 
   async open(productId: number) {
+    const revision = ++this.revision;
+    this.busy.set(false);
     this.displayedProduct.set(null);
     this.selectedQuantity.set(1);
     this.loading.set(true);
     this.modal().open();
     try {
-      this.displayProductDetails(await this.catalog.getProductDetails(productId));
+      const product = await this.catalog.getProductDetails(productId);
+      if (this.isCurrent(revision)) this.displayProductDetails(product);
     } catch (error) {
+      if (!this.isCurrent(revision)) return;
       this.closeDialog();
       this.notices.error(errorMessage(error));
     } finally {
-      this.loading.set(false);
+      if (revision === this.revision) this.loading.set(false);
     }
+  }
+
+  // Esc và bấm nền đóng dialog ngay, còn sự kiện DOM "close" có thể tới sau lần mở kế tiếp.
+  private isCurrent(revision: number) {
+    return revision === this.revision && !this.lifecycle.destroyed && this.modal().isOpen();
   }
 
   displayProductDetails(product: MediaProduct) { this.displayedProduct.set(product); }
@@ -112,15 +123,17 @@ export class ProductDetailDialog {
   async requestAddToCart() {
     const product = this.displayedProduct();
     if (!product || this.busy()) return;
+    const revision = this.revision, quantity = this.selectedQuantity();
     this.busy.set(true);
     try {
-      await this.cart.addItem(product.productId, this.selectedQuantity());
-      this.notices.success(`Đã thêm ${this.selectedQuantity()} × “${product.title}” vào giỏ.`);
-      this.closeDialog();
+      await this.cart.addItem(product.productId, quantity);
+      // Kết quả thêm hàng thuộc về giỏ, kể cả khi người dùng đã đóng hoặc đổi hộp thoại.
+      this.notices.success(`Đã thêm ${quantity} × “${product.title}” vào giỏ.`);
+      if (this.isCurrent(revision)) this.closeDialog();
     } catch (error) {
       this.notices.error(errorMessage(error));
     } finally {
-      this.busy.set(false);
+      if (revision === this.revision) this.busy.set(false);
     }
   }
 

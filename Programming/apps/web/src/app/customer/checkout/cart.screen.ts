@@ -27,7 +27,12 @@ import { CheckoutSteps } from './checkout-ui';
       <p class="muted">Giá hiển thị chưa gồm VAT. VAT 10% và phí giao hàng được tính ở bước tiếp theo.</p>
     </header>
 
-    @if (!cart.loaded() && loading()) {
+    @if (loadError()) {
+      <section class="empty card">
+        <p role="alert">{{ loadError() }}</p>
+        <button type="button" class="btn btn--primary" (click)="displayCart()">Thử lại</button>
+      </section>
+    } @else if (!cart.loaded() && loading()) {
       <div class="card skeleton-block" role="status">Đang tải giỏ hàng…</div>
     } @else if (cart.isEmpty()) {
       <section class="empty card">
@@ -39,7 +44,7 @@ import { CheckoutSteps } from './checkout-ui';
     } @else {
       @if (cart.cart().hasStockIssue) {
         <div class="callout callout--danger" role="alert">
-          <strong>Một số sản phẩm không đủ hàng.</strong> Giảm số lượng hoặc xóa các dòng được đánh dấu để tiếp tục đặt hàng.
+          <strong>Một số sản phẩm không đủ hàng.</strong> Vui lòng kiểm tra các dòng được đánh dấu trước khi đặt hàng.
         </div>
       }
       <div class="split">
@@ -56,14 +61,15 @@ import { CheckoutSteps } from './checkout-ui';
                     <p class="field-error" role="alert">{{ showStockIssue(item) }}</p>
                   }
                   <div class="line__actions">
-                    <aims-quantity [value]="item.quantity" [max]="99" [disabled]="busy() === item.productId"
+                    <aims-quantity [value]="item.quantity" [max]="99" [disabled]="busy().has(item.productId)"
+                                   [rejectInvalid]="true" (rejected)="showQuantityLimit(item)"
                                    [label]="'Số lượng ' + item.title" (changed)="requestQuantityChange(item.productId, $event)" />
                     @if (!item.available && item.availableStockQuantity > 0 && item.status === 'AVAILABLE') {
-                      <button type="button" class="link-btn" (click)="requestQuantityChange(item.productId, item.availableStockQuantity)">
+                      <button type="button" class="link-btn" [disabled]="busy().has(item.productId)" (click)="requestQuantityChange(item.productId, item.availableStockQuantity)">
                         Đặt về {{ item.availableStockQuantity }}
                       </button>
                     }
-                    <button type="button" class="link-btn link-btn--danger" [disabled]="busy() === item.productId"
+                    <button type="button" class="link-btn link-btn--danger" [disabled]="busy().has(item.productId)"
                             (click)="requestItemRemoval(item)">Xóa</button>
                   </div>
                 </div>
@@ -85,7 +91,7 @@ import { CheckoutSteps } from './checkout-ui';
           } @else {
             <p class="callout callout--success">Đơn của bạn đủ điều kiện hỗ trợ phí giao hàng (tối đa 25,000 VND).</p>
           }
-          <button type="button" class="btn btn--primary btn--block btn--lg" [disabled]="cart.cart().hasStockIssue || busy() !== null"
+          <button type="button" class="btn btn--primary btn--block btn--lg" [disabled]="cart.cart().hasStockIssue || loading() || busy().size > 0"
                   (click)="requestPlaceOrder()">Đặt hàng</button>
           @if (cart.cart().hasStockIssue) { <p class="caption">Sửa các dòng thiếu hàng để tiếp tục.</p> }
         </aside>
@@ -97,7 +103,8 @@ export class CartScreen {
   private readonly router = inject(Router);
   private readonly notices = inject(NoticeService);
   protected readonly loading = signal(true);
-  protected readonly busy = signal<number | null>(null);
+  protected readonly loadError = signal('');
+  protected readonly busy = signal<ReadonlySet<number>>(new Set());
   protected readonly freeShippingGap = computed(() => Math.max(0, 200_001 - this.cart.cart().subtotalExVAT));
 
   constructor() {
@@ -106,12 +113,22 @@ export class CartScreen {
   }
 
   displayCart() {
-    void this.cart.refresh().catch(error => this.notices.error(errorMessage(error))).finally(() => this.loading.set(false));
+    this.loading.set(true);
+    this.loadError.set('');
+    void this.cart.refresh().catch(error => this.loadError.set(errorMessage(error))).finally(() => this.loading.set(false));
   }
 
   showStockIssue(item: CartItem): string {
-    if (item.status !== 'AVAILABLE' || item.availableStockQuantity === 0) return 'Sản phẩm này hiện không thể mua. Vui lòng xóa khỏi giỏ.';
-    return `Chỉ còn ${item.availableStockQuantity} sản phẩm có thể mua (bạn chọn ${item.quantity}).`;
+    if (item.status === 'DEACTIVATED') return 'Sản phẩm đã ngừng bán, không thể mua. Vui lòng xóa khỏi giỏ.';
+    const available = item.status === 'AVAILABLE' ? item.availableStockQuantity : 0;
+    return `Chỉ còn ${available} sản phẩm có thể mua. Bạn chọn ${item.quantity}, thiếu ${item.quantity - available}.`;
+  }
+
+  protected showQuantityLimit(item: CartItem) {
+    const max = Math.min(99, item.availableStockQuantity);
+    this.notices.error(item.status === 'AVAILABLE' && max > 0
+      ? `Vui lòng nhập số nguyên từ 1 đến ${max}. Giữ nguyên số lượng đã chọn.`
+      : this.showStockIssue(item));
   }
 
   requestQuantityChange(productId: number, quantity: number) {
@@ -129,8 +146,19 @@ export class CartScreen {
   continueShopping() { void this.router.navigate(['/']); }
 
   private async change(productId: number, action: () => Promise<unknown>) {
-    this.busy.set(productId);
-    try { await action(); } catch (error) { this.notices.error(errorMessage(error)); await this.cart.refresh().catch(() => undefined); }
-    finally { this.busy.set(null); }
+    if (this.busy().has(productId)) return;
+    this.busy.update(ids => new Set(ids).add(productId));
+    try {
+      await action();
+    } catch (error) {
+      this.notices.error(errorMessage(error));
+      await this.cart.refresh().catch(error => this.loadError.set(errorMessage(error)));
+    } finally {
+      this.busy.update(ids => {
+        const rest = new Set(ids);
+        rest.delete(productId);
+        return rest;
+      });
+    }
   }
 }

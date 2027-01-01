@@ -17,7 +17,7 @@ import { Icon } from './icon';
   template: `
     <dialog #dialog class="modal" [class]="'modal modal--' + size()" [attr.aria-labelledby]="titleId"
             (close)="onClosed()" (cancel)="onCancel($event)"
-            (pointerdown)="pressedOnBackdrop = isBackdrop($event)" (click)="closeOnBackdrop($event)">
+            (pointerdown)="onPointerDown($event)" (click)="closeOnBackdrop($event)">
       <header class="modal__header">
         <div>
           @if (eyebrow()) { <p class="eyebrow">{{ eyebrow() }}</p> }
@@ -50,10 +50,11 @@ export class Modal {
   readonly titleId = 'modal-title-' + ++Modal.counter;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly confirming = signal(false);
-  protected pressedOnBackdrop = false;
+  private pressedOnBackdrop = false;
 
-  open() { if (!this.dialog().nativeElement.open) this.dialog().nativeElement.showModal(); }
-  close() { if (this.dialog().nativeElement.open) this.dialog().nativeElement.close(); }
+  isOpen() { return this.dialog().nativeElement.open; }
+  open() { if (!this.isOpen()) this.dialog().nativeElement.showModal(); }
+  close() { if (this.isOpen()) this.dialog().nativeElement.close(); }
 
   /** Người dùng muốn đóng (nút ✕, Hủy, Esc, bấm nền): hỏi lại nếu còn dữ liệu chưa lưu. */
   requestClose() {
@@ -61,6 +62,11 @@ export class Modal {
   }
 
   protected isBackdrop(event: Event) { return event.target === this.dialog().nativeElement; }
+
+  // Trả về void để Angular không hủy thao tác chuyển focus và sự kiện change của ô đang nhập.
+  protected onPointerDown(event: PointerEvent): void {
+    this.pressedOnBackdrop = this.isBackdrop(event);
+  }
 
   /** Chỉ đóng khi cả nhấn và thả chuột đều ở nền; bôi đen chữ rồi thả ra ngoài thì không đóng. */
   protected closeOnBackdrop(event: MouseEvent) {
