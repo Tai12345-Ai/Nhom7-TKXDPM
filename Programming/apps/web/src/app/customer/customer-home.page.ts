@@ -16,10 +16,11 @@ import { ProductDetailDialog } from './product-detail.dialog';
 const PAGE_SIZE = 20;
 const PRICE_RANGES = [
   { key: '', label: 'Mọi mức giá' },
-  { key: '0-100000', label: 'Dưới 100,000 VND' },
+  // URL cũ giữ nguyên. API dùng hai cận đóng, giá tính bằng VND nguyên.
+  { key: '0-100000', label: 'Dưới 100,000 VND', maxPrice: 99_999 },
   { key: '100000-300000', label: '100,000 – 300,000 VND' },
   { key: '300000-500000', label: '300,000 – 500,000 VND' },
-  { key: '500000-', label: 'Trên 500,000 VND' },
+  { key: '500000-', label: 'Trên 500,000 VND', minPrice: 500_001 },
 ];
 const SORTS: { key: CatalogSort; label: string }[] = [
   { key: 'random', label: 'Gợi ý ngẫu nhiên' },
@@ -215,14 +216,15 @@ export class CustomerHomePage {
   /** Tiêu chí tìm kiếm suy ra từ URL - nguồn sự thật duy nhất. */
   protected readonly criteria = computed<CatalogCriteria>(() => {
     const q = this.query();
-    const [min, max] = (q.get('price') ?? '').split('-');
+    const range = PRICE_RANGES.find(r => r.key === this.price());
+    const [min, max] = this.price().split('-');
     const category = q.get('category') as MediaCategory | null;
     const sort = q.get('sort') as CatalogSort | null;
     return {
       q: q.get('q') ?? '',
       category: category && CATEGORIES.includes(category) ? category : '',
-      minPrice: min ? Number(min) : undefined,
-      maxPrice: max ? Number(max) : undefined,
+      minPrice: range?.minPrice ?? (min ? Number(min) : undefined),
+      maxPrice: range?.maxPrice ?? (max ? Number(max) : undefined),
       sort: sort && SORTS.some(s => s.key === sort) ? sort : 'random',
       page: Math.min(100_000, Math.max(1, Math.trunc(Number(q.get('page'))) || 1)),
       sample: this.sample,

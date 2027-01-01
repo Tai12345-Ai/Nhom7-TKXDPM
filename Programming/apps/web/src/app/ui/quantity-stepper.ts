@@ -2,9 +2,11 @@ import { Component, computed, input, output } from '@angular/core';
 
 /**
  * Ô chọn số lượng có nút −/+ (dễ dùng hơn ô số trơn, nhất là trên điện thoại).
- * Giá trị luôn được kẹp trong [min, max]; chỉ phát sự kiện khi giá trị thực sự đổi.
+ * Mặc định kẹp giá trị vào [min, max]. Bật rejectInvalid thì giữ số cũ và phát sự kiện rejected khi nhập sai.
  *
  * Lab 11 - Cohesion Functional. Coupling Data: nhận value/min/max, phát số lượng mới.
+ *   Coupling Control (nhẹ, chấp nhận): cờ rejectInvalid chọn cách xử lý số nhập sai; tách thành hai
+ *   component sẽ lặp lại gần hết giao diện.
  */
 @Component({
   selector: 'aims-quantity',
@@ -24,15 +26,22 @@ export class QuantityStepper {
   readonly max = input(99);
   readonly disabled = input(false);
   readonly label = input('Số lượng');
+  readonly rejectInvalid = input(false);
+  readonly rejected = output<void>();
   readonly changed = output<number>();
   protected readonly ceiling = computed(() => Math.max(this.min(), this.max()));
 
   protected fromInput(event: Event) {
     const input = event.target as HTMLInputElement;
+    const value = input.valueAsNumber;
     const parsed = Math.trunc(Number(input.value));
-    const next = Number.isFinite(parsed) ? Math.min(this.ceiling(), Math.max(this.min(), parsed)) : this.value();
     // Ô nhập luôn hiện số đang có hiệu lực: màn hình cha nhận số mới thì value() đổi theo, bị từ chối thì giữ số cũ.
     input.value = String(this.value());
+    if (this.rejectInvalid() && (!Number.isInteger(value) || value < this.min() || value > this.ceiling())) {
+      this.rejected.emit();
+      return;
+    }
+    const next = Number.isFinite(parsed) ? Math.min(this.ceiling(), Math.max(this.min(), parsed)) : this.value();
     this.emit(next);
   }
 

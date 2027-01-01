@@ -9,8 +9,8 @@ const { InvalidInputException } = require('../dist/exceptions/aims.exceptions');
  * before any repository access.
  */
 const { CartController } = require('../dist/customer/cart.controller');
-// UC05/07: BVA quantity=0 and -1; direct unit calls enforce the same invariant as HTTP DTOs.
-for (const quantity of [0, -1, 1.5, NaN]) {
+// UC05/07: BVA quantity=0, -1 and 100 (just above the maximum 99); direct unit calls enforce the same invariant as HTTP DTOs.
+for (const quantity of [0, -1, 1.5, NaN, 100]) {
   // Each method covers one invalid quantity partition; no repository call is permitted.
   test(`CART-${String(quantity)} CartController.addItem rejects invalid quantity before database access`, async () => {
     let calls = 0;
