@@ -56,6 +56,14 @@ const POLL_MS = 4000;
             <div class="copy-field"><span class="mono">{{ attempt()!.content }}</span>
               <button type="button" class="btn btn--ghost btn--sm" (click)="copy(attempt()!.content ?? '')">Sao chép</button>
             </div>
+            @if (methods()?.vietqr?.bankCode; as bankCode) {
+              <p class="label">Ngân hàng</p>
+              <p class="mono">{{ bankCode }}</p>
+            }
+            @if (methods()?.vietqr?.accountName; as accountName) {
+              <p class="label">Chủ tài khoản</p>
+              <p class="mono">{{ accountName }}</p>
+            }
             @if (attempt()!.bankAccount) {
               <p class="label">Tài khoản nhận</p>
               <p class="mono">{{ attempt()!.bankAccount }}</p>

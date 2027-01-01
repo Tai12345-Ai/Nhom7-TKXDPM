@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1290" height="1236" viewBox="0 0 430 412">
+<title>Sơ đồ ngữ cảnh và các thành phần của AIMS</title>
+<rect x="0" y="0" width="430" height="412" fill="#ffffff" stroke="none" stroke-width="0" />
+<ellipse cx="66" cy="8" rx="5.2" ry="5.2" stroke="#20252a" stroke-width="1.1" fill="#ffffcf"/>
+<polyline points="66,13.2 66,27" stroke="#20252a" stroke-width="1.2" fill="none"/>
+<polyline points="57,18 75,18" stroke="#20252a" stroke-width="1.2" fill="none"/>
+<polyline points="58,36 66,27 74,36" stroke="#20252a" stroke-width="1.2" fill="none"/>
+<text x="66" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#20252a">Khách hàng</text>
+<ellipse cx="215" cy="8" rx="5.2" ry="5.2" stroke="#20252a" stroke-width="1.1" fill="#ffffcf"/>
+<polyline points="215,13.2 215,27" stroke="#20252a" stroke-width="1.2" fill="none"/>
+<polyline points="206,18 224,18" stroke="#20252a" stroke-width="1.2" fill="none"/>
+<polyline points="207,36 215,27 223,36" stroke="#20252a" stroke-width="1.2" fill="none"/>
+<text x="215" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#20252a">Product Manager</text>
+<ellipse cx="364" cy="8" rx="5.2" ry="5.2" stroke="#20252a" stroke-width="1.1" fill="#ffffcf"/>
+<polyline points="364,13.2 364,27" stroke="#20252a" stroke-width="1.2" fill="none"/>
+<polyline points="355,18 373,18" stroke="#20252a" stroke-width="1.2" fill="none"/>
+<polyline points="356,36 364,27 372,36" stroke="#20252a" stroke-width="1.2" fill="none"/>
+<text x="364" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#20252a">Administrator</text>
+<rect x="3" y="76" width="424" height="210" fill="none" stroke="#4b5157" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="98" y="69" width="85" height="15" fill="#ffffff" stroke="none" stroke-width="0" />
+<text x="140.5" y="79.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#20252a">Hệ thống AIMS</text>
+<rect x="24" y="101" width="382" height="50" fill="#ffffcf" stroke="#20252a" stroke-width="1" />
+<text x="215.0" y="121" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#20252a">Web Client</text>
+<text x="215.0" y="137" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="400" fill="#20252a">Angular 21 trên trình duyệt</text>
+<rect x="388" y="107" width="12" height="15" fill="#ffffcf" stroke="#20252a" stroke-width="0.8" />
+<rect x="385" y="110" width="6" height="3" fill="#ffffcf" stroke="#20252a" stroke-width="0.8" />
+<rect x="385" y="116" width="6" height="3" fill="#ffffcf" stroke="#20252a" stroke-width="0.8" />
+<polyline points="66,57 66.0,96.5" stroke="#20252a" stroke-width="1.04" fill="none"/>
+<polygon points="66,100.5 63.45,94.5 68.55,94.5" stroke="#20252a" stroke-width="0.45" fill="#20252a"/>
+<polyline points="215,57 215.0,96.5" stroke="#20252a" stroke-width="1.04" fill="none"/>
+<polygon points="215,100.5 212.45,94.5 217.55,94.5" stroke="#20252a" stroke-width="0.45" fill="#20252a"/>
+<polyline points="364,57 364.0,96.5" stroke="#20252a" stroke-width="1.04" fill="none"/>
+<polygon points="364,100.5 361.45,94.5 366.55,94.5" stroke="#20252a" stroke-width="0.45" fill="#20252a"/>
+<rect x="24" y="211" width="234" height="50" fill="#ffffcf" stroke="#20252a" stroke-width="1" />
+<text x="141.0" y="231" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#20252a">API Server</text>
+<text x="141.0" y="247" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="400" fill="#20252a">NestJS 11 / Node.js 24</text>
+<rect x="240" y="217" width="12" height="15" fill="#ffffcf" stroke="#20252a" stroke-width="0.8" />
+<rect x="237" y="220" width="6" height="3" fill="#ffffcf" stroke="#20252a" stroke-width="0.8" />
+<rect x="237" y="226" width="6" height="3" fill="#ffffcf" stroke="#20252a" stroke-width="0.8" />
+<polyline points="141,151.5 141.0,206.5" stroke="#20252a" stroke-width="1.04" fill="none"/>
+<polygon points="141,210.5 138.45,204.5 143.55,204.5" stroke="#20252a" stroke-width="0.45" fill="#20252a"/>
+<text x="150" y="178" text-anchor="start" font-family="Arial, sans-serif" font-size="10" font-weight="400" fill="#20252a">HTTPS, JSON</text>
+<text x="150" y="191" text-anchor="start" font-family="Arial, sans-serif" font-size="10" font-weight="400" fill="#20252a">Cookie phiên</text>
+<ellipse cx="357" cy="255" rx="49" ry="8" stroke="#20252a" stroke-width="1" fill="#ffffcf"/>
+<rect x="308" y="216" width="98" height="39" fill="#ffffcf" stroke="none" stroke-width="0" />
+<polyline points="308,216 308,255" stroke="#20252a" stroke-width="1" fill="none"/>
+<polyline points="406,216 406,255" stroke="#20252a" stroke-width="1" fill="none"/>
+<ellipse cx="357" cy="216" rx="49" ry="8" stroke="#20252a" stroke-width="1" fill="#ffffcf"/>
+<text x="357" y="243" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.6" font-weight="700" fill="#20252a">PostgreSQL 17</text>
+<polyline points="258.5,236 303.5,236.0" stroke="#20252a" stroke-width="1.04" fill="none"/>
+<polygon points="307.5,236 301.5,238.55 301.5,233.45" stroke="#20252a" stroke-width="0.45" fill="#20252a"/>
+<text x="283" y="230" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.8" font-weight="400" fill="#20252a">SQL</text>
+<rect x="9" y="359" width="126" height="48" fill="#eff5fa" stroke="#20252a" stroke-width="1" />
+<text x="72" y="379" text-anchor="middle" font-family="Arial, sans-serif" font-size="11.5" font-weight="700" fill="#20252a">VietQR</text>
+<text x="72" y="394" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="400" fill="#20252a">Sandbox</text>
+<rect x="152" y="359" width="126" height="48" fill="#eff5fa" stroke="#20252a" stroke-width="1" />
+<text x="215" y="379" text-anchor="middle" font-family="Arial, sans-serif" font-size="11.5" font-weight="700" fill="#20252a">PayPal</text>
+<text x="215" y="394" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="400" fill="#20252a">Sandbox</text>
+<rect x="295" y="359" width="126" height="48" fill="#eff5fa" stroke="#20252a" stroke-width="1" />
+<text x="358" y="379" text-anchor="middle" font-family="Arial, sans-serif" font-size="11.5" font-weight="700" fill="#20252a">Máy chủ email</text>
+<text x="358" y="394" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="400" fill="#20252a">SMTP</text>
+<polyline points="42,261.5 42.0,354.5" stroke="#20252a" stroke-width="1.04" fill="none"/>
+<polygon points="42,358.5 39.45,352.5 44.55,352.5" stroke="#20252a" stroke-width="0.45" fill="#20252a"/>
+<polyline points="106,358.5 106.0,265.5" stroke="#20252a" stroke-width="1.04" fill="none"/>
+<polygon points="106,261.5 108.55,267.5 103.45,267.5" stroke="#20252a" stroke-width="0.45" fill="#20252a"/>
+<rect x="12" y="301" width="60" height="15" fill="#ffffff" stroke="none" stroke-width="0" />
+<rect x="66" y="326" width="80" height="15" fill="#ffffff" stroke="none" stroke-width="0" />
+<text x="42" y="312" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.7" font-weight="400" fill="#20252a">Tạo mã QR</text>
+<text x="106" y="337" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.7" font-weight="400" fill="#20252a">transaction-sync</text>
+<polyline points="166,261.5 166.0,354.5" stroke="#20252a" stroke-width="1.04" fill="none"/>
+<polygon points="166,358.5 163.45,352.5 168.55,352.5" stroke="#20252a" stroke-width="0.45" fill="#20252a"/>
+<text x="174" y="319" text-anchor="start" font-family="Arial, sans-serif" font-size="9.7" font-weight="400" fill="#20252a">Tạo đơn, thu tiền,</text>
+<text x="174" y="332" text-anchor="start" font-family="Arial, sans-serif" font-size="9.7" font-weight="400" fill="#20252a">hoàn tiền</text>
+<polyline points="239,261.5 239,274 320,274 320.0,354.5" stroke="#20252a" stroke-width="1.04" fill="none"/>
+<polygon points="320,358.5 317.45,352.5 322.55,352.5" stroke="#20252a" stroke-width="0.45" fill="#20252a"/>
+<text x="328" y="325" text-anchor="start" font-family="Arial, sans-serif" font-size="9.7" font-weight="400" fill="#20252a">Gửi email</text>
+</svg>

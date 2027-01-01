@@ -28,7 +28,32 @@ async function loginManager(page) {
   await expect(page.getByRole('heading', { name: 'Đơn hàng chờ xử lý' })).toBeVisible();
 }
 
-test('VietQR: leaving the QR screen cancels it, a new QR is paid, the manager approves the order (UC08, UC09, UC16)', async ({ page }) => {
+for (const [decision, label] of [['APPROVED', 'Đã duyệt'], ['REJECTED', 'Đã từ chối']]) {
+  test(`S09 updates to ${decision} even after the invoice email was sent`, async ({ page }) => {
+    let orderStatus = 'PENDING';
+    await page.clock.install();
+    await page.route('**/api/checkout/invoices/42', route => route.fulfill({ status: 404 }));
+    await page.route('**/api/payments/invoices/42/status', route => route.fulfill({ json: {
+      state: 'SUCCESS', invoiceStatus: 'PAID', finalizationState: 'COMPLETED', emailState: 'SENT',
+      order: { orderId: 42, status: orderStatus },
+    } }));
+    await page.goto('/checkout/invoices/42/complete');
+    const message = page.locator('.success-hero strong');
+    const orderBadge = page.locator('aims-status[scope="ORDER"]');
+    await expect(message).toHaveText('Chờ xử lý (Pending Processing)');
+    await expect(page.getByText('Đã gửi email hóa đơn và thông tin giao dịch')).toBeVisible();
+    orderStatus = decision;
+    await page.clock.fastForward(10_500);
+    await expect(message).toHaveText(label);
+    await expect(orderBadge).toHaveText(label);
+  });
+}
+
+test('VietQR: leaving the QR screen cancels it, a new QR appears in the open manager queue, and the manager approves (UC08, UC09, UC14, UC16)', async ({ page }) => {
+  const manager = await page.context().newPage();
+  await loginManager(manager);
+  await expect(manager.getByText(/^\u0110ang t\u1ea3i\u2026$/)).toHaveCount(0);
+
   await toInvoice(page, 'Dune');
   await page.getByRole('button', { name: /VietQR/ }).click();
   await expect(page.getByAltText('Mã QR thanh toán VietQR')).toBeVisible();
@@ -40,13 +65,17 @@ test('VietQR: leaving the QR screen cancels it, a new QR is paid, the manager ap
   await page.getByRole('button', { name: /VietQR/ }).click();
   await page.getByRole('button', { name: /Giả lập thanh toán/ }).click();
   const order = await orderNumber(page);
-  await loginManager(page);
-  await page.goto('/staff/orders/' + order);
-  await expect(page.getByText('Số 2 Tạ Quang Bửu, Hà Nội')).toBeVisible();
-  await page.getByRole('button', { name: /Duyệt đơn/ }).click();
-  await expect(page.locator('.toast').filter({ hasText: 'Đã duyệt đơn' })).toBeVisible();
-  await page.getByRole('button', { name: 'Đã duyệt', exact: true }).click();
-  await expect(page.getByRole('row').filter({ hasText: '#' + order })).toBeVisible();
+  const pending = await manager.request.get('/api/staff/orders?page=1&status=PENDING');
+  expect(pending.ok()).toBe(true);
+  expect((await pending.json()).items.some(item => String(item.orderId) === order)).toBe(true);
+  const row = manager.getByRole('row').filter({ has: manager.getByText('#' + order, { exact: true }) });
+  await expect(row).toBeVisible({ timeout: 12000 });
+  await row.getByRole('link').click();
+  await expect(manager.getByText('Số 2 Tạ Quang Bửu, Hà Nội')).toBeVisible();
+  await manager.getByRole('button', { name: /Duyệt đơn/ }).click();
+  await expect(manager.locator('.toast').filter({ hasText: 'Đã duyệt đơn' })).toBeVisible();
+  await manager.getByRole('button', { name: 'Đã duyệt', exact: true }).click();
+  await expect(manager.getByRole('row').filter({ hasText: '#' + order })).toBeVisible();
 });
 
 test('Choosing PayPal in a second tab hides the QR code of the first tab (UC09, UC10)', async ({ page }) => {

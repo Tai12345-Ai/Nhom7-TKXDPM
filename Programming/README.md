@@ -24,7 +24,9 @@ Khi `NODE_ENV=development`, `localhost` và `127.0.0.1` được chấp nhận c
 
 ## Chức năng
 
-- Catalog 20 sản phẩm ngẫu nhiên theo phiên, search theo tên hoặc loại (cả tiếng Việt: sách, báo, đĩa), chọn số lượng ngay ở danh sách, lọc giá, bốn loại và nhiều authors/artists.
+- Danh mục hiển thị tối đa 20 sản phẩm mỗi trang theo thứ tự ngẫu nhiên ổn định trong phiên. Khách tìm theo tên hoặc loại, chọn số lượng và thêm sản phẩm vào giỏ.
+- Theo đặc tả S01, UC03 mở rộng UC02 khi kết quả tìm kiếm đang hiển thị. Khi lọc, giữ từ khóa và thứ tự rồi về trang 1. Khi bỏ lọc, giữ lượt tìm. [Các tình huống nghiệm thu S01](TESTING.md#kiem-tra-s01) mô tả cả trường hợp tìm với từ khóa trống.
+- Giao diện lưu `mode=search` trên URL để phân biệt lượt tìm từ khóa trống với trang duyệt. Link tìm có từ khóa `q` vẫn mở được. Lối tắt danh mục bắt đầu UC02 theo tên loại. URL chỉ có loại hoặc giá vẫn mở danh mục và bỏ qua các điều kiện lọc. UC01–03 dùng chung `GET /api/products`.
 - Cart dùng cookie phiên ngẫu nhiên và token hash; checkout kiểm tra stock, delivery/email/phone, lưu invoice snapshots, cart version và idempotency key.
 - `AIMSPaymentService` điều phối application; `IPaymentQRCode`/`IPaymentCard` tách adapters VietQR/PayPal, `PaymentMethodStrategy` chọn cách khởi tạo theo cổng. Giữ stock trước khi expose payment. Verified payment lưu atomically với Paid invoice, Pending Processing order, stock deduction, xóa đúng purchased quantities và invoice-email outbox. Finalization lỗi giữ financial evidence để reconciliation.
 - Mã QR và giao dịch PayPal giữ hàng 15 phút. Khách quay lại hóa đơn, đổi cổng hoặc hết giờ thì hàng được trả về kho. Tiền VietQR về muộn vẫn được nhận nếu kho còn đủ hàng, hóa đơn chưa trả và không có lượt thanh toán nào khác đang mở; ngược lại mở hồ sơ đối soát.

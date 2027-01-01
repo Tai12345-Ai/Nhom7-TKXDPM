@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DateTimePipe, VndPipe } from '../../core/format';
+import { isUnauthorized } from '../../core/http-error';
 import { OrderStatus, OrderSummary } from '../../core/models';
 import { Pager } from '../../ui/pager';
 import { StatusBadge } from '../../ui/status-badge';
@@ -8,6 +9,7 @@ import { PendingOrderClient } from '../data/pending-order.client';
 import { StaffErrors } from '../staff-access';
 
 const PAGE_SIZE = 30;
+const REFRESH_INTERVAL_MS = 5000;
 type Filter = OrderStatus | 'ALL';
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'PENDING', label: 'Chờ xử lý' }, { key: 'APPROVED', label: 'Đã duyệt' }, { key: 'REJECTED', label: 'Đã từ chối' }, { key: 'ALL', label: 'Tất cả' },
@@ -20,6 +22,7 @@ const FILTERS: { key: Filter; label: string }[] = [
  */
 @Component({
   selector: 'aims-pending-orders',
+  host: { '(window:focus)': 'refreshCurrentPage()' },
   imports: [RouterLink, Pager, StatusBadge, VndPipe, DateTimePipe],
   template: `
     <header class="page-head page-head--row">
@@ -64,6 +67,9 @@ const FILTERS: { key: Filter; label: string }[] = [
 export class PendingOrderListScreen {
   private readonly client = inject(PendingOrderClient);
   private readonly errors = inject(StaffErrors);
+  private readonly destroyRef = inject(DestroyRef);
+  private requestId = 0;
+  private requestPending = false;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly orders = signal<OrderSummary[]>([]);
   protected readonly filters = FILTERS;
@@ -72,23 +78,41 @@ export class PendingOrderListScreen {
   protected readonly page = signal(1);
   protected readonly loading = signal(true);
 
-  constructor() { void this.showPage(1); }
+  constructor() {
+    void this.showPage(1);
+    const timer = setInterval(() => this.refreshCurrentPage(), REFRESH_INTERVAL_MS);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
+  }
+
+  protected refreshCurrentPage(): void {
+    if (!this.requestPending) void this.showPage(this.page(), true);
+  }
 
   applyFilter(filter: Filter) { this.filter.set(filter); this.orders.set([]); void this.showPage(1); }
 
-  async showPage(page: number) {
+  async showPage(page: number, background = false): Promise<void> {
+    const request = ++this.requestId;
     const filter = this.filter();
-    this.loading.set(true);
+    this.requestPending = true;
+    if (!background) this.loading.set(true);
     try {
       const result = await this.client.listOrders(page, filter);
-      if (filter !== this.filter()) return;
+      if (request !== this.requestId || this.destroyRef.destroyed) return;
+      const total = result.total ?? result.items.length;
+      const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (result.total !== undefined && page > lastPage) return this.showPage(lastPage, background);
       this.page.set(page);
       this.orders.set(result.items);
-      this.total.set(result.total ?? result.items.length);
+      this.total.set(total);
     } catch (error) {
-      this.errors.handle(error);
+      if (request === this.requestId && !this.destroyRef.destroyed && (!background || isUnauthorized(error))) {
+        this.errors.handle(error);
+      }
     } finally {
-      if (filter === this.filter()) this.loading.set(false);
+      if (request === this.requestId && !this.destroyRef.destroyed) {
+        this.requestPending = false;
+        this.loading.set(false);
+      }
     }
   }
 }

@@ -87,6 +87,7 @@ class PaymentReconciliationWorker implements OnModuleInit, OnModuleDestroy {
     { provide: PAYMENT_RECORD, useExisting: AIMSPaymentService },
     { provide: PAYMENT_SETTINGS, inject: [APP_CONFIG], useFactory: ({ vietqr, paypal }: AppConfig): PaymentSettings => ({
       qrEnabled: vietqrEnabled(vietqr), cardEnabled: paypalEnabled(paypal), bankAccount: vietqr.bankAccount, merchantId: paypal.merchantId,
+      bankCode: vietqr.bankCode, accountName: vietqr.accountName,
       quote: paypal.quote, sandboxCallbackEnabled: vietqr.sandboxCallbackEnabled,
     }) },
     { provide: VietQRApiClient, inject: [APP_CONFIG], useFactory: ({ vietqr }: AppConfig) => new VietQRApiClient({ username: vietqr.username, password: vietqr.password, apiBaseUrl: vietqr.apiBaseUrl }, transport) },

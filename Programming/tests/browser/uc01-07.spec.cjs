@@ -76,11 +76,97 @@ test('F04 • keep the four public URL keys and apply inclusive VND bounds', asy
   await page.goto('/');
   const titles = page.getByTestId('product-card').locator('h3');
   await expect(titles).toHaveCount(5);
+  await expect(page.locator('input[name=price]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+  await expect(page).toHaveURL(/\?mode=search$/);
   for (const [i, key, ids] of [[1, '0-100000', [1]], [2, '100000-300000', [2, 3]], [3, '300000-500000', [3, 4]], [4, '500000-', [5]]]) {
     await page.locator('input[name=price]').nth(i).check();
     await expect(page).toHaveURL(new RegExp('price=' + key + '$'));
     await expect(titles).toHaveText(ids.map(id => 'Book ' + id));
   }
+});
+
+test('S01 • browse and paginate before search, then unlock filters on the search response', async ({ page }) => {
+  const second = await hold(page, url => url.pathname === '/api/products' && url.searchParams.get('page') === '2');
+  await page.route('**/api/products?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.has('q') || params.get('page') === '2') return route.fallback();
+    return route.fulfill({ json: { items: [product(1)], page: 1, pageSize: 20, total: 25 } });
+  });
+  const filters = page.getByRole('complementary', { name: 'Bộ lọc' });
+  const searchField = page.getByRole('searchbox');
+  await page.goto('/');
+  await expect(page.getByTestId('product-card')).toHaveCount(1);
+  await expect(filters).toHaveCount(0);
+  await page.getByRole('button', { name: /Sau/ }).click();
+  const pageTwo = await second.promise;
+  expect(new URL(pageTwo.request().url()).searchParams.has('q')).toBe(false);
+  await release(page, pageTwo, { items: [product(21)], page: 2, pageSize: 20, total: 25 });
+  await expect(page).toHaveURL(/\?page=2$/);
+  await expect(filters).toHaveCount(0);
+
+  await searchField.fill('Book');
+  await expect(filters).toHaveCount(0);
+  const search = await hold(page, url => url.pathname === '/api/products' && url.searchParams.get('q') === 'Book');
+  await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+  const pending = await search.promise;
+  await expect(page).toHaveURL(/mode=search.*q=Book/);
+  await expect(filters).toHaveCount(0);
+  await release(page, pending, { items: [product(1)], page: 1, pageSize: 20, total: 1 });
+  await expect(filters).toBeVisible();
+  await expect(page.getByTestId('product-card')).toHaveCount(1);
+});
+
+test('S01 • apply and remove filters within the search, and restore a result URL', async ({ page }) => {
+  await page.route('**/api/products?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    const filtered = params.has('category') || params.has('minPrice') || params.has('maxPrice');
+    const items = filtered ? [] : [product(1)];
+    return route.fulfill({ json: { items, page: Number(params.get('page')), pageSize: 20, total: filtered ? 0 : 25 } });
+  });
+  const filters = page.getByRole('complementary', { name: 'Bộ lọc' });
+  const searchField = page.getByRole('searchbox');
+  await page.goto('/?mode=search&q=Book&sort=price-asc&page=2');
+  await filters.getByRole('button', { name: 'Sách', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy sản phẩm phù hợp' })).toBeVisible();
+  const priceRequest = page.waitForRequest(req => req.url().includes('/api/products?') && new URL(req.url()).searchParams.has('maxPrice'));
+  await filters.getByRole('radio', { name: /Dưới/ }).check();
+  const query = new URL((await priceRequest).url()).searchParams;
+  expect(Object.fromEntries(query)).toMatchObject({ q: 'Book', page: '1', sort: 'price-asc', category: 'BOOK', maxPrice: '99999' });
+  await page.getByRole('button', { name: 'Bỏ lọc Sách' }).click();
+  await expect(page).toHaveURL(/price=0-100000/);
+  await expect(page).not.toHaveURL(/category=/);
+  await filters.getByRole('button', { name: 'Bỏ lọc', exact: true }).click();
+  await expect(page).toHaveURL(/mode=search.*q=Book.*sort=price-asc$/);
+  await expect(page.getByTestId('product-card')).toHaveCount(1);
+  await filters.getByRole('button', { name: 'Sách', exact: true }).click();
+  await expect(page).toHaveURL(/category=BOOK/);
+  await searchField.fill('Writer');
+  await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+  await expect(page).toHaveURL(/mode=search.*q=Writer$/);
+  await page.goBack();
+  await page.reload();
+  await expect(searchField).toHaveValue('Book');
+  await expect(filters.getByRole('button', { name: 'Sách', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('S01 • a mobile deep link cannot filter without a search, and shortcuts start UC02', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const initial = page.waitForRequest('**/api/products?*');
+  await page.goto('/?category=BOOK&price=0-100000');
+  const params = new URL((await initial).url()).searchParams;
+  for (const key of ['q', 'category', 'minPrice', 'maxPrice']) expect(params.has(key)).toBe(false);
+  const toggle = page.getByRole('button', { name: 'Bộ lọc', exact: true });
+  await expect(toggle).toHaveCount(0);
+  await page.getByRole('button', { name: 'Tìm sách', exact: true }).click();
+  await expect(page).toHaveURL(/mode=search/);
+  await expect(page.getByRole('searchbox')).toHaveValue('Sách');
+  await expect(page).not.toHaveURL(/category=|price=/);
+  await toggle.click();
+  await expect(page.getByRole('complementary', { name: 'Bộ lọc' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Danh mục ở chân trang' }).getByRole('link', { name: 'CD', exact: true }).click();
+  await expect(page).toHaveURL(/mode=search.*q=CD$/);
+  await expect(page.getByRole('searchbox')).toHaveValue('CD');
 });
 
 test('F03 • reject invalid cart edits locally, defer in-range stock checks to API', async ({ page }) => {

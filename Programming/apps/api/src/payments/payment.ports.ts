@@ -9,7 +9,7 @@ export const PAYMENT_SETTINGS = Symbol('PaymentSettings');
 
 /** Only the switches and identifiers the payment flow needs (not the whole AppConfig). */
 export interface PaymentSettings {
-  qrEnabled: boolean; cardEnabled: boolean; bankAccount: string; merchantId: string;
+  qrEnabled: boolean; cardEnabled: boolean; bankAccount: string; bankCode: string; accountName: string; merchantId: string;
   quote?: CurrencyQuote; sandboxCallbackEnabled: boolean;
 }
 

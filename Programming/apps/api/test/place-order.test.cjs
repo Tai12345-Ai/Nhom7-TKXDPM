@@ -33,7 +33,7 @@ test('ORD-03 PlaceOrderController.calculateDeliveryFee recalculates delivery fee
 // UC08 Step 9 -> UC09: paying by QR delegates to IPaymentQRCode with the attempt's reference and VND amount.
 // Payment is no longer started by PlaceOrderController (removed control coupling pay(gateway)); records/provider are doubles.
 const attemptRow = () => ({ attemptId: 7, invoiceId: 1, paymentReference: 'AIMS1', gateway: 'VIETQR', state: 'INITIATING', amountVnd: '225500', providerAmount: '225500', currency: 'VND' });
-const settings = () => ({ qrEnabled: true, cardEnabled: true, bankAccount: '123', merchantId: 'M1', sandboxCallbackEnabled: false });
+const settings = () => ({ qrEnabled: true, cardEnabled: true, bankAccount: '123', bankCode: 'MB', accountName: 'AIMS QA', merchantId: 'M1', sandboxCallbackEnabled: false });
 test('ORD-04 PayOrderController.generateQRCode delegates invoice payment to IPaymentQRCode', async () => {
   const { PayOrderController } = require('../dist/payments/pay-order.controller');
   const calls = [];
@@ -92,25 +92,24 @@ test('ORD-08 PayOrderController.generateQRCode prefixes AIMS to VietQR content',
 
 test('STRATEGY registry supplies capabilities and reuses attempts without calling the provider', async () => {
   const { PayOrderController } = require('../dist/payments/pay-order.controller');
-  const strategy = {
-    gateway: 'VIETQR',
-    availability: () => ({ enabled: true, state: 'CONFIGURED_UNVERIFIED' }),
-    prepare: (sessionId, invoiceId) => ({
-      request: { sessionId, invoiceId },
-      start: () => assert.fail('An existing attempt must not start a new provider call'),
-    }),
-  };
+  const config = settings();
+  const qr = { generateQRCode: () => assert.fail('An existing attempt must not start a new provider call') };
+  const strategy = new VietQRPaymentMethod(qr, config);
   const records = {
     registerPending: async request => {
-      assert.deepEqual(request, { sessionId: 'session', invoiceId: 1 });
+      assert.equal(request.sessionId, 'session');
+      assert.equal(request.invoiceId, 1);
+      assert.equal(request.gateway, 'VIETQR');
       return { attempt: { ...attemptRow(), state: 'PENDING' }, isNew: false };
     },
   };
-  const sut = new PayOrderController(records, [strategy], {}, {}, settings());
+  const sut = new PayOrderController(records, [strategy], {}, {}, config);
   assert.deepEqual(sut.getPaymentMethods(), {
-    vietqr: { enabled: true, state: 'CONFIGURED_UNVERIFIED' },
+    vietqr: { enabled: true, state: 'CONFIGURED_UNVERIFIED', bankCode: 'MB', accountName: 'AIMS QA' },
     sandboxTestCallback: false,
   });
+  assert.deepEqual(new VietQRPaymentMethod(qr, { ...config, qrEnabled: false }).availability(),
+    { enabled: false, state: 'MISSING_CONFIGURATION' });
   assert.equal((await sut.generateQRCode('session', 1)).state, 'PENDING');
 });
 
